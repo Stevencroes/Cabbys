@@ -1,14 +1,18 @@
 /* ==========================================================================
    CABBY'S DRIVER PORTAL
-   Built for a phone in a car mount, and readable at a desk. Dark, high-
+   Built for a phone in a car mount, and readable at a desk. White, high-
    contrast, one decision per screen. Scoped to .drv so the portal and the
-   passenger site cannot bleed into each other — both share the Night Sea
-   roles from tokens.css.
+   passenger site cannot bleed into each other. It reads the Night Sea
+   token NAMES from tokens.css, re-pointed to paper under THE PAPER LAYER
+   below — the passenger site keeps the midnight values.
 
-   Rules: gradients are only --sheen (primary actions, the active segment)
-   and --hairline (the stat block's top rule). Colour carries state, and
-   only two colours are allowed to: signal = live, alert = wrong.
-   Everything else is ground, silver and ink.
+   Rules: --hairline (the stat block's top rule) is the one gradient left;
+   --sheen is the solid blue the primary action and the active segment
+   wear. Colour carries state through FOUR hues — blue, green, yellow,
+   red — each with a meaning, mapped status by status under THE FOUR
+   STATUS COLOURS. Everything else is white, grey and ink. (This used to
+   read "only two colours: signal = live, alert = wrong"; the owner asked
+   for the four-colour system in November 2026, below.)
 
    THE TYPE IS THE ADMIN'S (October 2026, at the owner's direction). This
    header used to read "Cormorant for every number that matters, Jost for
@@ -46,10 +50,216 @@
   line-height:1.5;
   -webkit-font-smoothing:antialiased;
 }
-/* No grain here. The marketing site wears it as texture; a screen read
-   through a windscreen at night wants every bit of contrast it has. */
+
+/* ══════════════════════════════════════════════════════════════════════
+   THE PAPER LAYER (November 2026, at the owner's direction)
+   "Strip the driver portal to white: black type, our blue as the
+   accent, and blue, green, yellow and red for status." Done the way the
+   admin board did it (admin.css, THE PAPER LAYER): the Night Sea token
+   NAMES are re-pointed to light values inside .drv, so every rule in this
+   file — written against --ink, --line, --surface and the rest — follows
+   without being rewritten, and the passenger site, which reads the same
+   names from :root, is untouched.
+
+   Everything under /drive goes white, the sign-in gate included. The
+   admin kept its gate midnight because AuthForm is the site's sign-in
+   drawn for the dark ground; here AuthForm sits INSIDE .drv
+   (.drv-auth-wrap), and every colour it wears — --line, --raised,
+   --surface, --ink, --silver, --muted, --placeholder, --sheen,
+   --on-sheen, --alert* — is a token this block re-points. So it reads
+   on white with its markup untouched; the one thing that needed a rule
+   was its field border, below (FIELDS).
+
+   THE VALUES are the admin's, sampled there from the owner's reference
+   dashboard, so "our blue" is one blue in both portals: --a-blue #3D75FE
+   for marks, --a-blue-ink #2B5FDC for words and primary fills (white on
+   it 5.57:1), --a-blue-tint #F0F4FD for tinted fills; the admin's amber
+   and cream for yellow. Two places they part, both on purpose:
+     · THE PAGE IS #FFFFFF, not the admin's #F4F4F4. The owner asked for
+       white. With no grey between them, a white card on a white page is
+       separated by its hairline (--line) and, for the cards a driver
+       picks between (jobs, pool), a soft shadow (--d-card).
+     · THE GREEN MARK IS #3A9C2D, not the admin's #49B239. The admin uses
+       green as a fill beside a number; here it is a mark that carries
+       meaning by itself — the step dots on a ride, the offer's countdown
+       sweep, the live pulse — and #49B239 is 2.72:1 on white, under the
+       3:1 a mark needs. #3A9C2D is the nearest step of the same hue that
+       clears 3:1 on every ground it lands on.
+
+   Contrast, WCAG 2.1, measured with the dataviz skill's contrast()
+   (validate_palette.js), not estimated. Text 4.5:1; marks and control
+   borders 3:1. Columns are the grounds and tints text actually sits on:
+
+                     white  raised  deep   blue-t green-t yell-t  red-t
+     --ink           19.80  18.16  18.97  17.97  18.01  18.98  17.70
+     --silver         9.59   8.79   9.19   8.70   8.72   9.19   8.57
+     --muted          5.49   5.04   5.26   4.98   4.99   5.26   4.91
+     --d-info-ink     5.57   5.11   5.33   5.05    —      —      —   blue
+     --signal-ink     5.37   4.92   5.14    —     4.88    —      —   green
+     --d-warn-ink     6.04   5.54   5.79    —      —     5.79    —   yellow
+     --alert-ink      5.88   5.40   5.64    —      —      —     5.26  red
+     --silver-deep    3.69   3.38   3.54                              borders
+     --d-info         4.06   3.72   3.89   3.68                       mark
+     --signal         3.52   3.22   3.38    —     3.20               mark
+     --alert          3.91   3.59   3.75    —      —      —     3.50  mark
+     --d-warn         2.17   1.99   2.07    —      —     2.08         dot only
+     --d-warn-fill    1.67                                            fill only
+     --soft           1.66   1.52                    <- disabled, never text
+     --line           1.26                           <- card edge, decorative
+     white on --sheen (--d-info-ink) 5.57 · white on --signal-ink 5.37
+
+   THE ONES THAT FAIL stay off anything that has to be read: the yellow
+   is a fill or a dot beside its word, never a word or a lone mark, and
+   its words are --d-warn-ink. --soft and --line carry no information.
+   ══════════════════════════════════════════════════════════════════════ */
+/* .sp-paper is /support as a driver reaches it from the portal: the same
+   paper, from this one block, so the two can never drift apart. */
+.drv,
+.sp-paper{
+  color-scheme:light;   /* the browser's own scrollbars, autofill, date
+                           pickers — html is color-scheme:dark for the
+                           passenger site and would paint them midnight */
+
+  --ground:#FFFFFF;      /* the page */
+  --deep:#FAFAFA;        /* the desk rail: one breath off the page, so
+                            the column reads as furniture, not content */
+  --surface:#FFFFFF;     /* cards, the offer, the bands */
+  --raised:#F5F5F5;      /* inputs, segmented strips, a card's bands */
+  --line:#E5E5E5;        /* hairlines, card edges */
+  --line-soft:rgba(229,229,229,.8);
+  --soft:#C9C9C9;        /* disabled, faint icons — never text */
+
+  --ink:#0A0A0A;
+  --highlight:#1F1F1F;
+  --silver:#454545;      /* labels, qualifiers */
+  --muted:#696969;       /* body copy, meta lines */
+  --placeholder:#696969;
+  --silver-deep:#858585; /* control borders, pressed states */
+
+  /* blue — the accent, and the status family for "it's in the diary":
+     booked, assigned, open, next, with Cabby's */
+  --d-info:#3D75FE;
+  --d-info-ink:#2B5FDC;
+  --d-info-tint:#F0F4FD;
+  --d-info-line:rgba(61,117,254,.36);
+  /* green — live and done: on the way, aboard, completed, approved */
+  --signal:#3A9C2D;
+  --signal-ink:#2C7A21;
+  --signal-tint:#EDF7EB;
+  --signal-line:rgba(58,156,45,.38);
+  --signal-glow:rgba(58,156,45,.14);
+  --signal-knob:var(--signal-ink);
+  --signal-halo:transparent;   /* a glow is a dark-ground effect; on white
+                                  it is a smudge round the switch knob */
+  /* yellow — needs you: pending, not sent, still open, a moved flight */
+  --d-warn-fill:#FEBE08;
+  --d-warn:#EDA100;
+  --d-warn-ink:#8A5800;
+  --d-warn-tint:#FFFAEC;
+  --d-warn-line:rgba(237,161,0,.45);
+  /* red — over or wrong: cancelled, overdue, refused, sent back, on hold */
+  --alert:#E5484D;
+  --alert-ink:#C0272D;
+  --alert-tint:#FDEFEF;
+  --alert-line:rgba(229,72,77,.36);
+
+  /* the primary action: solid blue, white type (5.57:1). No longer the
+     brushed-silver gradient, which on white was a grey button. */
+  --sheen:var(--d-info-ink);
+  --on-sheen:#FFFFFF;
+  /* the count riding on a selected segment or day DARKENS the blue under
+     it, as it darkened the silver before: a white wash lifted the blue to
+     where white type on it measured 3.65:1. Black at .2 holds it past 7. */
+  --on-sheen-wash:rgba(0,0,0,.2);
+  --hairline:linear-gradient(90deg,transparent,#DADADA 22%,#C4C4C4 50%,#DADADA 78%,transparent);
+
+  /* translucent grounds: the pinned bars blur the page under them */
+  --nav-deep:rgba(255,255,255,.94);
+  /* the offer's scrim. Dark on a light page on purpose: an incoming job
+     is the one thing allowed to take the whole screen, and a white wash
+     over a white page would not say "stop and look at this" */
+  --scrim-heavy:rgba(10,10,10,.55);
+  --scrim:rgba(10,10,10,.4);
+
+  /* Depth on paper is a soft, wide shadow, not the dark ground's 40%
+     black drop — that would read as a smear on white */
+  --shadow-hard:0 10px 28px rgba(0,0,0,.08);
+  --shadow-hard-lg:0 18px 44px rgba(0,0,0,.14);
+  --d-card:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.04);
+
+  /* the one series in the earnings chart — blue, and validated: dataviz
+     validate_palette.js "#3D75FE" --mode light passes every check, 4.06:1
+     on the card; the chosen day steps to --d-info-ink (ordinal pair
+     #3D75FE → #2B5FDC passes, monotone and ≥ .06 ΔL apart) */
+  --d-series:var(--d-info);
+  --d-series-on:var(--d-info-ink);
+}
+/* The page under the portal. The body is the passenger site's midnight
+   (globals.css), and it showed wherever .drv did not reach: iOS overscroll
+   past the top and foot of every screen, and the strip under a short gate.
+   Literal rather than var(--ground): body sits outside .drv, where
+   --ground is still navy. Keyed on the class DriverPortal sets. */
+body.drive-route{background:#FFFFFF;}
+html:has(body.drive-route){color-scheme:light;}
+
+/* ══════════════════════════════════════════════════════════════════════
+   THE FOUR STATUS COLOURS
+   Every status the portal renders, assigned by what it MEANS to the
+   driver, not by which table it comes from. The word is always there —
+   the colour is the second signal, never the only one.
+
+     BLUE — in the diary, nothing to do yet
+       Assigned        rides.driver_assigned          .drv-chip (no tone)
+       Booked          assigned, not soon (Schedule)  .drv-chip (no tone)
+       Next / Next · in N min   assigned, soonest     .drv-chip.next
+       Open            pool, unknown status           .drv-chip (no tone)
+       Booked in       a claim that isn't now         .drv-booked
+       With Cabby's    document sent, unreviewed      .dchip.uploaded
+       today           the roster's current day       .wday.now, .drv-daysec.now
+       paperwork band  documents outstanding          .drv-nocar.docs
+     GREEN — live, or done and good
+       On my way       rides.en_route                 .drv-chip.live
+       Waiting         rides.arrived (at the pickup)  .drv-chip.wait (see note)
+       Aboard          rides.in_progress              .drv-chip.aboard
+       Done            rides.completed                .drv-chip.done
+       Online          the switch                     .drv-tgl.on, .st.on
+       the job in flight, the offer, the ride's steps .drv-live, .drv-offer, .drv-rail
+       Approved        drivers.approved               .drv-badge.approved
+       Accepted        document accepted              .dchip.accepted
+       saved / sent    an action that landed          .drv-refused.ok, .dok
+     YELLOW — needs you, or is running out
+       Pending         drivers.pending                .drv-badge.pending, .gi.wait
+       Not sent        document missing               .dchip.missing
+       Still open      a lapsed offer, 90s left       .drv-grace
+       time moved      flight early/late enough to matter  .drv-flight.warn
+       no car on file  guests can't spot you          .drv-nocar
+       the missing half of the car (no plate, no photo)    .drv-car .cw
+       are you sure    the step with nothing behind it     .drv-confirm
+     RED — over, refused or wrong
+       Cancelled       rides.cancelled                .drv-chip.alert, .drv-called, .drv-closed
+       Overdue         assigned, pickup time passed   .drv-chip.alert
+       Refused         the offer could not be taken   .drv-chip.alert, .orefused
+       Sent back       document rejected              .dchip.rejected, .dr
+       On hold         drivers.suspended              .drv-badge.suspended, .gi.stop
+       failed          a write or a read that didn't land  .drv-refused, .drv-offline
+       flight cancelled / diverted                    .drv-flight.alert
+       handing a job back                             .drv-give
+
+   "Waiting" shared the .next tone with Schedule's "Next" in JobCard.tsx,
+   but is a ride in progress (arrived is one of DriverShell's RUNNING
+   statuses), so it now has its own tone, .wait, and is green — the
+   colour of the whole job in flight, so the live bar does not change
+   colour halfway through a pickup. "Next" is still a job in the diary,
+   and blue. A flight that moved a few minutes stays quiet (no colour):
+   see FlightLine.tsx — a box that reacts to four minutes gets ignored.
+
+   THE PILL: a tinted fill, the same hue's -ink for the word (every pair
+   above clears 4.5:1), a dot in the bright hue before it, no border — the
+   admin's .adm-chip anatomy. The bright hue never carries a word.
+   ══════════════════════════════════════════════════════════════════════ */
 .drv *{box-sizing:border-box;}
-.drv :focus-visible{outline:2px solid var(--silver);outline-offset:3px;}
+/* focus in the accent, as the admin's controls wear it */
+.drv :focus-visible{outline:2px solid var(--d-info-ink);outline-offset:3px;}
 
 /* ══════════════════════════════════════════════════════════════════════
    THE FRAME — one markup, three layouts
@@ -109,7 +319,8 @@
 .drv-mark{font-weight:700;
   font-size:var(--t-lead);color:var(--ink);text-decoration:none;letter-spacing:var(--ls-page);
   line-height:var(--lh-tight);}
-.drv-mark .ap{color:var(--silver);}
+/* the apostrophe in the accent — the admin rail's own touch */
+.drv-mark .ap{color:var(--d-info);}
 .drv-mark small{display:block;font-size:var(--t-meta);letter-spacing:0;
   color:var(--muted);margin-top:2px;font-weight:500;}
 
@@ -117,14 +328,19 @@
 .drv-onoff .st{font-size:var(--t-meta);font-weight:500;color:var(--muted);}
 /* online is a live state — the one thing on this bar allowed to wear signal */
 .drv-onoff .st.on{color:var(--signal-ink);}
-/* the switch itself is 28px tall but its hit area is a full 44 */
+/* the switch itself is 28px tall but its hit area is a full 44.
+   On paper it is the phone's own switch: off is a grey track with a
+   --silver-deep edge and knob (3.38:1 on --raised — the 3:1 a control's
+   state needs, which the old --line edge and --soft knob were not, at
+   1.16 and 1.52), on is a solid green-ink track with a white knob, 5.37:1.
+   The word beside it says the same thing. */
 .drv-tgl{position:relative;flex:none;width:50px;height:28px;border-radius:var(--d-r-pill);
-  border:1px solid var(--line);background:var(--raised);padding:0;cursor:pointer;
+  border:1px solid var(--silver-deep);background:var(--raised);padding:0;cursor:pointer;
   transition:background .3s var(--ease),border-color .3s var(--ease);}
 .drv-tgl::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
-  background:var(--soft);transition:transform .3s var(--ease),background .3s var(--ease);}
-.drv-tgl.on{background:var(--signal-knob);border-color:var(--signal);}
-.drv-tgl.on::after{transform:translateX(22px);background:var(--signal);box-shadow:0 0 12px var(--signal-halo);}
+  background:var(--silver-deep);transition:transform .3s var(--ease),background .3s var(--ease);}
+.drv-tgl.on{background:var(--signal-knob);border-color:var(--signal-knob);}
+.drv-tgl.on::after{transform:translateX(22px);background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.22);}
 .drv-tgl::before{content:"";position:absolute;inset:-8px;}
 
 /* ── the scrolling screen ──────────────────────────────────────────── */
@@ -176,11 +392,12 @@
 .drv-nav a{flex:1 1 0;max-width:132px;min-width:0;min-height:56px;display:flex;flex-direction:column;align-items:center;
   /* --muted, not --soft. tokens.css carries a contrast table and a note
      saying in as many words that --soft "is not a text colour" and is
-     scoped to disabled states and faint icons — it measures 2.39:1 on
-     --ground, well under the 4.5 floor. It was the resting colour of the
-     four links that are the ONLY navigation in this portal, at 8.5px, on
-     a bar a driver reads one-handed in sunlight. --muted is 5.59:1 on the
-     same ground and is what the table nominates for exactly this. */
+     scoped to disabled states and faint icons — it measured 2.39:1 on
+     the midnight ground, and 1.66:1 on today's white. It was the resting
+     colour of the four links that are the ONLY navigation in this portal,
+     at 8.5px, on a bar a driver reads one-handed in sunlight. --muted is
+     5.49:1 on white (THE PAPER LAYER) and is what the table nominates for
+     exactly this. */
   justify-content:center;gap:5px;color:var(--muted);text-decoration:none;
   /* --t-meta, and sentence case. At 12px uppercase tracked .06em the five
      needed 318px of a 360px phone; in sentence case at 14px — the admin
@@ -191,8 +408,8 @@
 .drv-nav a:hover{color:var(--silver);}
 .drv-nav a.on{color:var(--ink);font-weight:600;}
 .drv-nav a:focus-visible{outline-offset:-4px;border-radius:var(--d-r-sm);}
-/* the dot is the marker, and it stays silver whatever the label does */
-.drv-nav .dot{width:4px;height:4px;border-radius:50%;background:var(--silver);opacity:0;
+/* the dot is the marker, in the accent, whatever the label does */
+.drv-nav .dot{width:4px;height:4px;border-radius:50%;background:var(--d-info);opacity:0;
   transition:opacity .25s var(--ease);}
 .drv-nav a.on .dot{opacity:1;}
 
@@ -204,7 +421,8 @@
    out of the way. */
 .drv-stats{position:relative;margin-top:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
   gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--d-r-md);overflow:hidden;}
-/* one of the system's two gradients: a brushed rule across the top */
+/* the system's one gradient: a hairline rule across the top, grey on
+   paper (--hairline, THE PAPER LAYER) */
 .drv-stats::before{content:"";position:absolute;z-index:1;top:0;left:0;right:0;height:1px;background:var(--hairline);}
 .drv-srow{display:contents;}
 .drv-scell{min-width:0;padding:16px 16px 15px;background:var(--ground);}
@@ -215,37 +433,59 @@
 .drv-sv.sm{font-size:var(--t-lead);letter-spacing:0;}
 
 /* ── job card ──────────────────────────────────────────────────────── */
+/* white on white: the hairline draws the card and --d-card lifts it just
+   enough to read as something to tap */
 .drv-job{display:block;width:100%;text-align:left;background:var(--surface);
   border:1px solid var(--line);border-radius:var(--d-r-md);padding:16px;margin-bottom:12px;
+  box-shadow:var(--d-card);
   color:inherit;transition:border-color .3s var(--ease),transform .3s var(--ease);}
 .drv-job:hover{border-color:var(--silver-deep);transform:translateY(-2px);}
 /* a job in progress reads as live without needing a second class in the
    markup — the chip it already renders is the state */
-.drv-job:has(.drv-chip.live),.drv-job:has(.drv-chip.aboard){
-  border-color:var(--signal-line);box-shadow:0 0 0 1px var(--signal-glow);}
+.drv-job:has(.drv-chip.live),.drv-job:has(.drv-chip.wait),.drv-job:has(.drv-chip.aboard){
+  border-color:var(--signal-line);box-shadow:0 0 0 1px var(--signal-glow),var(--d-card);}
 .drv-jtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;}
 .drv-jtime{font-size:var(--t-lead);font-weight:600;color:var(--silver);line-height:var(--lh-tight);font-variant-numeric:tabular-nums;}
 
-/* status chip — a tinted fill, never a solid block */
-.drv-chip{font-weight:600;font-size:var(--t-meta);
-  padding:5px 10px;border-radius:var(--d-r-pill);white-space:nowrap;
-  background:var(--raised);color:var(--muted);border:1px solid var(--line);}
-.drv-chip.next{background:var(--raised);color:var(--ink);border-color:var(--line);}
-.drv-chip.live,.drv-chip.aboard{background:var(--signal-tint);color:var(--signal-ink);border-color:var(--signal-line);}
-.drv-chip.alert{background:var(--alert-tint);color:var(--alert-ink);border-color:var(--alert-line);}
-.drv-chip.done{background:none;color:var(--muted);border-color:var(--line);}
+/* ── the status pill ───────────────────────────────────────────────────
+   One anatomy for every status in the portal — the job chip, the
+   document chip, the driver's badge: tinted fill, -ink word, a 6px dot
+   in the bright hue. The hue is set once per family through two local
+   properties, so a tone is one line, not four. Mapping: THE FOUR STATUS
+   COLOURS, top of file. */
+.drv-chip,.drv-docs .dchip,.drv-badge{
+  --pill-tint:var(--d-info-tint);--pill-ink:var(--d-info-ink);--pill-dot:var(--d-info);
+  display:inline-flex;align-items:center;gap:7px;
+  font-weight:600;font-size:var(--t-meta);line-height:1.3;white-space:nowrap;
+  padding:4px 11px 4px 9px;border-radius:var(--d-r-pill);border:none;
+  background:var(--pill-tint);color:var(--pill-ink);}
+.drv-chip::before,.drv-docs .dchip::before,.drv-badge::before{content:"";flex:none;
+  width:6px;height:6px;border-radius:50%;background:var(--pill-dot);}
+/* green: live, and done */
+.drv-chip.live,.drv-chip.wait,.drv-chip.aboard,.drv-chip.done,
+.drv-docs .dchip.accepted,.drv-badge.approved{
+  --pill-tint:var(--signal-tint);--pill-ink:var(--signal-ink);--pill-dot:var(--signal);}
+/* yellow: needs you */
+.drv-docs .dchip.missing,.drv-badge.pending{
+  --pill-tint:var(--d-warn-tint);--pill-ink:var(--d-warn-ink);--pill-dot:var(--d-warn);}
+/* red: over, refused, wrong */
+.drv-chip.alert,.drv-docs .dchip.rejected,.drv-badge.suspended{
+  --pill-tint:var(--alert-tint);--pill-ink:var(--alert-ink);--pill-dot:var(--alert);}
 
 /* the two legs — filled pin out, hollow ring in */
 .drv-leg{display:flex;gap:11px;align-items:flex-start;}
 .drv-leg + .drv-leg{margin-top:9px;}
 .drv-leg .ic{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:none;}
-.drv-leg .ic.a{background:var(--signal);}
+/* the pickup pin is a place marker, not a state, so it wears the accent
+   (blue, a mark: 4.06:1), not green — green is reserved for "live" now */
+.drv-leg .ic.a{background:var(--d-info);}
 .drv-leg .ic.b{background:none;border:1.5px solid var(--silver);}
 /* Both lines went up a step. A place name read from a mount in daylight
    was 14px at 400 weight, and its qualifier — the half that tells Eagle
    Beach's 2km of sand apart — was 10px of --muted, the lowest-contrast
    text colour the system allows. The qualifier now sits on --silver:
-   8.02:1 on --surface against --muted's 5.12. */
+   9.59:1 on the white card against --muted's 5.49 (8.02 against 5.12
+   when the card was midnight). */
 .drv-leg .lp{font-size:var(--d-text);font-weight:500;line-height:var(--lh-snug);color:var(--ink);overflow-wrap:anywhere;}
 .drv-leg .ls{font-size:var(--t-meta);color:var(--silver);margin-top:3px;}
 
@@ -278,7 +518,10 @@
    to send that same number to Google in the image request — two numbers
    for one frame is how they drift, and the 150 that used to sit here had
    already drifted from the 170 the request was asking for. */
-.drv-pinmap{position:relative;overflow:hidden;background:var(--surface);flex:none;
+/* The ground is the sea: blue tint, so the no-key sketch's island
+   (--raised, under a --silver-deep coast) reads as land. On --surface
+   the white island vanished into the white frame around it. */
+.drv-pinmap{position:relative;overflow:hidden;background:var(--d-info-tint);flex:none;
   border-bottom:1px solid var(--line);}
 .drv-pinmap svg{width:100%;height:100%;display:block;}
 .drv-pinbadge{position:absolute;left:14px;bottom:12px;background:var(--silver);color:var(--deep);
@@ -324,7 +567,7 @@
 .drv-pax .pn{display:block;font-size:var(--d-text);font-weight:600;line-height:var(--lh-snug);}
 .drv-pax .pm{display:block;font-size:var(--t-meta);color:var(--muted);margin-top:3px;}
 .drv-pax .pc{display:flex;gap:7px;flex:none;margin-left:auto;}
-.drv-pax .pc a{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);
+.drv-pax .pc a{width:42px;height:42px;border-radius:50%;border:1px solid var(--silver-deep);
   background:none;color:var(--silver);font-size:var(--t-meta);display:flex;align-items:center;
   justify-content:center;text-decoration:none;transition:background .25s var(--ease),color .25s var(--ease);}
 .drv-pax .pc a:hover{background:var(--raised);color:var(--ink);}
@@ -337,7 +580,10 @@
   font-family:var(--sans);font-weight:600;font-size:var(--d-text);
   cursor:pointer;text-decoration:none;
   transition:box-shadow .3s var(--ease),transform .3s var(--ease);}
-/* both primaries wear the brushed strip; the label carries the difference */
+/* both primaries wear the solid blue (--sheen); the label carries the
+   difference. "red" and "green" are the ride flow's names for its two
+   kinds of step (RideDetail FLOW), not colours — painting "Complete trip"
+   red would call the most ordinary step of a ride a failure. */
 .drv-cta.red,.drv-cta.green{background:var(--sheen);color:var(--on-sheen);}
 .drv-cta.red:hover:not(:disabled),.drv-cta.green:hover:not(:disabled){box-shadow:var(--shadow-hard);transform:translateY(-2px);}
 .drv-cta.ghost{background:transparent;border:1px solid var(--silver-deep);color:var(--silver);}
@@ -346,7 +592,7 @@
 .drv-cta + .drv-cta{margin-top:10px;}
 
 /* the one action, always in reach — a solid bar rather than a scrim, so
-   the only gradients in the system stay --sheen and --hairline */
+   the one gradient in the system stays --hairline */
 .drv-actionbar{position:sticky;bottom:0;margin-top:auto;z-index:70;
   padding:16px 20px calc(20px + env(safe-area-inset-bottom,0px));
   background:var(--ground);border-top:1px solid var(--line);}
@@ -373,7 +619,8 @@
        the best day --silver, the rest --soft, which is 2.09:1 on the
        ground and under the 3:1 a mark needs — so colour was encoding
        "is this the peak", and most of the week was barely visible. Every
-       day with money is now --silver (8.75:1); a day without is no bar
+       day with money is one colour, --d-series: our blue on paper, 4.06:1
+       on white and validated (THE PAPER LAYER); a day without is no bar
        at all over the baseline, not a stub that reads as a little money.
      · THIN, CAPPED, ROUNDED AT THE DATA END. 24px at most with a 4px
        radius on top and a square foot on the baseline; the button around
@@ -390,18 +637,18 @@
   -webkit-tap-highlight-color:transparent;}
 .drv-bar .bplot{position:relative;flex:1;width:100%;display:flex;flex-direction:column;
   justify-content:flex-end;align-items:center;gap:6px;border-bottom:1px solid var(--line);}
-.drv-bar .bfill{width:100%;max-width:24px;flex:none;background:var(--silver);border-radius:4px 4px 0 0;
+.drv-bar .bfill{width:100%;max-width:24px;flex:none;background:var(--d-series);border-radius:4px 4px 0 0;
   transition:height .6s var(--ease),opacity .2s var(--ease-ui),background .2s var(--ease-ui);}
 .drv-bar .bv{font-weight:600;font-size:var(--t-meta);line-height:1;color:var(--ink);
   font-variant-numeric:tabular-nums;white-space:nowrap;}
 .drv-bar .bl{flex:none;min-height:1.2em;font-size:var(--t-meta);font-weight:500;line-height:1.2;color:var(--muted);
   font-variant-numeric:tabular-nums;}
-.drv-bar:hover .bfill{background:var(--highlight);}
+.drv-bar:hover .bfill{background:var(--d-series-on);}
 .drv-bar:active .bfill{opacity:.7;}
 .drv-chart.has-sel .drv-bar:not(.open) .bfill{opacity:.35;}
-.drv-bar.open .bfill{background:var(--ink);}
+.drv-bar.open .bfill{background:var(--d-series-on);}
 .drv-bar.open .bl{color:var(--ink);font-weight:600;}
-.drv-bar:focus-visible{outline:2px solid var(--silver);outline-offset:3px;border-radius:6px;}
+.drv-bar:focus-visible{outline:2px solid var(--d-info-ink);outline-offset:3px;border-radius:6px;}
 /* the readout, for a pointer or a keyboard: value in ink on the card,
    never in the series colour. A bar already carrying its number on the
    chart does not repeat it. */
@@ -447,16 +694,38 @@
   display:flex;align-items:center;justify-content:center;font-size:var(--t-head);color:var(--silver);
   margin-bottom:22px;flex:none;}
 /* the marks are drawn now — an hourglass emoji is the one thing in a
-   monochrome system guaranteed to arrive in somebody else's colours */
+   system that sets its own colours guaranteed to arrive in somebody
+   else's */
 .drv-gate .gi svg{width:30px;height:30px;}
 .drv-gate .gi.stop{border-color:var(--alert-line);color:var(--alert-ink);background:var(--alert-tint);}
+/* pending: the application is waiting on Cabby's, and on the driver's
+   paperwork — yellow, the "needs you" hue, with the clock drawn in its ink */
+.drv-gate .gi.wait{border-color:var(--d-warn-line);color:var(--d-warn-ink);background:var(--d-warn-tint);}
 .drv-gate .gi.mark{border-color:var(--line);color:var(--ink);}
 .drv-gate h1{font-weight:700;font-size:var(--t-head);margin:0 0 10px;line-height:var(--lh-snug);letter-spacing:var(--ls-page);}
 .drv-gate p{color:var(--muted);font-size:var(--d-text);line-height:1.7;max-width:32ch;font-weight:400;margin:0;}
 
-/* sign-in reuses the passenger AuthForm. That form is now built on the
-   same dark ground, so the local token overrides it used to need are gone. */
+/* sign-in reuses the passenger AuthForm, inside .drv, so it reads the
+   paper tokens above with its markup untouched (THE PAPER LAYER). Its
+   fields' border is the one rule it needed — see FIELDS, at the end. */
 .drv-auth-wrap{width:100%;max-width:320px;margin-top:24px;text-align:left;}
+/* Two things the tokens could not do, both in CSS so AuthForm's markup
+   stays the passenger site's own:
+     · its submit is a .btn-ghost — on midnight a silver outline is the
+       brightest thing on the screen, and on white it was an outline the
+       same weight as "Continue with Google" and "Sign up to drive", so
+       the sign-in screen had no primary action at all. Here it is the
+       portal's primary: solid blue, white type (5.57:1).
+     · its labels are uppercase and tracked, the marketing site's voice;
+       the strings are sentence case in AuthForm.tsx and only globals.css
+       shouts them. The portal took sentence case from the admin (header
+       of this file), so inside .drv they are set as written. */
+.drv .authform .btn-ghost{justify-content:center;width:100%;background:var(--sheen);color:var(--on-sheen);
+  border-color:transparent;}
+.drv .authform .btn-ghost:hover:not(:disabled){background:var(--sheen);box-shadow:var(--shadow-hard);}
+.drv .authform .btn-ghost,.drv .authform .oauth-btn,.drv .authform .ride-auth-h,
+.drv .authform .auth-or,.drv .authform .auth-pw-toggle{text-transform:none;letter-spacing:0;}
+.drv .authform .ride-auth-h{font-weight:500;color:var(--silver);}
 
 /* 420, the width of the paperwork block that follows it on the pending
    gate — at 320 the two stacked boxes had different edges */
@@ -470,12 +739,11 @@
 .drv-gate .drv-cta{max-width:320px;margin-top:20px;}
 
 /* ── profile ───────────────────────────────────────────────────────── */
-.drv-badge{text-transform:capitalize;display:inline-flex;align-items:center;gap:7px;padding:7px 15px;
-  border-radius:var(--d-r-pill);font-weight:600;font-size:var(--t-meta);
-  border:1px solid;}
-.drv-badge.approved{background:var(--signal-tint);border-color:var(--signal-line);color:var(--signal-ink);}
-.drv-badge.pending{background:transparent;border-color:var(--soft);color:var(--silver);}
-.drv-badge.suspended{background:var(--alert-tint);border-color:var(--alert-line);color:var(--alert-ink);}
+/* the driver's own standing — the status pill (above) at a step larger,
+   because on Profile it is the headline fact rather than a row's tag.
+   "pending" used to be a --soft outline, 1.66:1 on white: the one badge a
+   waiting driver most needed to read was drawn as disabled. */
+.drv-badge{text-transform:capitalize;padding:6px 14px 6px 12px;}
 
 /* ── the incoming-ride offer ───────────────────────────────────────── */
 .drv-offer{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
@@ -491,7 +759,12 @@
 .drv-offer .ok{font-weight:500;font-size:var(--t-meta);color:var(--silver);}
 
 /* the countdown ring — the number is the fallback, the sweep is the feel */
-.drv-offer .ring{position:relative;width:52px;height:52px;flex:none;display:flex;
+/* border:none — globals.css has a bare .ring (the passenger route's
+   hollow stop marker, a 1.5px --silver circle) that this class name also
+   matches. On midnight it was a faint silver halo round the countdown; on
+   white, with --silver re-pointed to near-black, it drew a hard black
+   circle outside the green sweep. */
+.drv-offer .ring{border:none;position:relative;width:52px;height:52px;flex:none;display:flex;
   align-items:center;justify-content:center;}
 .drv-offer .ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);}
 .drv-offer .ring circle{fill:none;stroke-width:4;}
@@ -515,24 +788,30 @@
 .drv-refused .rk{font-weight:500;font-size:var(--t-meta);
   color:var(--alert-ink);}
 .drv-refused p{margin:5px 0 0;font-size:var(--d-text);line-height:1.5;color:var(--ink);font-weight:400;}
-.drv-empty .et.mono{margin-top:10px;opacity:.75;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--t-meta);word-break:break-word;}
+/* no opacity, for the reason under .drv-why: .75 of --muted is 3.23:1 */
+.drv-empty .et.mono{margin-top:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--t-meta);word-break:break-word;}
 .drv-empty .drv-cta{max-width:320px;margin:16px auto 0;}
 
 /* the day segments on the agenda */
 .drv-span{display:flex;width:100%;margin:20px 0 16px;}
 .drv-span button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;}
-.drv-span button b{font-size:var(--t-meta);font-weight:600;opacity:.75;font-variant-numeric:tabular-nums;}
+.drv-span button b{font-size:var(--t-meta);font-weight:600;font-variant-numeric:tabular-nums;}
 /* the count rides on the active pill, so it darkens rather than lightens */
-.drv-seg button.on b{opacity:1;background:var(--on-sheen-wash);color:var(--on-sheen);
+.drv-seg button.on b{background:var(--on-sheen-wash);color:var(--on-sheen);
   border-radius:var(--d-r-pill);padding:0 7px;min-width:20px;text-align:center;}
 
 /* claimed, but not now — a word, then out of the way */
+/* The bands riding over the foot of the screen wear their status hue as
+   a tinted ground and an edge, and a shadow to lift them off a page that
+   is the same white as they used to be. "Booked in" is blue: it is the
+   same fact as the Booked chip it will sit beside in the roster. */
 .drv-booked{position:fixed;left:calc(var(--d-side) + var(--d-gut));right:var(--d-gut);bottom:calc(var(--d-navh) + 12px);
   z-index:85;display:flex;align-items:center;justify-content:space-between;gap:12px;
-  background:var(--surface);border:1px solid var(--signal-line);border-radius:var(--d-r-md);
+  background:var(--d-info-tint);border:1px solid var(--d-info-line);border-radius:var(--d-r-md);
+  box-shadow:var(--shadow-hard);
   padding:12px 14px;max-width:calc(var(--d-col) - 2 * var(--d-gut));margin:0 auto;animation:drvfade .3s var(--ease);}
 .drv-booked .bk{display:block;font-weight:500;font-size:var(--t-meta);
-  color:var(--silver);}
+  color:var(--d-info-ink);}
 .drv-booked .bv{display:block;font-size:var(--d-text);font-weight:600;margin-top:2px;}
 .drv-booked button{background:none;border:none;color:var(--silver);font-size:var(--d-text);
   min-width:44px;min-height:44px;cursor:pointer;}
@@ -540,11 +819,14 @@
 /* the grace bar — a lapsed offer, still reachable */
 .drv-grace{position:fixed;left:calc(var(--d-side) + var(--d-gut));right:var(--d-gut);bottom:calc(var(--d-navh) + 12px);
   z-index:85;display:flex;align-items:center;gap:12px;max-width:calc(var(--d-col) - 2 * var(--d-gut));margin:0 auto;
-  background:var(--surface);border:1px solid var(--alert-line);border-radius:var(--d-r-md);
+  background:var(--d-warn-tint);border:1px solid var(--d-warn-line);border-radius:var(--d-r-md);
+  box-shadow:var(--shadow-hard);
   padding:10px 10px 10px 15px;animation:drvfade .3s var(--ease);}
+/* yellow, not red: a lapsed offer is not a failure, it is a job still on
+   the table with a minute and a half left on it */
 .drv-grace .gi{flex:1;min-width:0;}
 .drv-grace .gk{display:block;font-weight:500;font-size:var(--t-meta);
-  color:var(--alert-ink);}
+  color:var(--d-warn-ink);}
 .drv-grace .gv{display:block;font-size:var(--d-text);font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;}
 .drv-grace .gx{background:none;border:none;color:var(--muted);font-size:var(--d-text);
   min-width:40px;min-height:40px;cursor:pointer;}
@@ -590,15 +872,18 @@
    columns stay one height and the row never jitters as the week changes */
 .drv-week .wc{min-height:16px;min-width:16px;display:flex;align-items:center;justify-content:center;
   font-size:var(--t-meta);font-weight:600;line-height:1;border-radius:var(--d-r-pill);
-  background:var(--signal-tint);color:var(--signal-ink);padding:0 5px;}
+  background:var(--d-info-tint);color:var(--d-info-ink);padding:0 5px;}
 .drv-week .wday.idle .wc{background:none;color:transparent;}
 .drv-week .wday.idle .wn{color:var(--muted);font-weight:500;}
 /* today is ringed wherever it falls; the selected day is filled. Both at
-   once is legible because one is a border and the other is a ground. */
-.drv-week .wday.now{border-color:var(--signal-line);box-shadow:0 0 0 1px var(--signal-glow);}
-.drv-week .wday.now .wl{color:var(--signal-ink);}
+   once is legible because one is a border and the other is a ground.
+   Blue, not green: today is where the diary is, not a job that is live,
+   and the day's count is blue for the same reason (jobs booked). */
+.drv-week .wday.now{border-color:var(--d-info);box-shadow:0 0 0 1px var(--d-info-line);}
+.drv-week .wday.now .wl{color:var(--d-info-ink);}
 .drv-week .wday.on{background:var(--sheen);border-color:transparent;color:var(--on-sheen);}
-.drv-week .wday.on .wl{color:var(--on-sheen);opacity:.7;}
+/* .9, not .7: white at .7 over the blue is 3.57:1; at .9 it is 4.84 */
+.drv-week .wday.on .wl{color:var(--on-sheen);opacity:.9;}
 .drv-week .wday.on .wn{color:var(--on-sheen);}
 .drv-week .wday.on .wc{background:var(--on-sheen-wash);color:var(--on-sheen);}
 .drv-week .wday:hover:not(.on){border-color:var(--silver-deep);background:var(--raised);}
@@ -658,9 +943,9 @@
   color:var(--ink);
   background:var(--raised);border:1px solid var(--line);border-radius:var(--d-r-pill);padding:5px 9px;}
 /* today's band is the one the eye should land on in a list of seven */
-.drv-daysec.now .drv-dayrow{border-top-color:var(--signal-line);}
+.drv-daysec.now .drv-dayrow{border-top-color:var(--d-info);}
 .drv-daysec.now .dw{color:var(--ink);}
-.drv-daysec.now .dcount{background:var(--signal-tint);border-color:var(--signal-line);color:var(--signal-ink);}
+.drv-daysec.now .dcount{background:var(--d-info-tint);border-color:var(--d-info-line);color:var(--d-info-ink);}
 .drv-daysec.idle .dw,.drv-daysec.idle .dcount{color:var(--muted);}
 .drv-daysec.idle .dcount{background:none;}
 
@@ -668,7 +953,7 @@
    THE POOL CARD — read in daylight, at arm's length, against four others
    ══════════════════════════════════════════════════════════════════════ */
 .drv-pool{display:block;background:var(--surface);border:1px solid var(--line);
-  border-radius:var(--d-r-lg);overflow:hidden;margin-bottom:14px;
+  border-radius:var(--d-r-lg);overflow:hidden;margin-bottom:14px;box-shadow:var(--d-card);
   transition:border-color .3s var(--ease),transform .3s var(--ease);}
 .drv-pool:hover{border-color:var(--silver-deep);transform:translateY(-2px);}
 .drv-pool.going{transition:opacity .5s var(--ease),transform .5s var(--ease);
@@ -766,8 +1051,8 @@
    uppercase and not truncated: this one is meant to be read. */
 .drv-pinnote.dbg{left:12px;right:12px;bottom:8px;text-transform:none;letter-spacing:0;
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--t-meta);font-weight:400;
-  line-height:1.4;border-radius:var(--d-r-sm);padding:7px 9px;background:var(--scrim-heavy);
-  color:var(--silver);}
+  line-height:1.4;border-radius:var(--d-r-sm);padding:7px 9px;background:var(--surface);
+  border:1px solid var(--line);color:var(--silver);}
 
 /* Call and Chat: labelled, because two unlabelled glyphs beside a name
    were a guess at 60km/h. Both keep a 46px target. */
@@ -835,7 +1120,8 @@
   color:var(--silver);cursor:pointer;
   transition:color .25s var(--ease);}
 .drv-inline:hover:not(:disabled){color:var(--ink);}
-.drv-inline.go{color:var(--signal-ink);}
+/* the row's own Save — a primary action in words, so the action's blue */
+.drv-inline.go{color:var(--d-info-ink);}
 .drv-inline:disabled{opacity:.5;cursor:wait;}
 
 .drv-r.edit{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
@@ -849,8 +1135,9 @@
 /* the inline buttons carry their own 44px target once they leave a text row */
 .drv-r.edit .drv-inline{min-height:40px;margin-left:0;padding:0 8px;}
 
-/* signing out asks first */
-.drv-confirm{border:1px solid var(--alert-line);background:var(--alert-tint);
+/* signing out asks first. Yellow: "are you sure?" is caution, not a
+   failure — red is kept for things that went wrong or are over */
+.drv-confirm{border:1px solid var(--d-warn-line);background:var(--d-warn-tint);
   border-radius:var(--d-r-md);padding:16px;}
 .drv-confirm p{margin:0 0 14px;font-size:var(--d-text);line-height:1.6;color:var(--ink);font-weight:400;}
 .drv-confirm .row{display:flex;gap:10px;}
@@ -884,9 +1171,11 @@
 @keyframes drvbreathe{0%,100%{opacity:.45;}50%{opacity:1;}}
 
 /* the database's own words, for whoever has to fix it */
+/* no opacity: --muted at .8 on white is 3.59:1, under the floor, and
+   this is the line somebody has to read to fix it */
 .drv-gate .drv-why{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
   font-size:var(--d-text);line-height:1.5;color:var(--muted);margin-top:14px;
-  max-width:34ch;word-break:break-word;opacity:.8;}
+  max-width:34ch;word-break:break-word;}
 
 .drv-gateacts{width:100%;max-width:320px;margin-top:24px;}
 .drv-gateacts .drv-cta{margin-top:0;}
@@ -921,12 +1210,13 @@
 /* the rail between two dots, drawn from each dot to the next */
 .drv-steps li + li::before{content:"";position:absolute;top:13px;right:calc(50% + 18px);left:calc(-50% + 18px);
   height:1px;background:var(--line);}
-.drv-steps li.done + li::before,.drv-steps li.done + li.done::before{background:var(--silver-deep);}
+.drv-steps li.done + li::before,.drv-steps li.done + li.done::before{background:var(--signal-line);}
 .drv-steps .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;
   border:1px solid var(--line);color:var(--muted);font-size:var(--t-micro);font-weight:600;font-variant-numeric:tabular-nums;}
-.drv-steps .done .dot{border-color:var(--silver-deep);color:var(--ink);}
-/* --sheen: the system's one "this is the thing" fill, as the current
-   stop on the landing page's route */
+/* done is green, a tick on its tint — the tick is the signal, the hue
+   the second one (Steps.tsx) */
+.drv-steps .done .dot{border-color:var(--signal-line);background:var(--signal-tint);color:var(--signal-ink);}
+/* --sheen: the system's one "this is the thing" fill — the blue */
 .drv-steps .now .dot{background:var(--sheen);color:var(--on-sheen);border-color:transparent;}
 .drv-steps .lbl{font-size:var(--t-micro);color:var(--muted);text-align:center;line-height:1.3;}
 .drv-steps .now .lbl{color:var(--ink);font-weight:600;}
@@ -941,7 +1231,8 @@
 .ap-row.three{grid-template-columns:1fr 1fr 1fr;}
 .ap-f{display:flex;flex-direction:column;gap:6px;min-width:0;}
 .ap-f label{font-size:var(--t-meta);color:var(--muted);font-weight:500;}
-.ap-f label .hint{font-weight:400;color:var(--muted);opacity:.85;}
+/* weight, not opacity, makes it quieter: .85 of --muted is 3.95:1 */
+.ap-f label .hint{font-weight:400;color:var(--muted);}
 .ap-f input{width:100%;height:46px;border-radius:var(--d-r-sm);border:1px solid var(--line);background:var(--raised);
   color:var(--ink);font-family:var(--sans);font-size:var(--d-text);padding:0 12px;}
 .ap-f input::placeholder{color:var(--placeholder);}
@@ -988,8 +1279,10 @@
 .drv-where .wn{font-size:var(--t-title);font-weight:600;line-height:var(--lh-snug);
   color:var(--ink);margin-top:6px;letter-spacing:var(--ls-page);}
 /* the last hundred metres, and the only line on the screen allowed to
-   wear signal as text — it is the one fact that stops a driver circling */
-.drv-where .wp{font-size:var(--d-text);font-weight:500;color:var(--signal-ink);margin-top:7px;}
+   wear the accent as text — it is the one fact that stops a driver
+   circling. Blue ink (5.57:1); it was signal, when there were only two
+   colours and live was the only one a fact could borrow. */
+.drv-where .wp{font-size:var(--d-text);font-weight:500;color:var(--d-info-ink);margin-top:7px;}
 .drv-where .wh{font-size:var(--d-text);line-height:1.55;color:var(--muted);margin-top:6px;font-weight:400;}
 /* NOT .drv-nav — that is the fixed tab bar at the foot of the portal,
    and a Navigate link wearing it inherited position:fixed and floated
@@ -1020,8 +1313,8 @@
 .drv-live{position:fixed;left:calc(var(--d-side) + var(--d-gut));right:var(--d-gut);bottom:calc(var(--d-navh) + 12px);
   z-index:86;display:flex;align-items:center;gap:12px;max-width:calc(var(--d-col) - 2 * var(--d-gut));margin:0 auto;
   padding:11px 14px;text-align:left;cursor:pointer;
-  background:var(--surface);border:1px solid var(--signal-line);border-radius:var(--d-r-md);
-  box-shadow:0 0 0 1px var(--signal-glow),var(--shadow-hard);
+  background:var(--signal-tint);border:1px solid var(--signal-line);border-radius:var(--d-r-md);
+  box-shadow:var(--shadow-hard);
   animation:drvfade .3s var(--ease);}
 .drv-live .lp{width:8px;height:8px;border-radius:50%;background:var(--signal);flex:none;
   box-shadow:0 0 0 4px var(--signal-glow);animation:drvpulse 2s var(--ease) infinite;}
@@ -1035,7 +1328,7 @@
   color:var(--silver);}
 
 /* the confirm before the one step with nothing behind it */
-.drv-actionbar .drv-confirm{border:1px solid var(--alert-line);background:var(--alert-tint);
+.drv-actionbar .drv-confirm{border:1px solid var(--d-warn-line);background:var(--d-warn-tint);
   border-radius:var(--d-r-md);padding:14px;}
 .drv-actionbar .drv-confirm p{margin:0 0 12px;font-size:var(--d-text);line-height:1.55;color:var(--ink);font-weight:400;}
 .drv-actionbar .drv-confirm .row{display:flex;gap:10px;}
@@ -1162,7 +1455,7 @@
 
 /* the half that is missing, said where the guest's view is drawn */
 .drv-car .cw{display:inline-block;margin-left:8px;font-weight:500;font-size:var(--t-meta);
-  color:var(--alert-ink);}
+  color:var(--d-warn-ink);}
 .drv-car .car-spec{display:flex;gap:26px;margin:14px 0 0;}
 .drv-car .car-spec dt{font-size:var(--t-meta);
   color:var(--muted);font-weight:500;margin:0;}
@@ -1192,10 +1485,12 @@
 .drv-nocar{position:fixed;left:calc(var(--d-side) + var(--d-gut));right:var(--d-gut);bottom:calc(var(--d-navh) + 12px);
   z-index:85;display:flex;flex-direction:column;gap:3px;max-width:calc(var(--d-col) - 2 * var(--d-gut));margin:0 auto;
   padding:12px 15px;text-align:left;cursor:pointer;
-  background:var(--surface);border:1px solid var(--alert-line);border-radius:var(--d-r-md);
+  background:var(--d-warn-tint);border:1px solid var(--d-warn-line);border-radius:var(--d-r-md);
   box-shadow:var(--shadow-hard);animation:drvfade .3s var(--ease);}
+/* yellow: nothing has failed — the car is missing from the record, and
+   the fix is the driver's, a minute's work on Profile */
 .drv-nocar .ck{font-weight:500;font-size:var(--t-meta);
-  color:var(--alert-ink);}
+  color:var(--d-warn-ink);}
 .drv-nocar .cv{font-size:var(--d-text);line-height:1.5;color:var(--ink);font-weight:400;}
 /* On a phone the band is pinned over the screen for as long as it is
    true, and at body size its sentence ran to four lines — a sixth of a
@@ -1239,18 +1534,19 @@
 .drv-docs .drow{background:var(--surface);border:1px solid var(--line);border-radius:var(--d-r-md);
   padding:13px 15px;}
 .drv-docs .drow + .drow{margin-top:10px;}
-/* only the two functional colours, and only on the two rows that have
-   earned one: accepted is an ok state, sent back is a wrong one.
-   "With Cabby's" is neither and stays silver. */
-.drv-docs .drow.accepted{border-color:var(--signal-line);}
+/* Every row's chip carries its hue (THE FOUR STATUS COLOURS); only the
+   rows that are the DRIVER'S move take it on their edge as well — yellow
+   not sent, red sent back — so the list reads as "these two are yours".
+   All four edges coloured was tried and read as a rainbow, where nothing
+   stood out. (Under the old two-colour rule "Not sent" was silver, so the
+   row a driver had to act on looked like the one they were waiting on.) */
+.drv-docs .drow.missing{border-color:var(--d-warn-line);}
 .drv-docs .drow.rejected{border-color:var(--alert-line);}
 
 .drv-docs .dtop{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .drv-docs .dl{font-size:var(--d-text);color:var(--ink);font-weight:400;}
-.drv-docs .dchip{flex:none;font-weight:600;font-size:var(--t-meta);
-  padding:4px 9px;border-radius:var(--d-r-pill);border:1px solid var(--line);color:var(--muted);}
-.drv-docs .dchip.accepted{background:var(--signal-tint);border-color:var(--signal-line);color:var(--signal-ink);}
-.drv-docs .dchip.rejected{background:var(--alert-tint);border-color:var(--alert-line);color:var(--alert-ink);}
+/* the status pill (THE JOB CARD, above) — the hue is set there */
+.drv-docs .dchip{flex:none;}
 
 .drv-docs .dw{margin:6px 0 0;font-size:var(--d-text);line-height:1.55;color:var(--muted);font-weight:400;}
 /* the reason a document was sent back. The one sentence on this screen
@@ -1271,10 +1567,11 @@
 
 /* The paperwork band is the SAME band as .drv-nocar, at a lower
    priority and in a quieter colour: a missing plate is a guest at a
-   kerb this morning, and a missing permit is a conversation. Only the
+   kerb this morning, and a missing permit is a conversation — blue, the
+   information hue, against the car's yellow. Only the ground, the
    border and the eyebrow move. */
-.drv-nocar.docs{border-color:var(--line);}
-.drv-nocar.docs .ck{color:var(--silver);}
+.drv-nocar.docs{background:var(--d-info-tint);border-color:var(--d-info-line);}
+.drv-nocar.docs .ck{color:var(--d-info-ink);}
 
 /* ── the flight line ──────────────────────────────────────────────────
    Read at 5am, one-handed, by somebody deciding whether to set off. It
@@ -1295,8 +1592,12 @@
   line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;}
 .drv-flight .fd{font-size:var(--t-meta);color:var(--muted);line-height:1.5;}
 
-.drv-flight.warn{border-color:var(--signal-line);background:var(--signal-tint);}
-.drv-flight.warn .fv{color:var(--signal-ink);}
+/* moved enough to change the decision: yellow, the "needs you" hue. It
+   wore signal (teal) when only two colours existed and this was neither
+   live nor wrong; a flight that has moved is neither, and is exactly
+   what yellow is for. */
+.drv-flight.warn{border-color:var(--d-warn-line);background:var(--d-warn-tint);}
+.drv-flight.warn .fv{color:var(--d-warn-ink);}
 .drv-flight.warn .fd{color:var(--silver);}
 
 /* Only cancelled and diverted. Both mean: do not drive to this yet. */
@@ -1324,8 +1625,9 @@
 }
 
 /* ── desk: the rail ────────────────────────────────────────────────────
-   The admin's breakpoint and the admin's frame: a midnight rail down the
-   left, the page beside it. Not a hamburger, and not the phone's tab bar
+   The admin's breakpoint and the admin's frame: a rail down the left —
+   --deep, a breath off the white page, where the admin's stays midnight —
+   and the page beside it. Not a hamburger, and not the phone's tab bar
    stretched: a driver at a desk is reading the week, not working a
    mount, and a vertical list keeps the five in one place at every width
    from here up. */
@@ -1360,9 +1662,11 @@
   .drv-nav a{flex:none;max-width:none;min-height:44px;flex-direction:row;justify-content:flex-start;
     gap:10px;padding:0 12px;border-radius:var(--d-r-sm);}
   .drv-nav a:hover{color:var(--ink);background:var(--surface);}
-  /* the active row is a pill, the admin rail's marker, in this portal's
-     own active fill — the same --sheen the selected segment wears */
-  .drv-nav a.on{background:var(--sheen);color:var(--on-sheen);}
+  /* the active row is a pale blue pill with blue type, the admin rail's
+     own marker (.adm-nav a.on). A solid blue pill read as a button on a
+     white rail — the heaviest thing on the screen was the place you
+     already were. Blue ink on the tint, 5.05:1. */
+  .drv-nav a.on{background:var(--d-info-tint);color:var(--d-info-ink);}
   .drv-nav .dot{display:none;}
 
   .drv-sidefoot{display:flex;flex-direction:column;gap:2px;padding:0 20px;min-width:0;}
@@ -1371,7 +1675,8 @@
   .drv-sidefoot .em{font-size:var(--t-meta);color:var(--muted);
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 
-  /* the ride screen owns a phone; on a desk it keeps the rail */
+  /* the ride screen owns a phone; on a desk it keeps the rail.
+     The rail is --deep, one breath off the white page (THE PAPER LAYER) */
   .drv-screen{min-height:100dvh;background:var(--ground);}
   .drv-view{max-width:var(--d-maxw);}
   .drv-pad{padding:34px var(--d-gut) 64px;}
@@ -1435,3 +1740,99 @@
   .drv-ride .drv-pinmap{border:1px solid var(--line);border-radius:var(--d-r-md);}
   .drv-ride .drv-main > .drv-pad:first-child{padding-top:0 !important;}
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   FIELDS — every text box in the portal, AuthForm's included
+   On midnight a field was a --raised well a step lighter than its card,
+   and the step drew it. On white that well is #F5F5F5 inside a #E5E5E5
+   hairline — 1.09:1 and 1.26:1 — and a field you cannot see the edge of
+   is a field a driver taps beside. So on paper a field is white with a
+   --silver-deep edge, 3.69:1, the 3:1 a control's boundary needs (WCAG
+   1.4.11). Focus moves the edge to the blue, and the keyboard ring is the
+   blue too. Declared last so it outranks each block's own field rule
+   without a second copy of the colour in each; AuthForm's input.txt is
+   styled in globals.css and is reached here through .drv, never forked.
+   ══════════════════════════════════════════════════════════════════════ */
+.drv input.txt,.drv-find input,.drv-r.edit input,.ap-f input,.drv-give input,.drv-car .car-grid input{
+  background:var(--surface);border-color:var(--silver-deep);}
+.drv input.txt:focus,.drv-find input:focus,.drv-r.edit input:focus,.ap-f input:focus,
+.drv-give input:focus,.drv-car .car-grid input:focus{border-color:var(--d-info-ink);}
+.drv input.txt:focus-visible,.drv-find input:focus-visible,.drv-r.edit input:focus-visible,
+.ap-f input:focus-visible,.drv-give input:focus-visible,.drv-car .car-grid input:focus-visible{
+  outline-color:var(--d-info-ink);}
+/* a field in the wrong: the solid red (3.91:1), not its translucent line */
+.drv input.txt.invalid,.ap-f input[aria-invalid="true"]{border-color:var(--alert);}
+
+/* ══════════════════════════════════════════════════════════════════════
+   /SUPPORT, AS A DRIVER SEES IT (.sp-paper)
+   The support page is the passenger site's page — its form, its fields,
+   its buttons, all in globals.css — and a driver used to tap "Report a
+   problem" on a white portal and land on midnight, Cormorant and the
+   guest nav. The paper tokens above are re-pointed on .sp-paper too, so
+   almost every colour follows on its own; what is below is the rest of
+   what makes it the portal: the admin's one sans, sentence case, a white
+   field with an edge you can see, the blue for "chosen", and a slim top
+   bar back to the portal in place of the marketing nav and footer.
+   ══════════════════════════════════════════════════════════════════════ */
+.sp-paper{
+  /* the portal's type is Inter throughout (header of this file); the
+     page's serif headings follow by re-pointing the one name they use */
+  --serif:var(--sans);
+  min-height:100dvh;background:var(--ground);color:var(--ink);
+}
+.sp-paper-top{position:sticky;top:0;z-index:var(--z-nav);
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  background:var(--nav-deep);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line-soft);
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(var(--gutter),calc((100% - var(--maxw)) / 2 + var(--gutter))) 12px;}
+  /* lined up with the page's .wrap column, so the mark sits over the
+     title on a desk instead of in the window's corner */
+.sp-paper .drv-mark small{display:block;font-size:var(--t-meta);font-weight:500;color:var(--muted);letter-spacing:0;}
+.sp-paper-back{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 4px;
+  font-size:var(--t-meta);font-weight:500;color:var(--d-info-ink);text-decoration:none;}
+.sp-paper-back:hover{text-decoration:underline;text-underline-offset:3px;}
+/* no fixed marketing nav to clear any more — only the slim bar, which
+   is in the flow */
+.sp-paper .tp-main{min-height:0;padding-top:36px;}
+
+/* headings: the portal's page title (Inter 700 on --t-page), not the
+   marketing serif at 300. The italic second line was a Cormorant gesture;
+   in Inter it reads as a mistake, so it is the quieter ink instead. */
+.sp-paper .lg-title{font-weight:700;font-size:var(--t-page);letter-spacing:var(--ls-page);line-height:var(--lh-snug);}
+.sp-paper .sp-head .lg-title em{font-style:normal;color:var(--muted);}
+.sp-paper .sp-step-h,.sp-paper .sp-fast-h,.sp-paper .sp-done-h{font-weight:600;letter-spacing:var(--ls-page);}
+.sp-paper .vopt .vn{font-weight:500;font-size:var(--t-body);}
+
+/* sentence case: the strings are written that way, only globals.css
+   shouts them (the same call the portal made for AuthForm, above) */
+.sp-paper .lg-kick,.sp-paper .fld label,.sp-paper .btn,.sp-paper .btn-ghost,
+.sp-paper .sp-done-k,.sp-paper .sp-done-sub{text-transform:none;letter-spacing:0;}
+.sp-paper .lg-kick,.sp-paper .fld label,.sp-paper .sp-done-sub{font-weight:500;}
+
+/* the chosen topic: the blue, as every "selected" in the portal is. A
+   --silver ring on white was a grey outline beside six grey outlines. */
+.sp-paper .vopt{background:var(--surface);border-color:var(--line);border-radius:var(--d-r-sm,12px);}
+.sp-paper .vopt:hover:not(.unfit){background:var(--raised);transform:none;}
+.sp-paper .vopt.sel{background:var(--d-info-tint);border-color:var(--d-info-ink);}
+.sp-paper .vopt.sel .vd{color:var(--d-info-ink);}
+.sp-paper .vopt.sel .vd::after{background:var(--d-info-ink);}
+.sp-paper .sp-topic:has(.sp-radio:focus-visible){outline-color:var(--d-info-ink);}
+.sp-paper .sp-step-n{border-color:var(--line);color:var(--ink);font-weight:600;}
+
+/* fields: same rule and same numbers as FIELDS above — white, a
+   --silver-deep edge at 3.69:1, the blue on focus */
+.sp-paper .fld input,.sp-paper .fld textarea{background:var(--surface);border-color:var(--silver-deep);border-radius:var(--d-r-sm,12px);}
+.sp-paper .fld input:focus,.sp-paper .fld textarea:focus{border-color:var(--d-info-ink);}
+.sp-paper .fld input:focus-visible,.sp-paper .fld textarea:focus-visible{outline-color:var(--d-info-ink);}
+.sp-paper .sp-form .fld [aria-invalid="true"]{border-color:var(--alert);}
+
+/* the portal's buttons are rounded and its secondary is an outline in
+   ink, not the marketing site's silver hairline */
+.sp-paper .btn,.sp-paper .btn-ghost{border-radius:var(--d-r-pill,100px);}
+.sp-paper .btn-ghost{color:var(--ink);border-color:var(--silver-deep);}
+.sp-paper .btn-ghost:hover{background:var(--raised);color:var(--ink);border-color:var(--silver-deep);}
+.sp-paper .sp-fast,.sp-paper .sp-done{border-radius:var(--d-r-md,18px);box-shadow:var(--d-card);}
+.sp-paper .notice,.sp-paper .pay-error{border-radius:var(--d-r-sm,12px);}
+.sp-paper .sp-done-k{color:var(--signal-ink);}
+.sp-paper :focus-visible{outline-color:var(--d-info-ink);}
+

@@ -216,7 +216,7 @@ export default function DriverGuard({ children }: GateProps) {
   return (
     <Gate>
       {!suspended && <Steps current={3} />}
-      <Mark tone={suspended ? "alert" : undefined}>{suspended ? <Hold /> : <Clock />}</Mark>
+      <Mark tone={suspended ? "alert" : "wait"}>{suspended ? <Hold /> : <Clock />}</Mark>
       <h1>{suspended ? "Your account is on hold." : "Application received."}</h1>
       <p>
         {suspended
@@ -265,8 +265,13 @@ function Wordmark() {
   );
 }
 
-function Mark({ children, tone }: { children: ReactNode; tone?: "alert" }) {
-  return <div className={`gi${tone === "alert" ? " stop" : ""}`} aria-hidden="true">{children}</div>;
+/** The gate's one mark. Its ring takes the state's status hue (THE FOUR
+    STATUS COLOURS in driver.css): red for held or unreachable, yellow for
+    an application still pending. It is aria-hidden — the heading under it
+    says the same thing in words. */
+function Mark({ children, tone }: { children: ReactNode; tone?: "alert" | "wait" }) {
+  const cls = tone === "alert" ? " stop" : tone === "wait" ? " wait" : "";
+  return <div className={`gi${cls}`} aria-hidden="true">{children}</div>;
 }
 
 /**

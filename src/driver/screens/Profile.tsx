@@ -33,6 +33,7 @@
 // their own plate. Cabby's can lock this down with an RLS change the day
 // there is a console to do it from.
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../booking/useAuth";
 import {
   saveDriverName, saveDriverPhone, saveVehicle, uploadDriverPhoto, vehicleLabel,
@@ -40,6 +41,7 @@ import {
 } from "../lib/driver";
 import { isValidPhone, normalizePhone } from "../../lib/contact";
 import { whatsappLink } from "../../lib/whatsapp";
+import { supportHref } from "../../lib/supportRequest";
 import Documents from "../Documents";
 
 interface ProfileProps {
@@ -407,6 +409,12 @@ export default function Profile({ driver, onSaved }: ProfileProps) {
                 Message Cabby's ↗
               </a>
             )}
+            {/* The one route to us that does not depend on WhatsApp being
+                configured — before it, an unset number left this screen
+                with no way to reach Cabby's at all. */}
+            <Link className="drv-cta ghost" to={supportHref({ role: "driver" })}>
+              Report a problem
+            </Link>
 
             {/* One tap from a tab bar used all shift, and the way back in is a
                 password nobody has at the airport at 6am. */}

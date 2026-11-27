@@ -46,7 +46,7 @@
 // pinned" only ever means a coordinate a guest actually stood on. An
 // approximate map of the right resort beats an accurate map of nowhere.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { jobDate, jobTime, relativeWhen, shortPlace } from "../JobCard";
 import {
   canRelease, loadRide, releaseRide, setRideStatus,
@@ -63,6 +63,7 @@ import { meetingPointFor } from "../../data/meetingPoints";
 import { pinPolicyFor } from "../../lib/pickupPin";
 import FlightLine from "../FlightLine";
 import { whatsappLink } from "../../lib/whatsapp";
+import { supportHref } from "../../lib/supportRequest";
 import { normalizePhone } from "../../lib/contact";
 
 /** The walk: each status names the action that leaves it. */
@@ -550,6 +551,16 @@ export default function RideDetail() {
             {help && (
               <a className="drv-help" href={help} target="_blank" rel="noreferrer">Something wrong? Message Cabby's ↗</a>
             )}
+            {/* Not behind `help`: with no WhatsApp number configured that
+                link hides, and this screen used to leave a driver with no
+                way to tell us a job went wrong. The form always works, and
+                arrives in the admin inbox with the booking already named. */}
+            <Link
+              className="drv-help"
+              to={supportHref({ role: "driver", ref: ride.bookingRef ?? undefined, topic: "driver_ride" })}
+            >
+              Report a problem with this ride
+            </Link>
           </div>
         </aside>
       </div>
@@ -702,8 +713,9 @@ function PinMap({ fix, place }: { fix: Fix; place: string }) {
           <path d={islandPath(SKETCH_W, SKETCH_H)} fill="var(--raised)" stroke="var(--silver-deep)" strokeWidth="1.2" opacity=".55" />
           {p && (
             <g transform={`translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`}>
-              <circle r="16" fill="var(--signal)" opacity=".22" />
-              <path d="M0,-17 C9,-17 13.5,-10 13.5,-3.5 C13.5,4.5 0,13.5 0,13.5 C0,13.5 -13.5,4.5 -13.5,-3.5 C-13.5,-10 -9,-17 0,-17 Z" fill="var(--signal)" />
+              {/* the accent, as the job card's pickup pin: a place, not a state */}
+              <circle r="16" fill="var(--d-info)" opacity=".22" />
+              <path d="M0,-17 C9,-17 13.5,-10 13.5,-3.5 C13.5,4.5 0,13.5 0,13.5 C0,13.5 -13.5,4.5 -13.5,-3.5 C-13.5,-10 -9,-17 0,-17 Z" fill="var(--d-info)" />
               <circle cx="0" cy="-3.5" r="4.5" fill="var(--deep)" />
             </g>
           )}

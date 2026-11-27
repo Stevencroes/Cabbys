@@ -33,3 +33,28 @@ export function refFromRideId(rideId: string): string {
   while (code.length < LENGTH) code += ALPHABET[(rideId.length * 7 + code.length) % ALPHABET.length];
   return `CB-${code}`;
 }
+
+/**
+ * A reference as a guest types it, put back into the shape we issue.
+ *
+ * Read off a confirmation email in an arrivals hall, "CB-7KM4Q" arrives as
+ * "cb7km4q", "CB 7KM4Q" or just "7km4q". All three are the same booking,
+ * and refusing two of them over a hyphen would be the form's fault, not
+ * the guest's. What it does NOT do is guess at look-alikes: an O typed
+ * for a zero is not in the alphabet either way, and swapping it for
+ * something that is would point at somebody else's booking.
+ */
+export function normalizeBookingRef(input: string): string {
+  const raw = input.replace(/\s+/g, "").toUpperCase();
+  if (!raw) return "";
+  const body = raw.replace(/^CB-?/, "");
+  return `CB-${body}`;
+}
+
+const REF_RE = new RegExp(`^CB-[${ALPHABET}]{${LENGTH}}$`);
+
+/** The shape generateBookingRef() issues — the same pattern
+    docs/support-schema.sql checks. */
+export function isBookingRef(ref: string): boolean {
+  return REF_RE.test(ref);
+}

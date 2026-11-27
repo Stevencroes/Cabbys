@@ -92,6 +92,10 @@ export default function Footer({ closing = false }: { closing?: boolean }) {
                   reached us and waits. */}
               <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
               {wa && <a href={wa} target="_blank" rel="noreferrer">WhatsApp</a>}
+              {/* The form that lands in the admin inbox, for a trip that
+                  went wrong — named for what the guest has, a problem,
+                  rather than for what we built, a form. */}
+              <a href="/support">Report a problem</a>
               {/* A place, not a destination. It was a link to the top of
                   the page, which is not where Oranjestad is. */}
               <span className="fplace">Oranjestad, Aruba</span>

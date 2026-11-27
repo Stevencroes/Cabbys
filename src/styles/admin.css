@@ -1504,3 +1504,34 @@ button.adm-hit{cursor:pointer;}
 @media(max-width:440px){
   .adm-dash > .adm-rings{grid-template-columns:minmax(0,1fr);}
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   THE SUPPORT INBOX
+   Messages from /support (docs/support-schema.sql), on the board's own
+   furniture: the same .adm-row list as the dashboard's "next up", the
+   same pills, the same detail layout as a ride. What is new is only what
+   a ride never had — a stranger's paragraph to read.
+   ══════════════════════════════════════════════════════════════════════ */
+/* a filter strip directly above the list it filters, as above a table */
+.adm-seg + .adm-list,.adm-seg + .adm-att,.adm-seg + .adm-empty{margin-top:var(--a-block);}
+.adm-seg button:disabled{cursor:wait;opacity:.6;}
+/* Their words as written, at the desk's 14px like all its running text
+   (the owner's exception, tokens.css). pre-wrap keeps the line breaks a guest typed —
+   "1. … 2. …" run together reads as one long complaint — and the measure
+   keeps a long one readable at a desk. */
+.adm-msg{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--t-meta);line-height:var(--lh-body);
+  color:var(--ink);max-width:var(--measure);background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--a-r-lg);box-shadow:var(--a-card);padding:18px 20px;}
+.adm-sp-acts{margin-top:12px;align-items:center;}
+/* the status column held to the width of its longest word, "In progress",
+   so the message column starts at the same x on every row — with an auto
+   column it shifted by a pill's width and the eye lost the edge */
+.adm-row.adm-sprow{grid-template-columns:88px minmax(0,1.2fr) minmax(0,1.7fr) 7.5em;}
+@media(min-width:701px){.adm-sprow .adm-rend{justify-self:end;}}
+/* on a phone: the time, then the topic, the message and the pill stacked
+   beside it — the second text block is placed in the wide column rather
+   than falling into the 88px one */
+@media(max-width:700px){
+  .adm-row.adm-sprow{grid-template-columns:88px minmax(0,1fr);}
+  .adm-sprow > .adm-rmain + .adm-rmain{grid-column:2;}
+}

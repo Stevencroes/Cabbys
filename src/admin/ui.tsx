@@ -71,18 +71,22 @@ export function Section({ title, aside, children }: {
  * not been run looks exactly like a permission that was revoked until
  * you read the line.
  */
-export function Unreadable({ what, detail, onRetry, reassure }: {
+export function Unreadable({ what, detail, onRetry, reassure, cause }: {
   what: string;
   detail: string;
   onRetry?: () => void;
   reassure: string;
+  /** the likeliest reason, when it is not the admin policy — the support
+      inbox's table comes from its own file, and blaming admin-schema.sql
+      for it would send somebody to re-run the wrong one */
+  cause?: string;
 }) {
   return (
     <div className="adm-empty" role="alert">
       <div className="es">Can't read the {what}.</div>
       <p className="et">
-        {reassure} The most likely reason is that docs/admin-schema.sql hasn't been
-        run on this project, so there's no policy admitting an admin to this table.
+        {reassure}{" "}
+        {cause ?? "The most likely reason is that docs/admin-schema.sql hasn't been run on this project, so there's no policy admitting an admin to this table."}
       </p>
       <p className="et mono">{detail}</p>
       {onRetry && (

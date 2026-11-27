@@ -11,14 +11,18 @@ import { findPlaceByName, AIRPORT } from "../data/places";
 import { formatFlightNumber } from "../lib/flight";
 import type { OpenJob, AssignedJob } from "./lib/driver";
 
-export type ChipTone = "" | "next" | "live" | "aboard" | "alert" | "done";
+export type ChipTone = "" | "next" | "wait" | "live" | "aboard" | "alert" | "done";
 
-/** Colour carries the state, so it reads without stopping to think. */
+/** Colour carries the state, so it reads without stopping to think — the
+    word always says it too. Tone → colour is THE FOUR STATUS COLOURS in
+    driver.css. "Waiting" (arrived) has its own tone: it shared "next"
+    with Schedule's "Next", which is a job still in the diary (blue), and
+    a driver standing at the pickup is a job in flight (green). */
 export function statusChip(status: string): { tone: ChipTone; label: string } {
   switch (status) {
     case "driver_assigned": return { tone: "", label: "Assigned" };
     case "en_route":        return { tone: "live", label: "On my way" };
-    case "arrived":         return { tone: "next", label: "Waiting" };
+    case "arrived":         return { tone: "wait", label: "Waiting" };
     case "in_progress":     return { tone: "aboard", label: "Aboard" };
     case "completed":       return { tone: "done", label: "Done" };
     case "cancelled":       return { tone: "alert", label: "Cancelled" };

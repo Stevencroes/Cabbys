@@ -113,7 +113,11 @@ export default function Faq() {
                 {" or "}
               </>
             )}
-            <a href={`mailto:${SUPPORT_EMAIL}`}>email us</a> — a person answers, not a form.
+            <a href={`mailto:${SUPPORT_EMAIL}`}>email us</a> — a person answers.
+            {/* "not a form" was true until /support existed. The form is
+                read by the same person, and for a trip that has already
+                gone wrong it is the one that keeps the booking attached. */}
+            {" "}Something gone wrong with a trip? <a href="/support">Tell us what happened</a>.
           </p>
         </div>
       </div>

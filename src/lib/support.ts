@@ -126,3 +126,34 @@ export function askAboutRefund(ref: string): string {
 export function supportMailto(subject: string, body: string): string {
   return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
+
+// ── the /support page's two fallbacks ──────────────────────────────────
+//
+// The form is the slow lane. These are what it hands over when the fast
+// lane is the right one, or when the form itself has failed.
+
+/**
+ * Waiting right now, and nobody is there.
+ *
+ * The page puts this in front of the form, not behind it: somebody whose
+ * driver has not turned up needs a person in the next two minutes, and a
+ * message read when the inbox is next opened is the wrong tool however
+ * well it is designed.
+ */
+export function askWhereIsMyDriver(ref?: string): string {
+  return ref
+    ? `${HI} I'm waiting for my driver for booking ${ref} and nobody is here yet.`
+    : `${HI} I'm waiting for my driver and nobody is here yet.`;
+}
+
+/**
+ * The guest's own words, when the form could not take them.
+ *
+ * A failed send that throws the message away has asked the guest to
+ * write it twice, at the moment they are least inclined to. So the
+ * WhatsApp and email fallbacks carry exactly what they typed, with the
+ * topic and the booking in front of it.
+ */
+export function reportProblem(topic: string, message: string, ref?: string): string {
+  return `${HI} ${topic}${ref ? ` (booking ${ref})` : ""}. ${message.trim()}`;
+}

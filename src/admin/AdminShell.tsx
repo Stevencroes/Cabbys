@@ -58,11 +58,14 @@ interface ShellProps {
 
 export default function AdminShell({ user, children }: ShellProps) {
   const { signOut } = useAuth();
-  const { unassigned, attention } = useBoard();
+  const { unassigned, attention, support } = useBoard();
   // Only the ones that are happening now. A badge that counts everything
   // worth knowing is a badge that is never zero, and a badge that is
-  // never zero is furniture.
-  const urgent = attention.filter((a) => a.severity === "now").length;
+  // never zero is furniture. A message nobody has opened yet is one of
+  // them: somebody is waiting on a reply, and until it is marked in
+  // progress nobody has said they are giving one.
+  const urgent = attention.filter((a) => a.severity === "now").length
+    + support.filter((m) => m.status === "new").length;
 
   const countFor = (key?: "unassigned" | "attention") =>
     key === "unassigned" ? unassigned : key === "attention" ? urgent : 0;
