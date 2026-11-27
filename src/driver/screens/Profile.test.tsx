@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const state: { save: unknown; car: unknown; photo: unknown; name: unknown } = {
@@ -22,6 +22,12 @@ vi.mock("../lib/driver", async (orig) => ({
 vi.mock("../../booking/useAuth", () => ({ useAuth: () => ({ signOut }) }));
 
 import Profile from "./Profile";
+import { MemoryRouter } from "react-router-dom";
+import type { ReactElement } from "react";
+
+// Profile links to /support, so it needs a router around it like it has
+// inside the portal.
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 const driver = {
   id: "d1", fullName: "Steven Croes", email: "ana@example.com", phone: "+2975607336",
@@ -213,5 +219,13 @@ describe("Profile", () => {
     expect(await screen.findByText(/the change didn't save/i)).toBeInTheDocument();
     // still open, so the typing is not lost
     expect(screen.getByLabelText(/name/i)).toHaveValue("Steven");
+  });
+});
+
+describe("Profile — reaching support", () => {
+  it("offers the support form as a driver, whether or not WhatsApp is configured", () => {
+    render(<Profile driver={driver} />);
+    const link = screen.getByRole("link", { name: "Report a problem" });
+    expect(link.getAttribute("href")).toBe("/support?role=driver");
   });
 });

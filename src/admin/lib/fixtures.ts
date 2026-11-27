@@ -18,6 +18,7 @@
 import type { AdminRide } from "./admin";
 import type { DriverProfile } from "../../driver/lib/driver";
 import type { Board } from "../BoardContext";
+import type { SupportRequest } from "./supportInbox";
 
 export function makeRide(over: Partial<AdminRide> = {}): AdminRide {
   return {
@@ -107,10 +108,42 @@ export function makeBoard(over: Partial<Board> = {}): Board {
     driversError: null,
     docs: new Map(),
     docsError: null,
+    support: [],
+    supportError: null,
+    supportMissing: false,
     loading: false,
     attention: [],
     unassigned: 0,
     refresh: () => Promise.resolve(),
+    ...over,
+  };
+}
+
+/**
+ * One message from /support, likewise: a guest, a lost bag, nobody has
+ * picked it up yet — the ordinary case most inbox tests bend one way.
+ */
+export function makeSupport(over: Partial<SupportRequest> = {}): SupportRequest {
+  return {
+    id: "s1",
+    ref: "SR-7KM4Q",
+    createdAt: "2026-09-01T14:00:00.000Z",
+    updatedAt: "2026-09-01T14:00:00.123456+00:00",
+    role: "guest",
+    name: "Marta Vos",
+    email: "marta@example.com",
+    phone: "+31 6 1234 5678",
+    signedIn: false,
+    topic: "lost_item",
+    bookingRef: "CB-7KM4Q",
+    rideId: "r1",
+    message: "Left a black backpack on the back seat.",
+    userAgent: null,
+    status: "new",
+    adminNote: null,
+    resolvedAt: null,
+    alertStatus: "sent",
+    alertError: null,
     ...over,
   };
 }

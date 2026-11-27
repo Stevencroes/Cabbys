@@ -32,6 +32,7 @@ import {
   needsDriver, type AdminRide,
 } from "./lib/admin";
 import { attentionItems, type AttentionItem } from "./lib/attention";
+import { loadSupportRequests, type SupportRequest } from "./lib/supportInbox";
 import { flightKeysFor, flightsByRide } from "./lib/flightWatch";
 import { arrivalsFor, type FlightStatus } from "../lib/flightStatus";
 import type { DriverProfile } from "../driver/lib/driver";
@@ -48,6 +49,13 @@ export interface Board {
       per row */
   docs: Map<string, DocumentRecord[]>;
   docsError: string | null;
+  /** what guests and drivers have written in through /support, newest
+      first. Empty with no error is an empty inbox; empty with an error is
+      an inbox nobody could open (docs/support-schema.sql). */
+  support: SupportRequest[];
+  supportError: string | null;
+  /** the error is the table not existing, rather than a refusal */
+  supportMissing: boolean;
   /** false once the first read has come back, however it went */
   loading: boolean;
   /** everything wanting a person, worst first — derived, not stored */
@@ -75,6 +83,9 @@ export function BoardProvider({ children }: { children: ReactNode }) {
   const [driversError, setDriversError] = useState<string | null>(null);
   const [docs, setDocs] = useState<Map<string, DocumentRecord[]>>(new Map());
   const [docsError, setDocsError] = useState<string | null>(null);
+  const [support, setSupport] = useState<SupportRequest[]>([]);
+  const [supportError, setSupportError] = useState<string | null>(null);
+  const [supportMissing, setSupportMissing] = useState(false);
   const [loading, setLoading] = useState(true);
   // ride id → what the flight table says about its arrival. Empty is the
   // ordinary state and means silence, not failure — see attentionItems.
@@ -84,10 +95,15 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     // Together, not in sequence. Three reads at a desk should cost one
     // wait, and a screen that shows drivers half a second before rides
     // reflows under the operator's pointer.
-    const [r, d, p] = await Promise.all([
+    // The inbox rides along in the same wait: it is the working set too —
+    // a message nobody has answered is today's work exactly as an
+    // unassigned ride is — and the rail's Support count has to be right on
+    // whichever screen is open.
+    const [r, d, p, s] = await Promise.all([
       loadUpcomingRides(),
       loadAllDrivers(),
       loadAllDriverDocuments(),
+      loadSupportRequests(),
     ]);
     setRidesError(r.error);
     setRides(r.rides);
@@ -95,6 +111,9 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     setDrivers(d.drivers);
     setDocsError(p.error);
     setDocs(p.byDriver);
+    setSupportError(s.error);
+    setSupportMissing(s.missing);
+    setSupport(s.requests);
     setLoading(false);
   }, []);
 
@@ -130,13 +149,14 @@ export function BoardProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Board>(() => ({
     rides, ridesError, drivers, driversError, docs, docsError, loading,
+    support, supportError, supportMissing,
     // The drivers list is passed as null when it could not be read, so
     // the three driver-derived items are withheld rather than answered
     // "none" over a table nobody could see.
     attention: attentionItems(rides, driversError ? null : drivers, Date.now(), flights),
     unassigned: rides.filter(needsDriver).length,
     refresh,
-  }), [rides, ridesError, drivers, driversError, docs, docsError, loading, flights, refresh]);
+  }), [rides, ridesError, drivers, driversError, docs, docsError, support, supportError, supportMissing, loading, flights, refresh]);
 
   return <BoardCtx.Provider value={value}>{children}</BoardCtx.Provider>;
 }

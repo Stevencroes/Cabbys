@@ -20,8 +20,10 @@
 //                  table — see src/admin/lib/customers.ts.
 //   Earnings       completed work only, on the same arithmetic the
 //                  driver's own earnings screen uses.
-//   Support        what needs a person, derived from live state rather
-//                  than from a tickets table nobody would close.
+//   Support        what needs a person: the inbox of messages guests and
+//                  drivers send through /support, each opening on its own
+//                  screen, and under it the attention list derived from
+//                  live state, which nobody closes.
 //   Settings       what this company is currently configured to do, and
 //                  which half of it can be changed without a deploy.
 //
@@ -46,6 +48,7 @@ import Customers from "./screens/Customers";
 import CustomerView from "./screens/CustomerView";
 import Earnings from "./screens/Earnings";
 import Support from "./screens/Support";
+import SupportMessage from "./screens/SupportMessage";
 import Settings from "./screens/Settings";
 
 export default function AdminPortal() {
@@ -74,6 +77,7 @@ export default function AdminPortal() {
               <Route path="customers/:key" element={<CustomerView />} />
               <Route path="earnings" element={<Earnings />} />
               <Route path="support" element={<Support />} />
+              <Route path="support/:id" element={<SupportMessage />} />
               <Route path="settings" element={<Settings />} />
               {/* the old two-pane assign screen's links, kept working */}
               <Route path="assign" element={<Navigate to="/admin/rides" replace />} />

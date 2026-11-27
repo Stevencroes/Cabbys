@@ -2823,3 +2823,109 @@ input.txt{border-radius:var(--r-sm);}
 .accept a:hover{color:var(--highlight);}
 .accept.bad{border-color:var(--alert-line);background:var(--alert-tint);}
 .accept-err{grid-column:1 / -1;margin:2px 0 0;font-size:var(--t-body);color:var(--alert-ink);}
+
+/* ============ SUPPORT — "Something went wrong? Tell us." ============
+   /support (src/pages/Support.tsx). Built from the booking form's own
+   parts — .fld fields, .vopt radio rows, .notice, .pay-error, .btn — so a
+   guest who has booked with us has already used every control on it. What
+   is below is only the page's layout and the two things the booking flow
+   has no equivalent of: the fast lane, and the receipt.
+
+   The fast lane leads on a phone and sits beside the form on a desk. On a
+   phone the person most likely to be reading this is standing somewhere
+   waiting, and the first thing they see has to be the way to a person in
+   the next two minutes — not step 1 of a form. */
+.sp-wrap{max-width:var(--maxw);}
+.sp-head{max-width:var(--measure);margin:0 0 34px;}
+.sp-head .lg-title em{font-style:italic;color:var(--silver);}
+.sp-sub{margin:14px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);max-width:var(--measure-narrow);}
+.sp-sub b{color:var(--ink);font-weight:600;letter-spacing:.02em;}
+
+.sp-layout{display:flex;flex-direction:column;gap:28px;}
+@media(min-width:900px){
+  /* the form gets the room; the lane is a narrow rail it can glance at */
+  .sp-layout{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:48px;align-items:start;}
+  .sp-layout .sp-fast{order:2;position:sticky;top:var(--nav-clear);}
+  .sp-layout .sp-col{order:1;}
+}
+.sp-col{min-width:0;}
+/* once the receipt is up the fast lane has gone (it would only repeat the
+   receipt's own "still waiting?" line), so the receipt takes a reading
+   measure rather than a stretched desk-wide card */
+@media(min-width:900px){.sp-layout.is-sent{grid-template-columns:minmax(0,46rem);}}
+
+/* ── the fast lane ── */
+.sp-fast{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);padding:22px 22px 20px;}
+.sp-fast-h{font-family:var(--serif);font-weight:500;font-size:var(--t-title);line-height:var(--lh-snug);color:var(--ink);margin:0 0 8px;}
+.sp-fast-p{margin:0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--silver);}
+.sp-fast-p a,.sp-fast-mail a,.sp-hint a,.sp-done a:not(.btn-ghost){color:var(--ink);text-decoration:underline;text-underline-offset:3px;}
+.sp-fast-btn{display:flex;align-items:center;justify-content:center;width:100%;margin-top:16px;}
+.sp-fast-or{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);}
+.sp-fast-mail{margin:8px 0 0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);overflow-wrap:anywhere;}
+
+/* ── the form ── */
+.sp-form{display:flex;flex-direction:column;gap:30px;}
+.sp-step{border:0;margin:0;padding:0;min-width:0;}
+.sp-step-h{display:flex;align-items:center;gap:12px;padding:0;margin:0 0 16px;
+  font-family:var(--serif);font-weight:500;font-size:var(--t-head);line-height:var(--lh-snug);color:var(--ink);}
+/* the step's number, as the booking flow's stepper draws one: a ring, not a
+   filled badge — it says where you are, it is not a button */
+.sp-step-n{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--silver-deep);
+  display:inline-flex;align-items:center;justify-content:center;font-family:var(--sans);
+  font-size:var(--t-meta);font-weight:600;color:var(--silver);}
+.sp-topics{display:grid;gap:8px;}
+@media(min-width:640px){.sp-topics{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.sp-topics .vopt{margin:0;cursor:pointer;align-items:flex-start;min-height:var(--tap);}
+.sp-topics .vopt .vd{margin-top:5px;}
+.sp-topics .vopt .vn{font-size:var(--t-lead);line-height:var(--lh-snug);}
+/* the radio itself is visually hidden; its ring is drawn on the row it
+   belongs to, so a keyboard user can see which row the arrows are on */
+.sp-topic:has(.sp-radio:focus-visible){outline:2px solid var(--silver);outline-offset:2px;}
+.sp-role{margin:14px 0 0;font-size:var(--t-meta);color:var(--muted);}
+.sp-role-btn{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 2px;color:var(--ink);
+  font-size:var(--t-meta);font-weight:600;text-decoration:underline;text-underline-offset:3px;}
+.sp-role-btn:hover{color:var(--highlight);}
+.sp-notice{margin:-6px 0 0;}
+.sp-notice a{color:inherit;text-decoration:underline;text-underline-offset:3px;}
+.sp-hint{margin:7px 0 0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);}
+.sp-hint.over{color:var(--alert-ink);}
+.sp-lead{margin:-6px 0 16px;}
+.sp-step .fld textarea{min-height:140px;}
+/* the field the reason under it is about, edged in the alert colour — the
+   second signal; the sentence is the first. Scoped here because the
+   booking form marks its own fields its own way (.cfield.invalid). */
+.sp-form .fld [aria-invalid="true"]{border-color:var(--alert);}
+.sp-send{display:flex;flex-direction:column;align-items:flex-start;gap:10px;}
+.sp-send .btn{flex:none;min-width:220px;}
+@media(max-width:520px){.sp-send .btn{width:100%;}}
+
+/* the failure: what didn't happen, then the two ways round it, each with
+   the guest's own words already in it */
+.sp-fail{margin:0;}
+.sp-fail:focus{outline:none;}
+.sp-fail:focus-visible{outline:2px solid var(--alert-ink);outline-offset:2px;}
+.sp-fail p{margin:0;line-height:var(--lh-body);}
+.sp-fail p + p{margin-top:6px;}
+.sp-fail-h{font-weight:600;}
+.sp-fail-acts{margin-top:10px !important;}
+.sp-fail-acts a{display:inline-flex;align-items:center;min-height:var(--tap);font-weight:600;}
+
+/* ── the receipt ── */
+.sp-done{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);padding:30px 30px 28px;}
+.sp-done-k{margin:0 0 10px;font-size:var(--t-meta);letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--signal-ink);}
+.sp-done-h{font-family:var(--serif);font-weight:500;font-size:var(--t-display-sm);line-height:var(--lh-snug);color:var(--ink);margin:0;}
+.sp-done-h:focus{outline:none;}
+.sp-done-ref{display:inline-flex;align-items:baseline;gap:10px;margin:18px 0 0;padding:10px 16px;
+  border:1px solid var(--line);border-radius:var(--r-sm);background:var(--raised);font-size:var(--t-meta);color:var(--muted);}
+.sp-done-ref b{font-size:var(--t-lead);font-weight:600;letter-spacing:.06em;color:var(--ink);font-variant-numeric:tabular-nums;}
+.sp-done-p{margin:14px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--silver);}
+.sp-done-sub{margin:26px 0 8px;font-size:var(--t-meta);letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--silver);}
+.sp-done-list{margin:0;padding-left:1.2em;font-size:var(--t-body);line-height:var(--lh-body);color:var(--silver);}
+.sp-done-list li{margin:0 0 6px;}
+.sp-done-list li::marker{color:var(--muted);}
+.sp-done-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;}
+.sp-done-acts .btn-ghost{justify-content:center;}
+@media(max-width:520px){
+  .sp-done{padding:24px 18px 22px;}
+  .sp-done-acts .btn-ghost{flex:1 1 100%;}
+}

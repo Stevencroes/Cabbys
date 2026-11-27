@@ -19,6 +19,7 @@
 //     column), no payment the webhook did not write, no refund that
 //     nothing in this project can perform.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { cancelRide } from "../../lib/rides";
 import {
   tripState, canCancel, showsDriver, canContactDriver, paymentState,
@@ -34,6 +35,7 @@ import {
   SUPPORT_EMAIL, type TripOutline,
 } from "../../lib/support";
 import { refFromRideId } from "../../lib/bookingRef";
+import { supportHref, type SupportTopic } from "../../lib/supportRequest";
 import TripFlight from "../TripFlight";
 import PickupPin from "../PickupPin";
 import TripReceipt from "./TripReceipt";
@@ -129,6 +131,20 @@ function Progress({ status }: { status: TripStatus }) {
 
 type ContactMode = "support" | "change" | "issue" | "refund" | "driver";
 
+/**
+ * Which /support topic each panel opens the form on. "Report an issue" on
+ * a trip marked as a no-show is almost always a guest saying the driver
+ * was the one who did not show, so it starts there; anywhere else it is
+ * the ride itself. A general "Contact support" names no topic and lets
+ * the guest choose.
+ */
+const FORM_TOPIC: Record<Exclude<ContactMode, "driver">, (r: Ride) => SupportTopic | undefined> = {
+  support: () => undefined,
+  change: () => "change_booking",
+  issue: (r) => (r.status === "no_show" || r.status === "noshow" ? "no_show" : "complaint"),
+  refund: () => "payment",
+};
+
 function ContactPanel({
   id, mode, ride, bookingRef, outline, onClose,
 }: {
@@ -175,6 +191,13 @@ function ContactPanel({
       <p className="tp-panel-h">{copy.h}</p>
       {note && <p className="tp-panel-note">{note}</p>}
       <div className="tp-panel-row">
+        {/* The form, alongside the two direct channels rather than in
+            place of them: it is the one of the three that lands in the
+            admin inbox with this booking already linked, and the guest
+            gets a reference back. The topic is the one this panel is
+            about, so they start on "what happened". */}
+        <Link className="btn-ghost" to={supportHref({ ref: bookingRef, topic: FORM_TOPIC[mode](ride) })}
+          aria-label={`Send Cabby's a message about booking ${bookingRef}`}>Send a message</Link>
         <a className="btn-ghost" href={supportMailto(copy.subject, copy.body)}
           aria-label={`Email ${SUPPORT_EMAIL} about booking ${bookingRef}`}>Email us</a>
         {wa && (

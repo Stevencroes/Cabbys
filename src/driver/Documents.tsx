@@ -40,9 +40,12 @@ interface DocumentsProps {
   onChanged?: () => void;
 }
 
-/** What the chip says, and which of the two functional colours it may
-    wear. --signal is live/ok only and --alert is wrong only, so the
-    middle state — sent, nobody has looked yet — wears neither. */
+/** What the chip says. Its colour is keyed on the state's class, one of
+    the four status hues (THE FOUR STATUS COLOURS in driver.css): not sent
+    is yellow, because it is the driver's move; with Cabby's is blue,
+    because it is ours; accepted green, sent back red. Under the old
+    two-colour rule the first two both wore silver, so the row a driver
+    had to act on looked like the one they were waiting on. */
 const STATE_LABEL: Record<DocumentState["state"], string> = {
   missing: "Not sent",
   uploaded: "With Cabby's",

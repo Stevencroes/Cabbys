@@ -317,6 +317,18 @@ describe("actions by status", () => {
     expect(within(c).queryByRole("button", { name: /refund/i })).toBeNull();
   });
 
+  // The form lands in the admin inbox with the booking linked, so it is
+  // offered beside the two direct channels, already pointed at the trip.
+  it("sends 'Report an issue' to the form with the booking and topic filled in", async () => {
+    h.rows = [row("hjkmn", -2, { status: "completed" })];
+    renderTrips("/trips?show=past");
+    const c = await cardOf("CB-HJKMN");
+    fireEvent.click(within(c).getByRole("button", { name: "Report an issue" }));
+    expect(within(c).getByRole("link", { name: /send cabby's a message about booking CB-HJKMN/i }))
+      .toHaveAttribute("href", "/support?topic=complaint&ref=CB-HJKMN");
+    expect(within(c).getByRole("link", { name: /email .* about booking CB-HJKMN/i })).toBeInTheDocument();
+  });
+
   // Support is never WhatsApp-only.
   it("always offers email support, whatever else is configured", async () => {
     renderTrips();

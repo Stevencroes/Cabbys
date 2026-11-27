@@ -11,6 +11,7 @@ import MyTrips from "./pages/MyTrips";
 import Profile from "./pages/Profile";
 import ResetPassword from "./pages/ResetPassword";
 import PolicyPage from "./pages/PolicyPage";
+import Support from "./pages/Support";
 import DriverPortal from "./driver/DriverPortal";
 import DriverAlias from "./driver/DriverAlias";
 import AdminPortal from "./admin/AdminPortal";
@@ -47,6 +48,10 @@ function AppRoutes() {
         <Route path="/terms" element={<PolicyPage slug="terms" />} />
         <Route path="/privacy" element={<PolicyPage slug="privacy" />} />
         <Route path="/cancellation" element={<PolicyPage slug="cancellation" />} />
+        {/* "Something went wrong? Tell us." — guests and drivers, signed in
+            or not. Writes through submit_support_request; read in the
+            admin inbox. See docs/support-schema.sql. */}
+        <Route path="/support" element={<Support />} />
         {/* the driver portal is its own world: dark ground, own shell, own guard */}
         <Route path="/drive/*" element={<DriverPortal />} />
         {/* /driver too — the address people guess. A redirect, so the
