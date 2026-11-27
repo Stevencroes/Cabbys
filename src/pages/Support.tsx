@@ -19,7 +19,7 @@
 // identity (see useAuth), so it fills nothing; the database still files
 // the request under it, which is what lets the guest read it back later.
 import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Nav from "../components/Nav";
 import Footer from "../components/Footer";
 import FastLane from "../components/support/FastLane";
@@ -28,6 +28,11 @@ import { useAuthModal } from "../components/auth/AuthModal";
 import { useAuth } from "../booking/useAuth";
 import { fullNameOf, phoneOf } from "../lib/displayName";
 import { readSupportQuery, type SupportRole } from "../lib/supportRequest";
+// The driver's version of this page wears the portal's paper tokens, and
+// those live in driver.css (THE PAPER LAYER) — imported here rather than
+// trusted to arrive with the portal's bundle, so the page cannot come up
+// midnight on a build that splits the portal off.
+import "../styles/driver.css";
 
 export default function Support() {
   const { openAuth } = useAuthModal();
@@ -52,36 +57,70 @@ export default function Support() {
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
+  // A driver arrives from the portal (?role=driver, built by supportHref),
+  // and the portal is white. Sending them to a midnight page with the
+  // passenger nav — "Book a ride", the fleet — read as having been thrown
+  // out of the portal mid-problem. Keyed on the ARRIVAL, not on the topic
+  // toggle inside the form: a page that changed colour and lost its
+  // header because a guest tapped "Show driver topics" would be worse.
+  const paper = query.role === "driver";
+  useEffect(() => {
+    if (!paper) return;
+    // the same body class the portal sets: white under iOS overscroll,
+    // the browser's own controls in light, no marketing grain
+    document.body.classList.add("drive-route");
+    return () => document.body.classList.remove("drive-route");
+  }, [paper]);
+
+  const body = (
+    <main className="tp-main sp-main">
+      <div className="wrap sp-wrap">
+        <header className="sp-head">
+          <p className="lg-kick">Cabby&rsquo;s · Help</p>
+          <h1 className="lg-title">Something went wrong?<br /><em>Tell us.</em></h1>
+          <p className="sp-sub">
+            A person at Cabby&rsquo;s reads every message and answers you directly
+            {query.ref ? <> — this one is about booking <b>{query.ref}</b>.</> : "."}
+          </p>
+        </header>
+
+        <div className={`sp-layout${sent ? " is-sent" : ""}`}>
+          {!sent && <FastLane role={role} bookingRef={query.ref} />}
+          <div className="sp-col">
+            <SupportForm
+              role={query.role}
+              topic={query.topic}
+              bookingRef={query.ref}
+              known={known}
+              signedIn={!!account}
+              onRoleChange={setRole}
+              onSentChange={setSent}
+            />
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+
+  if (paper) {
+    return (
+      <div className="sp-paper">
+        <header className="sp-paper-top">
+          <Link className="drv-mark" to="/drive" aria-label="Cabby's driver portal">
+            Cabby<span className="ap">&rsquo;</span>s
+            <small>Driver</small>
+          </Link>
+          <Link className="sp-paper-back" to="/drive">&larr; Back to the portal</Link>
+        </header>
+        {body}
+      </div>
+    );
+  }
+
   return (
     <>
       <Nav onSignIn={openAuth} />
-      <main className="tp-main sp-main">
-        <div className="wrap sp-wrap">
-          <header className="sp-head">
-            <p className="lg-kick">Cabby&rsquo;s · Help</p>
-            <h1 className="lg-title">Something went wrong?<br /><em>Tell us.</em></h1>
-            <p className="sp-sub">
-              A person at Cabby&rsquo;s reads every message and answers you directly
-              {query.ref ? <> — this one is about booking <b>{query.ref}</b>.</> : "."}
-            </p>
-          </header>
-
-          <div className={`sp-layout${sent ? " is-sent" : ""}`}>
-            {!sent && <FastLane role={role} bookingRef={query.ref} />}
-            <div className="sp-col">
-              <SupportForm
-                role={query.role}
-                topic={query.topic}
-                bookingRef={query.ref}
-                known={known}
-                signedIn={!!account}
-                onRoleChange={setRole}
-                onSentChange={setSent}
-              />
-            </div>
-          </div>
-        </div>
-      </main>
+      {body}
       <Footer />
     </>
   );

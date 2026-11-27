@@ -112,7 +112,10 @@
    is a fill or a dot beside its word, never a word or a lone mark, and
    its words are --d-warn-ink. --soft and --line carry no information.
    ══════════════════════════════════════════════════════════════════════ */
-.drv{
+/* .sp-paper is /support as a driver reaches it from the portal: the same
+   paper, from this one block, so the two can never drift apart. */
+.drv,
+.sp-paper{
   color-scheme:light;   /* the browser's own scrollbars, autofill, date
                            pickers — html is color-scheme:dark for the
                            passenger site and would paint them midnight */
@@ -1759,3 +1762,77 @@ html:has(body.drive-route){color-scheme:light;}
   outline-color:var(--d-info-ink);}
 /* a field in the wrong: the solid red (3.91:1), not its translucent line */
 .drv input.txt.invalid,.ap-f input[aria-invalid="true"]{border-color:var(--alert);}
+
+/* ══════════════════════════════════════════════════════════════════════
+   /SUPPORT, AS A DRIVER SEES IT (.sp-paper)
+   The support page is the passenger site's page — its form, its fields,
+   its buttons, all in globals.css — and a driver used to tap "Report a
+   problem" on a white portal and land on midnight, Cormorant and the
+   guest nav. The paper tokens above are re-pointed on .sp-paper too, so
+   almost every colour follows on its own; what is below is the rest of
+   what makes it the portal: the admin's one sans, sentence case, a white
+   field with an edge you can see, the blue for "chosen", and a slim top
+   bar back to the portal in place of the marketing nav and footer.
+   ══════════════════════════════════════════════════════════════════════ */
+.sp-paper{
+  /* the portal's type is Inter throughout (header of this file); the
+     page's serif headings follow by re-pointing the one name they use */
+  --serif:var(--sans);
+  min-height:100dvh;background:var(--ground);color:var(--ink);
+}
+.sp-paper-top{position:sticky;top:0;z-index:var(--z-nav);
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  background:var(--nav-deep);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line-soft);
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(var(--gutter),calc((100% - var(--maxw)) / 2 + var(--gutter))) 12px;}
+  /* lined up with the page's .wrap column, so the mark sits over the
+     title on a desk instead of in the window's corner */
+.sp-paper .drv-mark small{display:block;font-size:var(--t-meta);font-weight:500;color:var(--muted);letter-spacing:0;}
+.sp-paper-back{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 4px;
+  font-size:var(--t-meta);font-weight:500;color:var(--d-info-ink);text-decoration:none;}
+.sp-paper-back:hover{text-decoration:underline;text-underline-offset:3px;}
+/* no fixed marketing nav to clear any more — only the slim bar, which
+   is in the flow */
+.sp-paper .tp-main{min-height:0;padding-top:36px;}
+
+/* headings: the portal's page title (Inter 700 on --t-page), not the
+   marketing serif at 300. The italic second line was a Cormorant gesture;
+   in Inter it reads as a mistake, so it is the quieter ink instead. */
+.sp-paper .lg-title{font-weight:700;font-size:var(--t-page);letter-spacing:var(--ls-page);line-height:var(--lh-snug);}
+.sp-paper .sp-head .lg-title em{font-style:normal;color:var(--muted);}
+.sp-paper .sp-step-h,.sp-paper .sp-fast-h,.sp-paper .sp-done-h{font-weight:600;letter-spacing:var(--ls-page);}
+.sp-paper .vopt .vn{font-weight:500;font-size:var(--t-body);}
+
+/* sentence case: the strings are written that way, only globals.css
+   shouts them (the same call the portal made for AuthForm, above) */
+.sp-paper .lg-kick,.sp-paper .fld label,.sp-paper .btn,.sp-paper .btn-ghost,
+.sp-paper .sp-done-k,.sp-paper .sp-done-sub{text-transform:none;letter-spacing:0;}
+.sp-paper .lg-kick,.sp-paper .fld label,.sp-paper .sp-done-sub{font-weight:500;}
+
+/* the chosen topic: the blue, as every "selected" in the portal is. A
+   --silver ring on white was a grey outline beside six grey outlines. */
+.sp-paper .vopt{background:var(--surface);border-color:var(--line);border-radius:var(--d-r-sm,12px);}
+.sp-paper .vopt:hover:not(.unfit){background:var(--raised);transform:none;}
+.sp-paper .vopt.sel{background:var(--d-info-tint);border-color:var(--d-info-ink);}
+.sp-paper .vopt.sel .vd{color:var(--d-info-ink);}
+.sp-paper .vopt.sel .vd::after{background:var(--d-info-ink);}
+.sp-paper .sp-topic:has(.sp-radio:focus-visible){outline-color:var(--d-info-ink);}
+.sp-paper .sp-step-n{border-color:var(--line);color:var(--ink);font-weight:600;}
+
+/* fields: same rule and same numbers as FIELDS above — white, a
+   --silver-deep edge at 3.69:1, the blue on focus */
+.sp-paper .fld input,.sp-paper .fld textarea{background:var(--surface);border-color:var(--silver-deep);border-radius:var(--d-r-sm,12px);}
+.sp-paper .fld input:focus,.sp-paper .fld textarea:focus{border-color:var(--d-info-ink);}
+.sp-paper .fld input:focus-visible,.sp-paper .fld textarea:focus-visible{outline-color:var(--d-info-ink);}
+.sp-paper .sp-form .fld [aria-invalid="true"]{border-color:var(--alert);}
+
+/* the portal's buttons are rounded and its secondary is an outline in
+   ink, not the marketing site's silver hairline */
+.sp-paper .btn,.sp-paper .btn-ghost{border-radius:var(--d-r-pill,100px);}
+.sp-paper .btn-ghost{color:var(--ink);border-color:var(--silver-deep);}
+.sp-paper .btn-ghost:hover{background:var(--raised);color:var(--ink);border-color:var(--silver-deep);}
+.sp-paper .sp-fast,.sp-paper .sp-done{border-radius:var(--d-r-md,18px);box-shadow:var(--d-card);}
+.sp-paper .notice,.sp-paper .pay-error{border-radius:var(--d-r-sm,12px);}
+.sp-paper .sp-done-k{color:var(--signal-ink);}
+.sp-paper :focus-visible{outline-color:var(--d-info-ink);}
+
