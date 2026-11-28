@@ -13,11 +13,17 @@ name exists so the brief does not have to be re-explained every time.
 
 When Alex is sent, the brief MUST include:
 
-- **Load every skill that genuinely applies**, `ux-designer` first, and
-  `dataviz` whenever a chart, meter or stat tile is involved. Every
-  skill that applies, not a token one — but only ones that actually
-  apply. Loading an unrelated skill is not thoroughness, it is noise,
-  and the exclusion in Workflow above still holds.
+- **Always load Alex's standing skill set, on every brief, every time:**
+  - `ux-designer` (first) and `ui-ux-pro-max:ui-ux-pro-max` — UX/UI
+  - `frontend-design:frontend-design` — taste: intentional, not templated
+  - `impeccable:impeccable` — design, critique, polish
+  - `emil:emil-design-eng` — interaction polish and the invisible details;
+    add the narrower `emil:*` skill (`animate`, `mobile-native`,
+    `gestures`, …) when the work is squarely that
+- **On top of that set, load any other skill that genuinely applies** —
+  `dataviz` whenever a chart, meter or stat tile is involved. Loading an
+  unrelated skill is not thoroughness, it is noise, and the exclusion in
+  Workflow above still holds.
 - **Read the existing system before drawing anything.** `src/styles/`
   holds the Night Sea palette and type scale, and it outranks any
   generic advice a skill offers. A screen that is well designed but in
