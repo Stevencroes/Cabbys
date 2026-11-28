@@ -27,6 +27,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import RideRow from "../RideRow";
+import DIcon from "../Icons";
 import { loadCancelled, loadCompleted, type AssignedJob, type DriverProfile } from "../lib/driver";
 import {
   formatDate, formatTime, arubaDayOf, ARUBA_OFFSET_MINUTES, todayInAruba, addDays,
@@ -205,7 +206,7 @@ export default function History({ driver }: { driver: DriverProfile }) {
                   aria-label={drawer === "completed" ? "Search your completed trips" : "Search your cancelled rides"}
                 />
                 {query && (
-                  <button type="button" onClick={() => setQuery("")} aria-label="Clear the search">✕</button>
+                  <button type="button" onClick={() => setQuery("")} aria-label="Clear the search"><DIcon name="close" size={18} /></button>
                 )}
               </div>
             </aside>

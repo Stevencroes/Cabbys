@@ -150,4 +150,25 @@ describe("Open pool", () => {
     expect(screen.queryByText(/pool's empty/i)).toBeNull();
     expect(screen.getByText(/permission denied for view open_rides/)).toBeInTheDocument();
   });
+
+  // The pool is a snapshot. A driver comparing cards had no way to tell
+  // how old the list was, or to ask for a fresher one without leaving.
+  it("says when the list was read, and reads it again on request", async () => {
+    renderPool();
+    expect(await screen.findByText(/^Checked at /)).toBeInTheDocument();
+    const before = loadCalls;
+    state.open = [job("r1"), job("r2", "Arikok National Park")];
+    fireEvent.click(screen.getByRole("button", { name: /refresh/i }));
+    expect(await screen.findByText("Arikok National Park")).toBeInTheDocument();
+    expect(loadCalls).toBe(before + 1);
+  });
+
+  it("offers a second look at an empty pool", async () => {
+    state.open = [];
+    renderPool();
+    expect(await screen.findByText(/pool's empty/i)).toBeInTheDocument();
+    state.open = [job("r9", "Arikok National Park")];
+    fireEvent.click(screen.getByRole("button", { name: /check again/i }));
+    expect(await screen.findByText("Arikok National Park")).toBeInTheDocument();
+  });
 });

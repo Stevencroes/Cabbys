@@ -42,6 +42,16 @@ export default function Pool() {
   const [refused, setRefused] = useState<string | null>(null);
   const [booked, setBooked] = useState<OpenJob | null>(null);
   const [order, setOrder] = useState<Order>("soonest");
+  /**
+   * When the list on screen was read, and whether a re-read is running.
+   * The pool is a snapshot — it does not move while it is open — and a
+   * driver comparing cards for five minutes had no way to know the list
+   * was five minutes old, or to ask for a fresh one short of leaving the
+   * tab and coming back. The claim already survives a stale card (a taken
+   * job leaves quietly); this is for the job that arrived meanwhile.
+   */
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
+  const [rechecking, setRechecking] = useState(false);
 
   // A ride just handed back arrives here with its id, because RideDetail
   // navigates the instant release_ride() returns and this query can beat
@@ -63,6 +73,7 @@ export default function Pool() {
         owed.current = null;
         setFailed(error);
         setJobs(rows);
+        if (error === null) setCheckedAt(Date.now());
         return;
       }
       await new Promise((done) => setTimeout(done, 500));
@@ -70,6 +81,12 @@ export default function Pool() {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  async function recheck() {
+    setRechecking(true);
+    await refresh();
+    setRechecking(false);
+  }
 
   async function accept(job: OpenJob) {
     setBusy(job.id);
@@ -173,6 +190,15 @@ export default function Pool() {
               </div>
             </div>
 
+            {checkedAt !== null && (
+              <p className="drv-checked" aria-live="polite">
+                <span>Checked at {jobTime(new Date(checkedAt).toISOString())}</span>
+                <button type="button" className="drv-inline go" onClick={() => void recheck()} disabled={rechecking}>
+                  {rechecking ? "Checking…" : "Refresh"}
+                </button>
+              </p>
+            )}
+
             <div className="drv-seg drv-span" role="group" aria-label="Order the pool">
               <button
                 type="button" className={order === "soonest" ? "on" : ""}
@@ -195,10 +221,11 @@ export default function Pool() {
           <div className="drv-empty" role="alert">
             <div className="es">Can't reach the pool.</div>
             <p className="et">
-              Bookings aren't being blocked — this portal just can't read them. Run the
-              latest docs/driver-schema.sql, then try again.
+              Bookings aren't being blocked — this portal just can't read them. Check your
+              signal, then try again.
             </p>
-            <p className="et mono">{failed}</p>
+            {/* the fix, for whoever makes it — not a sentence for a driver */}
+            <p className="et mono">{failed} · if it persists, run the latest docs/driver-schema.sql</p>
             <button type="button" className="drv-cta ghost" onClick={() => void refresh()}>
               Try again
             </button>
@@ -207,6 +234,9 @@ export default function Pool() {
           <div className="drv-empty">
             <div className="es">Pool's empty.</div>
             <p className="et">Every booked ride already has a driver. New ones land here first.</p>
+            <button type="button" className="drv-cta ghost" onClick={() => void recheck()} disabled={rechecking}>
+              {rechecking ? "Checking…" : "Check again"}
+            </button>
           </div>
         ) : (
           <>

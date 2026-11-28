@@ -13,6 +13,7 @@ import {
   addDays, addMonths, monthLabel, todayInAruba, weekRangeLabel, weekStart,
   formatDateShort,
 } from "../lib/datetime";
+import DIcon from "./Icons";
 
 export type Period = "day" | "week" | "month";
 
@@ -21,6 +22,15 @@ interface PeriodBarProps {
   cursor: string;
   period?: Period;
   onChange: (day: string) => void;
+  /**
+   * Offer the way back to the period containing today, in the place the
+   * bar already says "Past week" or "Ahead". It used to be a full-width
+   * outlined button under the roster's day strip — the second-largest
+   * control on the screen, for the least-used move on it, pushing the
+   * week a driver was reading 58px further down. Given, the word under
+   * the range becomes that button whenever the period is not this one.
+   */
+  onBack?: () => void;
 }
 
 /** "Today", "Yesterday", "Tomorrow", else "Fri 11 Sep". */
@@ -31,7 +41,7 @@ function dayLabel(iso: string, today: string): string {
   return formatDateShort(iso);
 }
 
-export default function PeriodBar({ cursor, period = "week", onChange }: PeriodBarProps) {
+export default function PeriodBar({ cursor, period = "week", onChange, onBack }: PeriodBarProps) {
   const today = todayInAruba();
   const step = (n: number) => onChange(
     period === "month" ? addMonths(cursor, n) : addDays(cursor, n * (period === "week" ? 7 : 1)),
@@ -59,15 +69,25 @@ export default function PeriodBar({ cursor, period = "week", onChange }: PeriodB
 
   const back = period === "month" ? "Previous month" : period === "day" ? "Previous day" : "Previous week";
   const on = period === "month" ? "Next month" : period === "day" ? "Next day" : "Next week";
+  const current = where === "Today" || where === "This week" || where === "This month";
+  const home = period === "month" ? "Back to this month" : period === "day" ? "Back to today" : "Back to this week";
 
   return (
     <div className="drv-weekbar">
-      <button type="button" className="wnav" aria-label={back} onClick={() => step(-1)}>‹</button>
+      <button type="button" className="wnav" aria-label={back} onClick={() => step(-1)}>
+        <DIcon name="chevron-left" />
+      </button>
       <div className="wlab">
         <span className="wr">{label}</span>
-        <span className="wm">{where}</span>
+        {onBack && !current ? (
+          <button type="button" className="wm wback" onClick={onBack}>{home}</button>
+        ) : (
+          <span className="wm">{where}</span>
+        )}
       </div>
-      <button type="button" className="wnav" aria-label={on} onClick={() => step(1)}>›</button>
+      <button type="button" className="wnav" aria-label={on} onClick={() => step(1)}>
+        <DIcon name="chevron-right" />
+      </button>
     </div>
   );
 }

@@ -40,7 +40,7 @@ import { loadCompleted, type AssignedJob, type DriverProfile } from "../lib/driv
 // disagree about which seven days "this week" means.
 import {
   ARUBA_OFFSET_MINUTES, arubaDayOf, todayInAruba, formatTime, weekDays, monthDays,
-  formatDateShort, dayOfMonth, weekdayLong,
+  formatDateShort, dayOfMonth, weekdayLong, weekdayShort,
 } from "../../lib/datetime";
 import { awgToUsd, COMMISSION_RATE } from "../../lib/quote";
 
@@ -193,7 +193,7 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
           ))}
         </div>
 
-        <PeriodBar cursor={cursor} period={scope} onChange={step} />
+        <PeriodBar cursor={cursor} period={scope} onChange={step} onBack={() => step(today)} />
 
         {failed ? (
           // Not "nothing earned" — the trips could not be read at all.
@@ -257,8 +257,11 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
                       // A week labels every bar; a month has thirty-one of them
                       // and labels the ones a thumb can aim at, which is every
                       // seventh. The aria-label always says all of it.
+                      // Three letters, not one: "T" was Tuesday and
+                      // Thursday, "S" Saturday and Sunday, under a chart
+                      // whose whole job is to say which day earned what.
                       const tick = scope === "week"
-                        ? weekdayLong(d).charAt(0)
+                        ? weekdayShort(d)
                         : dayOfMonth(d) === 1 || dayOfMonth(d) % 7 === 0 ? String(dayOfMonth(d)) : "";
                       // One number written on the chart, not seven: the open
                       // day's, or failing that the best one. Every other bar
