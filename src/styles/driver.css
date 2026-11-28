@@ -258,6 +258,22 @@ html:has(body.drive-route){color-scheme:light;}
    admin's .adm-chip anatomy. The bright hue never carries a word.
    ══════════════════════════════════════════════════════════════════════ */
 .drv *{box-sizing:border-box;}
+/* The phone in the hand (emil: mobile-native). Three tells that this was
+   a web page in a car mount, each one line:
+     · the grey flash iOS and Android paint over anything tapped, which
+       fought every :active press the portal draws for itself;
+     · the double-tap-zoom wait, which made a tap on a day or a row land
+       a beat after the thumb did;
+     · a long press on a control selecting its label (and on iOS opening
+       the copy callout) — on a mount, exactly the press a driver makes.
+   Text that is content — an address, a reference, an error — stays
+   selectable; only the controls stop being text. */
+.drv{-webkit-tap-highlight-color:transparent;}
+.drv button,.drv a,.drv [role="button"],.drv [role="switch"]{touch-action:manipulation;}
+.drv button,.drv [role="button"],.drv-nav a{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+/* the portal's own selection colour, not the browser's default blue
+   wash — the accent at a third, with ink kept on it */
+.drv ::selection{background:var(--d-info-line);color:var(--ink);}
 /* focus in the accent, as the admin's controls wear it */
 .drv :focus-visible{outline:2px solid var(--d-info-ink);outline-offset:3px;}
 
@@ -293,7 +309,7 @@ html:has(body.drive-route){color-scheme:light;}
   --d-side:0px;
   /* the tab bar's own height, notch included, which everything pinned
      above it clears */
-  --d-navh:calc(57px + env(safe-area-inset-bottom,0px));
+  --d-navh:calc(59px + env(safe-area-inset-bottom,0px));
 }
 @media(max-width:380px){ .drv{--d-gut:16px;} }
 
@@ -389,7 +405,7 @@ html:has(body.drive-route){color-scheme:light;}
    cells are what keep the active dot from drifting as labels differ.
    The cap is the tablet fix: past 600px the five stop spreading across
    the whole bottom edge and sit together under the column. */
-.drv-nav a{flex:1 1 0;max-width:132px;min-width:0;min-height:56px;display:flex;flex-direction:column;align-items:center;
+.drv-nav a{flex:1 1 0;max-width:132px;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;
   /* --muted, not --soft. tokens.css carries a contrast table and a note
      saying in as many words that --soft "is not a text colour" and is
      scoped to disabled states and faint icons — it measured 2.39:1 on
@@ -398,20 +414,23 @@ html:has(body.drive-route){color-scheme:light;}
      at 8.5px, on a bar a driver reads one-handed in sunlight. --muted is
      5.49:1 on white (THE PAPER LAYER) and is what the table nominates for
      exactly this. */
-  justify-content:center;gap:5px;color:var(--muted);text-decoration:none;
+  justify-content:center;gap:3px;color:var(--muted);text-decoration:none;
   /* --t-meta, and sentence case. At 12px uppercase tracked .06em the five
      needed 318px of a 360px phone; in sentence case at 14px — the admin
      rail's own setting — they need about 250, so the label went UP a rung
      when the shouting came off. */
   font-weight:500;font-size:var(--t-meta);white-space:nowrap;
   transition:color .25s var(--ease);}
-.drv-nav a:hover{color:var(--silver);}
-.drv-nav a.on{color:var(--ink);font-weight:600;}
+@media(hover:hover) and (pointer:fine){ .drv-nav a:hover{color:var(--silver);} }
+/* The place you are on is the accent — icon and word together, blue ink
+   at 5.57:1 — where it used to be ink plus a 4px dot: a mark the size of
+   a full stop, the only thing telling five grey words apart in daylight. */
+.drv-nav a.on{color:var(--d-info-ink);font-weight:600;}
 .drv-nav a:focus-visible{outline-offset:-4px;border-radius:var(--d-r-sm);}
-/* the dot is the marker, in the accent, whatever the label does */
-.drv-nav .dot{width:4px;height:4px;border-radius:50%;background:var(--d-info);opacity:0;
-  transition:opacity .25s var(--ease);}
-.drv-nav a.on .dot{opacity:1;}
+/* Icon over word, as a phone's own tab bar is drawn: a thumb finds a
+   shape before it reads a word. The word stays — the icon is the second
+   signal, never the only one. */
+.drv-nav .drv-ic{width:22px;height:22px;flex:none;}
 
 /* ── stat grid ─────────────────────────────────────────────────────── */
 /* A grid with a 1px gap over a --line ground, not cells with borders:
@@ -439,7 +458,9 @@ html:has(body.drive-route){color-scheme:light;}
   border:1px solid var(--line);border-radius:var(--d-r-md);padding:16px;margin-bottom:12px;
   box-shadow:var(--d-card);
   color:inherit;transition:border-color .3s var(--ease),transform .3s var(--ease);}
-.drv-job:hover{border-color:var(--silver-deep);transform:translateY(-2px);}
+@media(hover:hover) and (pointer:fine){
+  .drv-job:hover{border-color:var(--silver-deep);transform:translateY(-2px);}
+}
 /* a job in progress reads as live without needing a second class in the
    markup — the chip it already renders is the state */
 .drv-job:has(.drv-chip.live),.drv-job:has(.drv-chip.wait),.drv-job:has(.drv-chip.aboard){
@@ -498,7 +519,9 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-claim{border:none;border-radius:var(--d-r-pill);background:var(--sheen);color:var(--on-sheen);
   padding:9px 20px;font-family:var(--sans);font-weight:600;font-size:var(--t-meta);
   cursor:pointer;transition:box-shadow .3s var(--ease);min-height:38px;}
-.drv-claim:hover:not(:disabled){box-shadow:var(--shadow-hard);}
+@media(hover:hover) and (pointer:fine){ .drv-claim:hover:not(:disabled){box-shadow:var(--shadow-hard);} }
+.drv-claim{transition:box-shadow .3s var(--ease),transform var(--dur-press) var(--ease-ui);}
+.drv-claim:active:not(:disabled){transform:scale(.97);}
 .drv-claim:disabled{background:var(--raised);color:var(--soft);cursor:default;}
 /* losing the race is normal: the card leaves without an alarm */
 .drv-job.going{transition:opacity .5s var(--ease),transform .5s var(--ease);opacity:0;transform:translateX(-16px);}
@@ -585,9 +608,17 @@ html:has(body.drive-route){color-scheme:light;}
    kinds of step (RideDetail FLOW), not colours — painting "Complete trip"
    red would call the most ordinary step of a ride a failure. */
 .drv-cta.red,.drv-cta.green{background:var(--sheen);color:var(--on-sheen);}
-.drv-cta.red:hover:not(:disabled),.drv-cta.green:hover:not(:disabled){box-shadow:var(--shadow-hard);transform:translateY(-2px);}
 .drv-cta.ghost{background:transparent;border:1px solid var(--silver-deep);color:var(--silver);}
-.drv-cta.ghost:hover:not(:disabled){background:var(--sheen);color:var(--on-sheen);border-color:transparent;}
+/* Hover lives behind a pointer that can hover. Ungated, a tapped ghost
+   button on a phone kept the hover's solid blue until the next tap
+   elsewhere — "Try again" read as stuck pressed, and the lift on the
+   primaries left them floating 2px up. A thumb gets the press below. */
+@media(hover:hover) and (pointer:fine){
+  .drv-cta.red:hover:not(:disabled),.drv-cta.green:hover:not(:disabled){box-shadow:var(--shadow-hard);transform:translateY(-2px);}
+  .drv-cta.ghost:hover:not(:disabled){background:var(--sheen);color:var(--on-sheen);border-color:transparent;}
+}
+.drv-cta:active:not(:disabled){transform:scale(.98);transition-duration:var(--dur-press);}
+.drv-cta.ghost:active:not(:disabled){background:var(--raised);}
 .drv-cta:disabled{opacity:.6;cursor:wait;}
 .drv-cta + .drv-cta{margin-top:10px;}
 
@@ -744,6 +775,12 @@ html:has(body.drive-route){color-scheme:light;}
    "pending" used to be a --soft outline, 1.66:1 on white: the one badge a
    waiting driver most needed to read was drawn as disabled. */
 .drv-badge{text-transform:capitalize;padding:6px 14px 6px 12px;}
+/* the note under the account rows, close to the row it is about */
+.drv-rownote{margin:-6px 2px 22px;}
+/* the two ways to reach Cabby's, as one group */
+.drv-help-acts{margin-top:26px;}
+/* the way out, apart from everything else on the screen */
+.drv-signout{margin-top:28px;padding-top:22px;border-top:1px solid var(--line);}
 
 /* ── the incoming-ride offer ───────────────────────────────────────── */
 .drv-offer{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
@@ -813,7 +850,7 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-booked .bk{display:block;font-weight:500;font-size:var(--t-meta);
   color:var(--d-info-ink);}
 .drv-booked .bv{display:block;font-size:var(--d-text);font-weight:600;margin-top:2px;}
-.drv-booked button{background:none;border:none;color:var(--silver);font-size:var(--d-text);
+.drv-booked button{display:grid;place-items:center;background:none;border:none;color:var(--silver);font-size:var(--d-text);
   min-width:44px;min-height:44px;cursor:pointer;}
 
 /* the grace bar — a lapsed offer, still reachable */
@@ -828,8 +865,8 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-grace .gk{display:block;font-weight:500;font-size:var(--t-meta);
   color:var(--d-warn-ink);}
 .drv-grace .gv{display:block;font-size:var(--d-text);font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;}
-.drv-grace .gx{background:none;border:none;color:var(--muted);font-size:var(--d-text);
-  min-width:40px;min-height:40px;cursor:pointer;}
+.drv-grace .gx{display:grid;place-items:center;background:none;border:none;color:var(--muted);font-size:var(--d-text);
+  min-width:44px;min-height:44px;cursor:pointer;}
 
 /* the affirmative twin of .drv-refused */
 .drv-refused.ok{border-color:var(--signal-line);background:var(--signal-tint);}
@@ -838,59 +875,198 @@ html:has(body.drive-route){color-scheme:light;}
 
 /* ══════════════════════════════════════════════════════════════════════
    THE ROSTER — a week, Monday to Sunday
-   The old agenda was three soft buckets and the type to match. A week is
-   a grid, so it is drawn as one: seven equal columns, each carrying its
-   own count, and a day that opens onto its own clock.
+   Redrawn in November 2026, at the owner's word that he did not like how
+   the calendar looked. What it was: seven outlined boxes in a row, each
+   with a blue count pill, over a list of full job cards — every element
+   a bordered rectangle the same weight as the next, so nothing led and
+   the shape of a day had to be read off the times one card at a time.
+   What it is now, top to bottom (Schedule.tsx, Agenda.tsx):
+     · UP NEXT — the one job that matters, said large, in its status hue;
+     · THE STRIP — the week as a calendar strip: one grey well, the dates
+       in circles, each day's work as dots, today ringed, the open day
+       filled. One control, not seven;
+     · THE LEDGER — one line of what the week holds and pays;
+     · THE AGENDA — each day a heading and one white list, its jobs as
+       rows down a clock with the gaps named and a line where now is.
+   Every hue is from THE FOUR STATUS COLOURS; nothing here adds a colour.
    ══════════════════════════════════════════════════════════════════════ */
 
+.drv-hello{text-wrap:balance;}
+.drv-today{margin:6px 0 0;}
+
 /* ── walking the weeks ── */
-.drv-weekbar{display:flex;align-items:center;gap:10px;margin:22px 0 10px;}
-.drv-weekbar .wnav{flex:none;width:44px;height:44px;border-radius:50%;
-  border:1px solid var(--line);background:var(--surface);color:var(--silver);
-  font-size:var(--t-title);line-height:1;cursor:pointer;
-  transition:border-color .25s var(--ease),color .25s var(--ease),background .25s var(--ease);}
-.drv-weekbar .wnav:hover{border-color:var(--silver-deep);color:var(--ink);background:var(--raised);}
-.drv-weekbar .wlab{flex:1;text-align:center;min-width:0;}
+.drv-weekbar{display:flex;align-items:center;gap:10px;margin:22px 0 12px;}
+.drv-weekbar .wnav{flex:none;width:44px;height:44px;border-radius:50%;padding:0;
+  display:grid;place-items:center;
+  border:1px solid var(--line);background:var(--surface);color:var(--silver);cursor:pointer;
+  transition:border-color var(--dur-ui) var(--ease-ui),color var(--dur-ui) var(--ease-ui),
+    background var(--dur-ui) var(--ease-ui),transform var(--dur-press) var(--ease-ui);}
+.drv-weekbar .wnav:active{transform:scale(.94);background:var(--raised);}
+.drv-weekbar .wlab{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;}
 .drv-weekbar .wr{display:block;font-size:var(--t-lead);font-weight:600;
-  color:var(--ink);line-height:var(--lh-tight);}
+  color:var(--ink);line-height:var(--lh-tight);font-variant-numeric:tabular-nums;}
 .drv-weekbar .wm{display:block;font-weight:500;font-size:var(--t-meta);
   color:var(--silver);margin-top:4px;}
+/* the way home, where the bar says how far from it you are: a word in
+   the accent rather than a second outlined button under the strip. The
+   ::before hands it a 44px target without making the bar taller. */
+.drv-weekbar .wback{position:relative;background:none;border:none;padding:0 4px;cursor:pointer;
+  font-family:var(--sans);font-weight:600;color:var(--d-info-ink);
+  text-decoration:underline;text-decoration-color:var(--d-info-line);text-underline-offset:3px;}
+.drv-weekbar .wback::before{content:"";position:absolute;inset:-12px -8px;}
 
-/* ── the seven columns ── */
-.drv-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:18px;}
-/* seven 44px targets need 308px plus their gaps; at 360 the 5px gaps
-   left each day 43 */
-@media(max-width:380px){ .drv-week{gap:3px;} }
-.drv-week .wday{display:flex;flex-direction:column;align-items:center;gap:3px;
-  padding:9px 0 8px;min-height:64px;border-radius:var(--d-r-sm);
-  border:1px solid var(--line);background:var(--surface);color:var(--ink);
-  cursor:pointer;font-family:var(--sans);
-  transition:background .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease);}
-.drv-week .wl{font-weight:500;font-size:var(--t-meta);color:var(--silver);}
-.drv-week .wn{font-size:var(--t-lead);font-weight:600;line-height:1;font-variant-numeric:tabular-nums;}
-/* the count keeps its box whether or not it has a number in it, so seven
-   columns stay one height and the row never jitters as the week changes */
-.drv-week .wc{min-height:16px;min-width:16px;display:flex;align-items:center;justify-content:center;
-  font-size:var(--t-meta);font-weight:600;line-height:1;border-radius:var(--d-r-pill);
-  background:var(--d-info-tint);color:var(--d-info-ink);padding:0 5px;}
-.drv-week .wday.idle .wc{background:none;color:transparent;}
-.drv-week .wday.idle .wn{color:var(--muted);font-weight:500;}
-/* today is ringed wherever it falls; the selected day is filled. Both at
-   once is legible because one is a border and the other is a ground.
-   Blue, not green: today is where the diary is, not a job that is live,
-   and the day's count is blue for the same reason (jobs booked). */
-.drv-week .wday.now{border-color:var(--d-info);box-shadow:0 0 0 1px var(--d-info-line);}
-.drv-week .wday.now .wl{color:var(--d-info-ink);}
-.drv-week .wday.on{background:var(--sheen);border-color:transparent;color:var(--on-sheen);}
-/* .9, not .7: white at .7 over the blue is 3.57:1; at .9 it is 4.84 */
-.drv-week .wday.on .wl{color:var(--on-sheen);opacity:.9;}
-.drv-week .wday.on .wn{color:var(--on-sheen);}
-.drv-week .wday.on .wc{background:var(--on-sheen-wash);color:var(--on-sheen);}
-.drv-week .wday:hover:not(.on){border-color:var(--silver-deep);background:var(--raised);}
+/* ── the strip ──
+   One grey well (--raised) holding seven days, rather than seven white
+   boxes with seven borders: a single control reads as one, and the white
+   that lifts the open day is the only edge in it. The date sits in a
+   circle so "today" can be a ring and "open" a fill — a border and a
+   ground, legible together. */
+.drv-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;
+  margin:0 0 12px;padding:5px;background:var(--raised);border-radius:var(--d-r-md);}
+.drv-week .wday{display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:8px 0 9px;min-height:78px;min-width:0;border:none;border-radius:var(--d-r-sm);
+  background:none;color:var(--ink);cursor:pointer;font-family:var(--sans);
+  transition:background var(--dur-ui) var(--ease-ui),box-shadow var(--dur-ui) var(--ease-ui);}
+.drv-week .wl{font-weight:500;font-size:var(--t-meta);color:var(--muted);line-height:1.2;}
+.drv-week .wn{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  font-size:var(--t-body);font-weight:600;line-height:1;font-variant-numeric:tabular-nums;
+  transition:background var(--dur-ui) var(--ease-ui),color var(--dur-ui) var(--ease-ui);}
+/* the day's load, up to three marks; the box keeps its height when there
+   are none, so the seven never jitter as the week changes */
+.drv-week .wc{display:flex;gap:3px;height:5px;}
+.drv-week .wd{width:5px;height:5px;border-radius:50%;background:var(--d-info);}
+/* behind today: the dates go quiet and the marks go grey — still there,
+   because what was driven is still part of the week */
+.drv-week .wday.past .wn{color:var(--muted);font-weight:500;}
+.drv-week .wday.past .wd{background:var(--silver-deep);}
+.drv-week .wday.idle:not(.past) .wn{color:var(--silver);font-weight:500;}
+/* today is ringed, in the accent: where the diary is, not a live job */
+.drv-week .wday.now .wl{color:var(--d-info-ink);font-weight:600;}
+.drv-week .wday.now .wn{color:var(--d-info-ink);font-weight:600;box-shadow:inset 0 0 0 1.5px var(--d-info);}
+/* the open day lifts out of the well and its date is filled */
+.drv-week .wday.on{background:var(--surface);box-shadow:var(--d-card);}
+.drv-week .wday.on .wl{color:var(--ink);}
+.drv-week .wday.on .wn{background:var(--sheen);color:var(--on-sheen);box-shadow:none;}
+.drv-week .wday:active:not(.on){background:var(--line-soft);}
+@media(max-width:380px){
+  .drv-week{padding:4px;gap:1px;}
+  .drv-week .wn{width:32px;height:32px;}
+}
+
+/* ── the ledger: the week in one line ── */
+.drv-ledger{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px;padding:0 2px;
+  font-size:var(--t-meta);color:var(--muted);line-height:1.5;}
+.drv-ledger b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:4px;}
+
+/* two of the three reads failed — the roster ahead is still right, the
+   past is not complete, and the screen says which */
+.drv-partial{margin:12px 0 4px;}
+.drv-partial .why{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--t-meta);
+  color:var(--muted);word-break:break-word;}
+.drv-partial .drv-cta{margin-top:12px;min-height:44px;padding:10px 16px;}
+
+/* ── a day's heading, in the week ── */
+.drv-daysec{margin-top:20px;}
+.drv-dayrow{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;
+  background:none;border:none;padding:6px 2px 10px;min-height:var(--tap);
+  cursor:pointer;text-align:left;color:inherit;font-family:var(--sans);
+  transition:opacity var(--dur-ui) var(--ease-ui);}
+.drv-dayrow:active{opacity:.6;}
+.drv-dayrow .dl{display:flex;align-items:baseline;gap:9px;min-width:0;flex-wrap:wrap;}
+.drv-dayrow .dw{font-size:var(--t-body);font-weight:600;color:var(--ink);letter-spacing:-.005em;}
+.drv-dayrow .dm{font-weight:500;font-size:var(--t-meta);color:var(--silver);}
+.drv-dayrow .dr{flex:none;font-size:var(--t-meta);font-weight:500;color:var(--muted);
+  font-variant-numeric:tabular-nums;}
+/* today's name in the accent — the one heading in seven the eye should
+   land on */
+.drv-daysec.now .dw{color:var(--d-info-ink);}
+.drv-daysec.past .dw{color:var(--silver);}
+/* A free day is a slot, drawn: its heading sits in a dashed outline, the
+   empty-day language the roster has always used. Not a blank — an empty
+   Thursday is information. */
+.drv-daysec.idle{margin-top:10px;}
+.drv-daysec.idle .drv-dayrow{border:1px dashed var(--line);border-radius:var(--d-r-sm);
+  padding:9px 14px;}
+.drv-daysec.idle .dw{color:var(--muted);font-weight:500;}
+.drv-daysec.idle + .drv-daysec:not(.idle){margin-top:22px;}
+
+/* ── the fold: the current week's finished days, as one line ── */
+.drv-earlier{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:16px;
+  padding:12px 14px 12px 16px;border:1px solid var(--line);border-radius:var(--d-r-md);
+  background:var(--raised);color:var(--ink);cursor:pointer;text-align:left;font-family:var(--sans);
+  transition:background var(--dur-ui) var(--ease-ui);}
+.drv-earlier:active{background:var(--line-soft);}
+.drv-earlier .ek{font-size:var(--t-meta);font-weight:600;}
+.drv-earlier .ev{margin-left:auto;font-size:var(--t-meta);font-weight:500;color:var(--muted);
+  font-variant-numeric:tabular-nums;}
+.drv-earlier .drv-ic{flex:none;color:var(--silver);transition:transform var(--dur-ui) var(--ease-ui);}
+.drv-earlier.open .drv-ic{transform:rotate(180deg);}
+
+/* ── the agenda: one day, one list ──
+   A white list on the white page, drawn by its hairline and the portal's
+   soft card shadow, with the rows divided inside it. One surface per day
+   is what lets a day read as a shape; a card per job read as a stack. */
+.drv-agenda{list-style:none;margin:0;padding:0;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--d-r-md);overflow:hidden;box-shadow:var(--d-card);}
+.drv-agenda > li + li{border-top:1px solid var(--line);}
+.drv-agenda > li.drv-now,.drv-agenda > li.drv-now + li{border-top:none;}
+
+/* the row: clock | legs | money, and the party under the legs */
+.drv-ritem{display:grid;grid-template-columns:56px minmax(0,1fr) auto;column-gap:12px;row-gap:9px;
+  width:100%;padding:14px 16px 13px;background:none;border:none;text-align:left;color:inherit;
+  font-family:var(--sans);cursor:pointer;
+  transition:background var(--dur-press) var(--ease-ui);}
+/* The time is one string — "10:05 AM" — set as a figure: min-content
+   breaks it at its space, and ::first-line makes the clock the large
+   half and leaves the meridiem small beneath it. One text run, so a
+   screen reader and a search for "10:05 AM" both find the whole time. */
+.drv-ritem .ri-time{grid-column:1;grid-row:1 / span 2;width:min-content;
+  font-size:var(--t-meta);font-weight:500;line-height:1.25;color:var(--muted);
+  font-variant-numeric:tabular-nums;}
+.drv-ritem .ri-time::first-line{font-size:var(--t-lead);font-weight:600;color:var(--ink);
+  letter-spacing:var(--ls-figure);}
+.drv-ritem .ri-legs{grid-column:2;grid-row:1;min-width:0;padding-top:1px;}
+.drv-ritem .ri-pay{grid-column:3;grid-row:1;font-size:var(--t-body);font-weight:600;color:var(--ink);
+  font-variant-numeric:tabular-nums;line-height:1.35;}
+.drv-ritem .ri-foot{grid-column:2 / span 2;grid-row:2;display:flex;align-items:center;
+  justify-content:space-between;flex-wrap:wrap;gap:6px 10px;min-width:0;}
+.drv-ritem .ri-meta{font-size:var(--t-meta);color:var(--muted);font-weight:500;min-width:0;}
+.drv-ritem .ri-foot .drv-chip{margin-left:auto;}
+/* a fact never breaks inside itself; the space after its dot is where a
+   line may turn (Facts, Agenda.tsx) */
+.drv .fx{white-space:nowrap;}
+.drv .fx.seat{color:var(--ink);font-weight:600;}
+.drv-ritem:active{background:var(--raised);}
+/* the states that need the eye get the row's ground in their hue — a
+   tint across the whole row, not a stripe down one side of it */
+.drv-ritem.t-next{background:var(--d-info-tint);}
+.drv-ritem.t-live,.drv-ritem.t-wait,.drv-ritem.t-aboard{background:var(--signal-tint);}
+.drv-ritem.t-alert:not(.off){background:var(--alert-tint);}
+/* done: still on the roster, plainly behind you */
+.drv-ritem.done .ri-time::first-line{color:var(--silver);}
+.drv-ritem.done .drv-leg .lp{color:var(--silver);}
+/* cancelled: readable, and plainly not work */
+.drv-ritem.off .drv-leg .lp{text-decoration:line-through;text-decoration-color:var(--soft);color:var(--silver);}
+.drv-ritem.off .ri-time::first-line{color:var(--muted);}
+.drv-ritem.off .ri-pay{color:var(--muted);text-decoration:line-through;font-weight:500;}
+
+/* the time between two pickups: the clock column keeps running through
+   it as a dashed line, with the distance named beside it */
+.drv-gap{position:relative;padding:8px 16px 8px 84px;background:var(--deep);}
+.drv-gap span{font-weight:500;font-size:var(--t-meta);color:var(--muted);}
+.drv-gap::before{content:"";position:absolute;left:34px;top:0;bottom:0;width:1px;
+  background:repeating-linear-gradient(var(--silver-deep) 0 3px,transparent 3px 7px);opacity:.6;}
+
+/* now, on today: a rule in the accent, between what is done and what is
+   ahead. Blue, not red — red is wrong here, and now is not wrong. */
+.drv-now{display:flex;align-items:center;gap:10px;padding:5px 16px;background:var(--surface);}
+.drv-now .nt{flex:none;font-size:var(--t-meta);font-weight:600;color:var(--d-info-ink);
+  font-variant-numeric:tabular-nums;}
+.drv-now .nl{flex:1;height:2px;border-radius:1px;background:var(--d-info);}
 
 /* ── a day, opened ── */
 .drv-dayhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
-  padding:0 0 12px;border-bottom:1px solid var(--line);margin-bottom:18px;}
+  padding:4px 2px 14px;margin-top:6px;}
 .drv-dayhead .dn{font-size:var(--t-title);font-weight:600;line-height:var(--lh-tight);color:var(--ink);letter-spacing:var(--ls-page);}
 .drv-dayhead .dd{font-weight:500;font-size:var(--t-meta);
   color:var(--silver);margin-top:6px;}
@@ -899,55 +1075,93 @@ html:has(body.drive-route){color-scheme:light;}
   color:var(--muted);}
 .drv-dayhead .dv{display:block;font-size:var(--t-lead);font-weight:600;
   color:var(--ink);margin-top:3px;font-variant-numeric:tabular-nums;}
+/* an empty day, opened: said, and — ahead of today — given a next move */
+.drv-free{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 16px;
+  border:1px dashed var(--line);border-radius:var(--d-r-md);text-align:center;}
+.drv-free .fv{margin:0;font-size:var(--t-body);color:var(--silver);font-weight:500;}
+.drv-free .drv-inline{margin:0;}
+.drv-hint{margin:18px 2px 0;}
+/* the week's emptiness when the card above has already said the rest */
+.drv-empty.quiet{margin-top:14px;padding:22px 16px;border:1px dashed var(--line);border-radius:var(--d-r-md);}
+.drv-empty.quiet .es{margin:0;font-size:var(--t-body);font-weight:500;color:var(--silver);}
 
-/* ── the day's own clock ── */
-/* The time stands in a rail beside the card rather than inside it: read
-   down the left edge, a day is a shape — two jobs in the morning and a
-   gap until six reads as exactly that, which is what a driver is
-   actually planning around. */
-.drv-slot{display:flex;gap:12px;align-items:flex-start;}
-.drv-clock{flex:none;width:70px;padding-top:14px;text-align:right;}
-/* --t-meta: "10:05 AM" in semibold Inter at body size is 80px and the
-   rail is 70, so the clock ran into the card beside it. The time is the
-   rail's label, not its headline — the card carries the job. */
-.drv-clock .ct{font-size:var(--t-meta);font-weight:600;color:var(--silver);
-  line-height:1.1;display:block;white-space:nowrap;font-variant-numeric:tabular-nums;}
-.drv-slotbody{flex:1;min-width:0;}
-/* the rail keeps running through the gap: a dashed line down the clock
-   column, with the distance named beside it */
-.drv-gap{position:relative;display:flex;align-items:center;gap:10px;margin:0 0 12px;padding-left:82px;}
-.drv-gap span{font-weight:500;font-size:var(--t-meta);
-  color:var(--muted);}
-.drv-gap::before{content:"";position:absolute;left:35px;top:-8px;bottom:-4px;width:1px;
-  background:repeating-linear-gradient(var(--line) 0 3px,transparent 3px 7px);}
+/* ── Up next ──
+   The one job, large: what it is (the band, in its status hue), when
+   (the figure), where (the legs, as everywhere), and what it pays. The
+   whole card is the tap; the flight, when anybody knows anything about
+   it, hangs underneath as a statement rather than part of the button. */
+.drv-up{--up-tint:var(--d-info-tint);--up-ink:var(--d-info-ink);--up-dot:var(--d-info);--up-line:var(--d-info-line);
+  margin-top:22px;background:var(--surface);border:1px solid var(--up-line);border-radius:var(--d-r-lg);
+  overflow:hidden;box-shadow:var(--d-card);}
+.drv-up.live{--up-tint:var(--signal-tint);--up-ink:var(--signal-ink);--up-dot:var(--signal);--up-line:var(--signal-line);}
+.drv-up.late{--up-tint:var(--alert-tint);--up-ink:var(--alert-ink);--up-dot:var(--alert);--up-line:var(--alert-line);}
+.drv-up .up-hit{display:block;width:100%;padding:0;background:none;border:none;text-align:left;
+  color:inherit;font-family:var(--sans);cursor:pointer;}
+.drv-up .up-band{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px 18px;background:var(--up-tint);}
+.drv-up .up-k{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-meta);font-weight:600;color:var(--up-ink);}
+.drv-up .up-k::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--up-dot);}
+.drv-up.live .up-k::before{animation:drvpulse 2s var(--ease) infinite;}
+.drv-up .up-when{font-size:var(--t-meta);font-weight:600;color:var(--up-ink);font-variant-numeric:tabular-nums;}
+.drv-up .up-main{display:block;padding:16px 18px 0;transition:background var(--dur-press) var(--ease-ui);}
+.drv-up .up-time{display:flex;align-items:baseline;gap:6px;}
+.drv-up .up-clock{font-size:var(--t-figure);font-weight:600;line-height:1;color:var(--ink);
+  letter-spacing:var(--ls-figure);font-variant-numeric:tabular-nums;}
+.drv-up .up-mer{font-size:var(--t-lead);font-weight:600;color:var(--silver);}
+.drv-up .up-day{margin-left:auto;font-size:var(--t-meta);font-weight:600;color:var(--silver);}
+.drv-up .up-legs{display:block;margin-top:16px;}
+.drv-up .up-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;
+  margin-top:15px;padding-top:13px;border-top:1px dashed var(--line);}
+.drv-up .up-meta{min-width:0;font-size:var(--t-meta);font-weight:500;color:var(--silver);line-height:1.45;}
+.drv-up .up-more{display:block;margin-top:3px;font-weight:400;color:var(--muted);}
+.drv-up .up-pay{flex:none;text-align:right;}
+.drv-up .up-pk{display:block;font-size:var(--t-meta);font-weight:500;color:var(--muted);}
+.drv-up .up-pv{display:block;margin-top:2px;font-size:var(--t-figure-sm);font-weight:600;line-height:var(--lh-tight);
+  color:var(--ink);letter-spacing:var(--ls-figure);font-variant-numeric:tabular-nums;}
+.drv-up .up-go{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:14px -18px 0;padding:0 14px 0 18px;min-height:48px;border-top:1px solid var(--line);
+  font-size:var(--t-meta);font-weight:600;color:var(--d-info-ink);}
+.drv-up .up-hit:active .up-main{background:var(--raised);}
+.drv-up .up-flight{padding:0 18px;border-top:1px solid var(--line);}
+.drv-up .up-flight:empty{display:none;}
+.drv-up .up-flight .drv-flight{margin:14px 0;}
+/* nothing ahead: the card's place, holding the next move instead */
+.drv-up.none{padding:18px;border-color:var(--line);box-shadow:none;}
+.drv-up.none .un{margin:0;font-size:var(--t-lead);font-weight:600;color:var(--ink);line-height:var(--lh-snug);}
+.drv-up.none .ut{margin:6px 0 16px;font-size:var(--d-text);line-height:1.55;color:var(--muted);}
+.drv-up.none .drv-cta{min-height:46px;padding:12px 16px;}
 
-/* an empty day is information, so it is drawn rather than left blank */
-.drv-free{display:flex;align-items:baseline;gap:10px;padding:14px 16px;margin-bottom:12px;
-  border:1px dashed var(--line);border-radius:var(--d-r-md);background:none;}
-.drv-free .fk{font-weight:500;font-size:var(--t-meta);color:var(--silver);}
-.drv-free .fv{font-size:var(--d-text);color:var(--muted);}
+/* ── loading: the shapes of what is coming, not a sentence in a void ── */
+.drv .sk{display:block;border-radius:8px;background:var(--raised);animation:drvbreathe 1.6s var(--ease) infinite;}
+.drv-up.skel{display:flex;flex-direction:column;gap:12px;padding:0 0 18px;border-color:var(--line);box-shadow:none;}
+.drv-up.skel .sk-band{height:42px;border-radius:0;}
+.drv-up.skel .sk-fig{width:42%;height:36px;margin:4px 18px 0;}
+.drv-up.skel .sk-line{height:16px;margin:0 18px;}
+.drv-up.skel .sk-line.short{width:55%;}
+.drv-agenda-load{margin-top:20px;border:1px solid var(--line);border-radius:var(--d-r-md);overflow:hidden;}
+.drv-agenda-load .sk-row{display:flex;gap:14px;padding:16px;}
+.drv-agenda-load .sk-row + .sk-row{border-top:1px solid var(--line);}
+.drv-agenda-load .sk-time{flex:none;width:46px;height:20px;}
+.drv-agenda-load .sk-body{flex:1;height:46px;}
 
-/* ── the week, listed ── */
-.drv-daysec{margin-bottom:6px;}
-.drv-dayrow{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;
-  background:none;border:none;border-top:1px solid var(--line);
-  padding:16px 2px 12px;cursor:pointer;text-align:left;color:inherit;min-height:52px;
-  transition:opacity .25s var(--ease);}
-.drv-dayrow:hover{opacity:.72;}
-.drv-dayrow .dl{display:flex;align-items:baseline;gap:9px;min-width:0;}
-.drv-dayrow .dw{font-size:var(--d-text);font-weight:600;color:var(--ink);}
-.drv-dayrow .dm{font-weight:500;font-size:var(--t-meta);color:var(--silver);}
-.drv-dayrow .dr{display:flex;align-items:center;gap:10px;flex:none;}
-.drv-dayrow .dpay{font-size:var(--d-text);font-weight:600;color:var(--silver);font-variant-numeric:tabular-nums;}
-.drv-dayrow .dcount{min-width:24px;text-align:center;font-weight:500;font-size:var(--t-meta);
-  color:var(--ink);
-  background:var(--raised);border:1px solid var(--line);border-radius:var(--d-r-pill);padding:5px 9px;}
-/* today's band is the one the eye should land on in a list of seven */
-.drv-daysec.now .drv-dayrow{border-top-color:var(--d-info);}
-.drv-daysec.now .dw{color:var(--ink);}
-.drv-daysec.now .dcount{background:var(--d-info-tint);border-color:var(--d-info-line);color:var(--d-info-ink);}
-.drv-daysec.idle .dw,.drv-daysec.idle .dcount{color:var(--muted);}
-.drv-daysec.idle .dcount{background:none;}
+/* a pointer that can hover gets a hover; a thumb gets the :active above.
+   Ungated, a tapped row kept its hover ground until the next tap
+   somewhere else, which on a phone reads as a row stuck selected. */
+@media(hover:hover) and (pointer:fine){
+  .drv-weekbar .wnav:hover{border-color:var(--silver-deep);color:var(--ink);background:var(--raised);}
+  .drv-week .wday:hover:not(.on){background:var(--line-soft);}
+  .drv-dayrow:hover{opacity:.72;}
+  .drv-earlier:hover{background:var(--line-soft);}
+  .drv-ritem:not(.t-next):not(.t-live):not(.t-wait):not(.t-aboard):not(.t-alert):hover{background:var(--raised);}
+  .drv-up .up-hit:hover .up-go{text-decoration:underline;text-underline-offset:3px;}
+}
+
+/* in the desk's aside the card rides with the page, as the figures did */
+@media(min-width:1180px){
+  .drv-aside .drv-up{margin-top:0;}
+  .drv-aside .drv-called + .drv-up{margin-top:16px;}
+  .drv-main > .drv-weekbar:first-child{margin-top:0;}
+}
 
 /* ══════════════════════════════════════════════════════════════════════
    THE POOL CARD — read in daylight, at arm's length, against four others
@@ -955,7 +1169,9 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-pool{display:block;background:var(--surface);border:1px solid var(--line);
   border-radius:var(--d-r-lg);overflow:hidden;margin-bottom:14px;box-shadow:var(--d-card);
   transition:border-color .3s var(--ease),transform .3s var(--ease);}
-.drv-pool:hover{border-color:var(--silver-deep);transform:translateY(-2px);}
+@media(hover:hover) and (pointer:fine){
+  .drv-pool:hover{border-color:var(--silver-deep);transform:translateY(-2px);}
+}
 .drv-pool.going{transition:opacity .5s var(--ease),transform .5s var(--ease);
   opacity:0;transform:translateX(-16px);}
 
@@ -988,6 +1204,10 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-pool .pm-s{display:block;font-size:var(--t-meta);color:var(--muted);line-height:1.4;}
 .drv-pool .pc-accept{width:auto;flex:none;padding:14px 26px;min-height:48px;}
 
+/* how old the list is, and the way to a fresher one */
+.drv-checked{display:flex;align-items:center;gap:4px;margin:14px 2px -4px;font-size:var(--t-meta);color:var(--muted);}
+.drv-checked .drv-inline{margin-left:6px;font-size:var(--t-meta);}
+
 /* the day headings between groups of cards */
 .drv-poolday{display:flex;align-items:center;gap:10px;margin:24px 0 12px;}
 .drv-poolday .pd-k{font-weight:500;font-size:var(--t-meta);color:var(--ink);}
@@ -1008,7 +1228,7 @@ html:has(body.drive-route){color-scheme:light;}
   cursor:pointer;
   min-height:44px;padding:0 8px;transition:color .25s var(--ease);}
 .drv-dbar button:hover{color:var(--ink);}
-.drv-dbar button span{font-size:var(--t-lead);line-height:1;}
+.drv-dbar button .drv-ic{margin-left:-4px;}
 .drv-dbar .dbr{font-weight:500;font-size:var(--t-meta);
   color:var(--muted);padding-right:8px;}
 
@@ -1100,7 +1320,7 @@ html:has(body.drive-route){color-scheme:light;}
 /* Safari draws its own clear button inside a search field; ours is the
    one that matches the rest of the portal */
 .drv-find input::-webkit-search-cancel-button{display:none;}
-.drv-find button{position:absolute;right:4px;width:40px;height:40px;border-radius:50%;
+.drv-find button{position:absolute;right:3px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
   background:none;border:none;color:var(--muted);font-size:var(--t-meta);cursor:pointer;
   transition:color .25s var(--ease);}
 .drv-find button:hover{color:var(--ink);}
@@ -1151,8 +1371,8 @@ html:has(body.drive-route){color-scheme:light;}
   border:1px solid var(--alert-line);background:var(--alert-tint);
   border-radius:var(--d-r-md);animation:drvfade .3s var(--ease);}
 .drv-offline span{flex:1;font-size:var(--t-meta);line-height:1.5;color:var(--ink);font-weight:400;}
-.drv-offline button{flex:none;background:none;border:none;color:var(--muted);
-  font-size:var(--t-meta);min-width:40px;min-height:40px;cursor:pointer;}
+.drv-offline button{flex:none;display:grid;place-items:center;background:none;border:none;color:var(--muted);
+  font-size:var(--t-meta);min-width:44px;min-height:44px;cursor:pointer;}
 
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -1324,8 +1544,8 @@ html:has(body.drive-route){color-scheme:light;}
   color:var(--signal-ink);}
 .drv-live .lv{display:block;font-size:var(--d-text);font-weight:500;margin-top:2px;
   color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.drv-live .lg{flex:none;font-weight:500;font-size:var(--t-meta);
-  color:var(--silver);}
+.drv-live .lg{flex:none;display:inline-flex;align-items:center;gap:2px;font-weight:600;font-size:var(--t-meta);
+  color:var(--signal-ink);}
 
 /* the confirm before the one step with nothing behind it */
 .drv-actionbar .drv-confirm{border:1px solid var(--d-warn-line);background:var(--d-warn-tint);
@@ -1661,13 +1881,13 @@ html:has(body.drive-route){color-scheme:light;}
      tablet propped on a dashboard as it is a mouse */
   .drv-nav a{flex:none;max-width:none;min-height:44px;flex-direction:row;justify-content:flex-start;
     gap:10px;padding:0 12px;border-radius:var(--d-r-sm);}
-  .drv-nav a:hover{color:var(--ink);background:var(--surface);}
+  .drv-nav a:hover:not(.on){color:var(--ink);background:var(--surface);}
   /* the active row is a pale blue pill with blue type, the admin rail's
      own marker (.adm-nav a.on). A solid blue pill read as a button on a
      white rail — the heaviest thing on the screen was the place you
      already were. Blue ink on the tint, 5.05:1. */
   .drv-nav a.on{background:var(--d-info-tint);color:var(--d-info-ink);}
-  .drv-nav .dot{display:none;}
+  .drv-nav .drv-ic{width:20px;height:20px;}
 
   .drv-sidefoot{display:flex;flex-direction:column;gap:2px;padding:0 20px;min-width:0;}
   .drv-sidefoot .nm{font-size:var(--t-meta);font-weight:500;color:var(--silver);

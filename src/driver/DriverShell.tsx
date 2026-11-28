@@ -21,6 +21,7 @@ import { jobDateShort, jobTime, shortPlace, statusChip } from "./JobCard";
 import RideOffer from "./RideOffer";
 import { useRideOffers } from "./useRideOffers";
 import { primeAudio } from "./lib/chime";
+import DIcon, { type DIconName } from "./Icons";
 import { arubaDayOf, todayInAruba } from "../lib/datetime";
 import "../styles/driver.css";
 
@@ -36,12 +37,12 @@ function dayOf(job: OpenJob): string {
   return arubaDayOf(job.scheduledAt) || todayInAruba();
 }
 
-const TABS = [
-  { to: "/drive", label: "Schedule", end: true },
-  { to: "/drive/pool", label: "Pool", end: false },
-  { to: "/drive/earnings", label: "Earnings", end: false },
-  { to: "/drive/history", label: "History", end: false },
-  { to: "/drive/profile", label: "Profile", end: false },
+const TABS: { to: string; label: string; end: boolean; icon: DIconName }[] = [
+  { to: "/drive", label: "Schedule", end: true, icon: "schedule" },
+  { to: "/drive/pool", label: "Pool", end: false, icon: "pool" },
+  { to: "/drive/earnings", label: "Earnings", end: false, icon: "earnings" },
+  { to: "/drive/history", label: "History", end: false, icon: "history" },
+  { to: "/drive/profile", label: "Profile", end: false, icon: "profile" },
 ];
 
 interface ShellProps {
@@ -210,7 +211,7 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
           <nav className="drv-nav" aria-label="Driver">
             {TABS.map((t) => (
               <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? "on" : "")}>
-                <span className="dot" aria-hidden="true" />
+                <DIcon name={t.icon} />
                 {t.label}
               </NavLink>
             ))}
@@ -229,7 +230,7 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
           {offFailed && !bare && (
             <div className="drv-offline" role="alert">
               <span>Couldn't reach Cabby's — you're still {online ? "online" : "offline"}. Check your signal and try again.</span>
-              <button type="button" onClick={() => setOffFailed(false)} aria-label="Dismiss">✕</button>
+              <button type="button" onClick={() => setOffFailed(false)} aria-label="Dismiss"><DIcon name="close" size={18} /></button>
             </div>
           )}
           {children}
@@ -277,7 +278,7 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
             <span className="lk">{statusChip(live.status).label}</span>
             <span className="lv">{shortPlace(live.pickup)} → {shortPlace(live.dropoff)}</span>
           </span>
-          <span className="lg">Open</span>
+          <span className="lg">Open<DIcon name="chevron-right" size={16} /></span>
         </button>
       )}
 
@@ -290,7 +291,7 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
               {jobDateShort(booked.scheduledAt)} · {jobTime(booked.scheduledAt)}
             </span>
           </div>
-          <button type="button" onClick={() => setBooked(null)} aria-label="Dismiss">✕</button>
+          <button type="button" onClick={() => setBooked(null)} aria-label="Dismiss"><DIcon name="close" size={18} /></button>
         </div>
       )}
 
@@ -311,7 +312,7 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
           >
             {offers.busy ? "…" : "Accept"}
           </button>
-          <button type="button" className="gx" onClick={offers.clearMissed} aria-label="Dismiss">✕</button>
+          <button type="button" className="gx" onClick={offers.clearMissed} aria-label="Dismiss"><DIcon name="close" size={18} /></button>
         </div>
       )}
 

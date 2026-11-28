@@ -62,6 +62,7 @@ import { formatFlightNumber } from "../../lib/flight";
 import { meetingPointFor } from "../../data/meetingPoints";
 import { pinPolicyFor } from "../../lib/pickupPin";
 import FlightLine from "../FlightLine";
+import DIcon from "../Icons";
 import { whatsappLink } from "../../lib/whatsapp";
 import { supportHref } from "../../lib/supportRequest";
 import { normalizePhone } from "../../lib/contact";
@@ -623,7 +624,7 @@ function RideBar({ onBack, away }: { onBack: () => void; away?: string }) {
   return (
     <div className="drv-dbar">
       <button type="button" onClick={onBack} aria-label="Back to the schedule">
-        <span aria-hidden="true">‹</span> Schedule
+        <DIcon name="chevron-left" size={18} /> Schedule
       </button>
       <span className="dbr">{away}</span>
     </div>

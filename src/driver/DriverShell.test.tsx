@@ -105,6 +105,19 @@ describe("The driver shell", () => {
     expect(screen.getByRole("link", { name: /schedule/i })).toHaveAttribute("href", "/drive");
   });
 
+  // Five grey words told apart by a 4px dot was the whole tab bar. Each
+  // tab now carries a drawn mark as well — and only as well: the word is
+  // still its name, so the mark is hidden from a screen reader.
+  it("gives every tab a mark beside its word, never instead of it", () => {
+    renderShell();
+    for (const name of ["Schedule", "Pool", "Earnings", "History", "Profile"]) {
+      const tab = screen.getByRole("link", { name: new RegExp(`^${name}$`) });
+      const mark = tab.querySelector("svg");
+      expect(mark).not.toBeNull();
+      expect(mark).toHaveAttribute("aria-hidden", "true");
+    }
+  });
+
   // A driver who checked their earnings mid-ride, or whose phone reloaded
   // at a red light, had no way back to the job except hunting the roster —
   // on the one screen where thirty seconds costs the most.

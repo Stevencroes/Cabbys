@@ -245,6 +245,8 @@ export default function Profile({ driver, onSaved }: ProfileProps) {
                   <input
                     id="drv-phone"
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     value={draft}
                     autoFocus
                     onChange={(e) => setDraft(e.target.value)}
@@ -283,6 +285,10 @@ export default function Profile({ driver, onSaved }: ProfileProps) {
                   should not have to go and find out. */}
               <div className="drv-r"><span className="rl">Email</span><span className="rv">{driver.email || "—"}</span></div>
           </div>
+          {/* Said under the row it is about. It sat at the foot of the
+              paperwork column, run on from the documents' own small print,
+              where it read as the last line of a note about PDFs. */}
+          <p className="sub foot drv-rownote">To sign in with a different email, message us and we'll move your account.</p>
 
           {/* ── the car a guest will be looking for ── */}
           <div className="drv-car">
@@ -400,35 +406,38 @@ export default function Profile({ driver, onSaved }: ProfileProps) {
                 sent a document back reads why here, and replaces it. */}
             <Documents uid={driver.id} />
 
-            <p className="sub foot" style={{ marginBottom: 20 }}>
-              Message us to move your account to a different email.
-            </p>
-
-            {help && (
-              <a className="drv-cta ghost" href={help} target="_blank" rel="noreferrer">
-                Message Cabby's ↗
-              </a>
-            )}
-            {/* The one route to us that does not depend on WhatsApp being
-                configured — before it, an unset number left this screen
-                with no way to reach Cabby's at all. */}
-            <Link className="drv-cta ghost" to={supportHref({ role: "driver" })}>
-              Report a problem
-            </Link>
+            <div className="drv-help-acts">
+              {help && (
+                <a className="drv-cta ghost" href={help} target="_blank" rel="noreferrer">
+                  Message Cabby's ↗
+                </a>
+              )}
+              {/* The one route to us that does not depend on WhatsApp being
+                  configured — before it, an unset number left this screen
+                  with no way to reach Cabby's at all. */}
+              <Link className="drv-cta ghost" to={supportHref({ role: "driver" })}>
+                Report a problem
+              </Link>
+            </div>
 
             {/* One tap from a tab bar used all shift, and the way back in is a
-                password nobody has at the airport at 6am. */}
-            {confirming ? (
-              <div className="drv-confirm" role="group" aria-label="Confirm sign out">
-                <p>Sign out of the driver portal? You'll need your email and password to get back in.</p>
-                <div className="row">
-                  <button type="button" className="drv-cta ghost" onClick={() => setConfirming(false)}>Stay signed in</button>
-                  <button type="button" className="drv-cta red" onClick={() => signOut()}>Sign out</button>
+                password nobody has at the airport at 6am. Set apart from the
+                two ways to reach us above it: it was the third outlined
+                button in an identical stack, the same size and weight as
+                "Report a problem", one thumb-slip away from it. */}
+            <div className="drv-signout">
+              {confirming ? (
+                <div className="drv-confirm" role="group" aria-label="Confirm sign out">
+                  <p>Sign out of the driver portal? You'll need your email and password to get back in.</p>
+                  <div className="row">
+                    <button type="button" className="drv-cta ghost" onClick={() => setConfirming(false)}>Stay signed in</button>
+                    <button type="button" className="drv-cta red" onClick={() => signOut()}>Sign out</button>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <button type="button" className="drv-cta ghost" onClick={() => setConfirming(true)}>Sign out</button>
-            )}
+              ) : (
+                <button type="button" className="drv-cta ghost" onClick={() => setConfirming(true)}>Sign out</button>
+              )}
+            </div>
           </aside>
         </div>
       </div>
