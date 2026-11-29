@@ -42,6 +42,11 @@ body.locked{position:fixed;width:100%;overflow:hidden;}
 ::selection{background:var(--silver);color:var(--deep);}
 a{color:inherit;text-decoration:none;}
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+/* A control never double-tap-zooms. Without this, two quick taps on the
+   party steppers' + (two more guests) zoomed the booking page on iOS
+   instead of counting to two, and every tap on a button paid the browser's
+   wait to see whether a second one was coming. Pinch-zoom is untouched. */
+button,a,[role="button"],[role="radio"],[role="option"]{touch-action:manipulation;}
 /* max() rather than a flat 16px: the 16px is the Safari floor (anything
    under it zooms the page on focus and never zooms back), --t-body is the
    reader's own preference when they have set one larger. */
@@ -638,6 +643,9 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
 .tm-facts > div:last-child{border-bottom:none;}
 .tm-facts dt{font-weight:600;font-size:var(--t-meta);letter-spacing:.13em;text-transform:uppercase;color:var(--silver);flex:none;}
 .tm-facts dd{margin:0;font-size:var(--t-body);text-align:right;color:var(--ink);}
+/* an email address has no spaces to break at, and a long one ran out of
+   the row on a phone */
+.tm-facts dd.tm-wrap{min-width:0;overflow-wrap:anywhere;}
 .tm-facts .rv-zone{display:block;font-size:var(--t-meta);color:var(--muted);letter-spacing:.04em;}
 .tm-facts .tm-total{background:var(--raised);}
 .tm-facts .tm-total dd{font-family:var(--serif);font-size:31px;font-weight:600;line-height:1;}
@@ -1159,8 +1167,14 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    centred, and the card's glass is a backdrop-filter, which makes the card
    the containing block for anything fixed inside it — the "centred"
    calendar was laid out in the card, not the screen. The glass goes while
-   a calendar or hour list is up; the picker covers it anyway. */
-.quote:not(.can-open) .qcard:has(.dtf-pop){-webkit-backdrop-filter:none;backdrop-filter:none;}
+   a calendar or hour list is up; the picker covers it anyway.
+   The place list needs the same release for a second reason: a
+   backdrop-filter inside another one blurs only what is inside the outer
+   one. The list's own 30px blur was reading the card, not the page, so
+   where it opens upward over the hero the headline came through its rows
+   unblurred — "Your ride is ready" printed across the hotel names. With
+   the card's glass off, the list's blur reaches the hero again. */
+.quote:not(.can-open) .qcard:has(.dtf-pop,.cpanel){-webkit-backdrop-filter:none;backdrop-filter:none;}
 /* where the place list scrolls its field to the top for room (PlaceCombobox),
    the top is under the fixed nav — so the field stops clear of it */
 .quote:not(.can-open) .combo{scroll-margin-top:calc(var(--nav-total) + 10px);}
@@ -1937,9 +1951,16 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
   font-size:var(--t-micro);letter-spacing:var(--ls-micro);text-transform:uppercase;font-weight:500;
   white-space:nowrap;transition:color .15s linear;}
 .bclose:hover{color:var(--nav-ink);}
-/* on a phone the row keeps the wordmark and the way out; the line carries
-   the progress on its own and the label would have nowhere to sit */
-@media(max-width:600px){.bstep{display:none;}}
+/* On a phone the label used to go entirely, leaving a 2px line as the
+   only sign of how much booking was left — too faint to read as progress
+   on a small screen, so nobody could tell a four-step flow from a forty-
+   step one. The count stays; only the step's NAME steps aside (the
+   screen's own heading says what it is for), and it stays in the
+   accessibility tree, so the announcement is still the whole sentence. */
+@media(max-width:600px){
+  .bstep-name{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;}
+}
 .bbody{flex:1;overflow-y:auto;overscroll-behavior:contain;}
 /* 26px plus the heading's own 8px top margin puts it ~34px under the header
    row — the tabs above used to hold it 90px further down */
@@ -1967,6 +1988,10 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 @media(max-width:999px){
   /* one column: the rail is just the last block in the flow */
   .pcol-rail{display:flex;flex-direction:column;gap:16px;margin-top:20px;}
+  /* the fare leads the stacked rail (Step2Car), so the rail's own margin
+     is the space above it — two margins stacked read as a lost section */
+  .pcol-rail > .pfoot:first-child{margin-top:0;}
+  .pcol-rail > .pfoot:first-child + .tripmap{margin-top:8px;}
   .pcol>.subh:first-child{margin-top:0;}
 }
 /* Step 3 gives the map the wider half. The form is a name and two contact
@@ -1976,10 +2001,17 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
   .pcol-map{display:flex;flex-direction:column;}
 }
 @media(max-width:999px){
-  /* stacked: the map leads, because seeing the route is what makes the
-     fields underneath worth filling in */
+  /* Stacked: the step's own work leads and the journey follows it. The
+     map used to lead, on the argument that seeing the route makes the
+     fields under it worth filling in — but by the details step the guest
+     has just chosen a car beside that same map, so on a phone they met it
+     a second time, plus a fact table, before the first field: the name
+     box sat below the fold. And on the payment step the full summary the
+     review had just shown came back above the card fields. The form is the
+     reason for the screen; the route is a scroll away under it. Markup
+     order already reads form-then-aside, so the tab sequence agrees. */
   .pcols-map{display:flex;flex-direction:column;}
-  .pcol-map{order:-1;margin-bottom:22px;}
+  .pcol-map{margin-top:28px;}
   /* Review is the exception: its aside is the summary, and the summary is
      what you came to read. Dissolving the aside lets the two halves of it
      take their own places — the facts first, the ways to change them after
@@ -2019,17 +2051,26 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .subh{font-weight:600;font-size:var(--t-body);letter-spacing:.14em;text-transform:uppercase;color:var(--silver);margin:0 0 9px;}
 .pcol > .subh + * + .subh,.pcol .steppers + .subh,.pcol .fld + .subh{margin-top:18px;}
 .steppers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+/* Bottom-aligned, so the three controls share one line whatever their
+   labels do. On a 375px phone "Child seats" wraps to two lines and pushed
+   its stepper a line lower than Guests and Bags beside it. Declared ahead
+   of the narrow-screen rule below — it sat after it, and that rule's
+   tighter tracking never applied. */
+.stw{display:flex;flex-direction:column;justify-content:flex-end;}
+.stw-l{display:block;font-weight:600;font-size:var(--t-meta);letter-spacing:.12em;text-transform:uppercase;color:var(--silver);margin-bottom:6px;}
 @media(max-width:460px){
   /* three across, tighter, rather than two-and-a-stray on its own line */
   .steppers{gap:7px;}
-  .stw label{font-size:var(--t-meta);letter-spacing:.08em;}
+  .stw-l{font-size:var(--t-meta);letter-spacing:.08em;}
   .steppers .stepper button{width:38px;height:44px;}
   .steppers .stepper .sv,.steppers .stepper .num{min-width:26px;font-size:21px;height:44px;line-height:44px;}
 }
-.stw label{display:block;font-weight:600;font-size:var(--t-meta);letter-spacing:.12em;text-transform:uppercase;color:var(--silver);margin-bottom:6px;}
 .stepper{display:flex;align-items:center;border:1px solid var(--line);width:fit-content;background:var(--raised);}
 .stepper button{background:none;border:none;width:var(--tap);height:var(--tap);font-size:19px;color:var(--ink);transition:.2s;display:flex;align-items:center;justify-content:center;}
-.stepper button:hover:not(:disabled){background:var(--surface);}
+/* hover only where there is a pointer: a tapped + kept its hover fill and
+   read as held down. The press itself answers on every input. */
+@media(hover:hover){.stepper button:hover:not(:disabled){background:var(--surface);}}
+.stepper button:active:not(:disabled){background:var(--surface);}
 .stepper button:disabled{opacity:.3;cursor:not-allowed;}
 .stepper .sv,.stepper .num{min-width:52px;text-align:center;font-family:var(--serif);font-size:24px;font-weight:600;height:var(--tap);line-height:var(--tap);}
 
@@ -2043,7 +2084,9 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 /* vehicles — real radio group */
 .vopt{display:flex;align-items:center;gap:14px;width:100%;background:var(--raised);border:1px solid var(--line);
   padding:13px 17px;text-align:left;margin-bottom:8px;transition:all .3s var(--ease);color:var(--ink);}
-.vopt:hover:not(.unfit){background:var(--surface);transform:translateY(-2px);}
+/* hover gated to a real pointer: on a phone a tapped car kept the lift
+   and the zoomed photo after the finger left, so two rows looked chosen */
+@media(hover:hover){.vopt:hover:not(.unfit){background:var(--surface);transform:translateY(-2px);}}
 .vopt.sel{background:var(--surface);border-color:var(--silver);}
 .vopt.sel .vm,.vopt.sel .vs{color:var(--muted);}
 .vopt.unfit{border-style:dashed;opacity:.5;cursor:not-allowed;background:transparent;}
@@ -2057,7 +2100,7 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    carried empty bands to crop; on a tight cut it would take the bumpers. */
 .vopt .vthumb img{width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block;
   filter:drop-shadow(0 5px 10px rgba(0,0,0,.5));transition:transform .3s var(--ease);}
-.vopt:hover:not(.unfit) .vthumb img{transform:scale(1.05);}
+@media(hover:hover){.vopt:hover:not(.unfit) .vthumb img{transform:scale(1.05);}}
 .vopt.unfit .vthumb img{filter:grayscale(1);}
 .vopt .vmain{flex:1;min-width:0;}
 .vopt .vn{display:block;font-family:var(--serif);font-size:20px;font-weight:500;line-height:1.05;}
@@ -2089,13 +2132,20 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .btn{flex:1;border:none;padding:16px;min-height:var(--tap);font-weight:600;font-size:var(--t-meta);letter-spacing:.12em;
   text-transform:uppercase;transition:.3s;}
 .btn.primary{background:var(--sheen);color:var(--on-sheen);}
-.btn.primary:hover{transform:translateY(-2px);box-shadow:var(--shadow-hard);}
+@media(hover:hover){.btn.primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--shadow-hard);}}
+/* the press answers on touch too, where there is no hover to show */
+.btn:active:not(:disabled){transform:scale(.98);}
 .btn.primary:disabled{opacity:.6;cursor:wait;transform:none;}
 .btn.back{flex:0 0 auto;background:transparent;border:1px solid var(--silver-deep);color:var(--silver);padding:17px 26px;}
-.btn.back:hover{background:var(--sheen);color:var(--on-sheen);border-color:transparent;}
+@media(hover:hover){.btn.back:hover:not(:disabled){background:var(--sheen);color:var(--on-sheen);border-color:transparent;}}
 /* one reason, under the field it belongs to (Phase 4) */
 .ferr{font-size:var(--t-body);line-height:var(--lh-body);color:var(--alert-ink);font-weight:500;margin:7px 0 14px;}
 .combo .cfield.invalid{border-color:var(--alert);}
+/* A refused field says so on its own edge too, not only in the sentence
+   under it — the sentence can be scrolled away from, the box cannot. */
+.fld input[aria-invalid="true"],.fld select[aria-invalid="true"],.fld textarea[aria-invalid="true"]{border-color:var(--alert);}
+/* advice under a field that is fine as it stands — never a problem colour */
+.fhint{font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);margin:7px 0 14px;}
 .secure{margin-top:14px;font-size:var(--t-body);color:var(--muted);text-align:center;letter-spacing:.05em;font-weight:500;}
 .pay-error{margin:0 0 16px;padding:15px 17px;border:1px solid var(--alert-line);background:var(--alert-tint);font-size:var(--t-body);color:var(--alert-ink);font-weight:400;}
 /* Stripe's iframe arrives a beat after the step does. Reserving the room it
@@ -2114,7 +2164,10 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
   background:var(--raised);border:1px solid var(--line);
   padding:14px 16px;min-height:var(--tap);transition:.25s;}
 .cardbox:focus-within{background:var(--surface);border-color:var(--silver-deep);}
-.cardbox.bad{border-color:var(--signal-bad,#CF6A5F);}
+/* --alert, the colour every other refused field takes (.combo .cfield.invalid).
+   This read var(--signal-bad), a token that does not exist, and survived
+   on its hard-coded fallback. */
+.cardbox.bad{border-color:var(--alert);}
 /* the iframe is the field: it has to take the width and set the height */
 .cardslot{flex:1;min-width:0;}
 .cardslot .StripeElement{width:100%;}
@@ -2124,7 +2177,11 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .cardbrand.on{opacity:1;color:var(--silver);}
 /* expiry and CVC share a line — they are short, and a card reads that way */
 .cardrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-.fld-err{margin:7px 0 0;font-size:var(--t-body);color:var(--signal-bad,#CF6A5F);font-weight:400;}
+/* the card's own errors read as the form's do (.ferr): --alert-ink, the
+   text colour of a problem, measured against every ground in tokens.css.
+   The --alert fallback this used is a mark colour, and lighter text on the
+   raised field ground than the rest of the form's errors. */
+.fld-err{margin:7px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--alert-ink);font-weight:500;}
 /* no key configured: say so, rather than showing a field that cannot work */
 .pay-off{border:1px solid var(--line);background:var(--raised);padding:20px;}
 .pay-off h3{font-family:var(--serif);font-weight:400;font-size:21px;margin:0 0 8px;color:var(--ink);}
@@ -2153,8 +2210,13 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .pcol-rail .pfoot .pf-r{flex:none;}
 /* Back keeps its own width; the way on takes the rest of the bar */
 .pcol-rail .pfoot .pf-r .btn.primary{flex:1;}
+/* On a phone the way on takes the width and Back keeps its own. Both at
+   flex:1 split the bar in half, and on a 375px screen "Continue to
+   payment" broke onto two lines inside a button no more prominent than
+   Back beside it — the step's one action and its escape, at equal weight. */
 @media(max-width:560px){
-  .pfoot .pf-r .btn{flex:1;}
+  .pfoot .pf-r .btn.primary{flex:1;}
+  .pfoot .pf-r .btn.back{padding-inline:20px;}
 }
 
 /* ============ CONFIRMATION — the tag ============ */
@@ -2420,7 +2482,11 @@ img.tp-driver-ava{object-fit:cover;}
 }
 @media(max-width:520px){.tp-actions .btn-ghost{flex:1 1 calc(50% - 5px);}}
 .tp-actions:empty{display:none;}
-.btn-ghost{font-size:var(--t-meta);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--silver);padding:0 18px;min-height:var(--tap);display:inline-flex;align-items:center;border:1px solid var(--silver-deep);transition:.3s var(--ease);background:transparent;}
+/* justify-content:center in the base rule: a ghost button stretched to
+   its column — the sign-in modal's own submit — set "SIGN IN" against its
+   left edge, and five call sites had each patched their own copy of this
+   line back in. */
+.btn-ghost{font-size:var(--t-meta);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--silver);padding:0 18px;min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--silver-deep);transition:.3s var(--ease);background:transparent;}
 .btn-ghost:hover{background:var(--sheen);color:var(--on-sheen);border-color:transparent;}
 /* nothing to submit, or a request already in flight — the button has to
    look inert, not merely refuse the click */

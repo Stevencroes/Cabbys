@@ -108,6 +108,44 @@ describe("QuoteCard — the one door into the flow", () => {
   });
 });
 
+describe("QuoteCard — the hour has to be one a car can still keep", () => {
+  it("refuses a pickup earlier today on the island's clock, and says why", async () => {
+    // 10 PM in Aruba
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-29T02:00:00Z"));
+    try {
+      mount();
+      pick(/pickup/i, "Ritz");
+      pick(/drop-off/i, "Manchebo");
+      setTime(/^pickup time/i, /^2:00 PM$/);
+      fireEvent.click(screen.getByRole("button", { name: /see prices/i }));
+      expect(screen.getByRole("alert")).toHaveTextContent(/already passed today in Aruba/i);
+      expect(screen.getByTestId("open")).toHaveTextContent("false");
+
+      setTime(/^pickup time/i, /^11:00 PM$/);
+      fireEvent.click(screen.getByRole("button", { name: /see prices/i }));
+      await waitFor(() => expect(screen.getByTestId("open")).toHaveTextContent("true"));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves a landing alone — a guest who touched down an hour ago still needs the car", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-29T02:00:00Z"));
+    try {
+      mount();
+      pick(/pickup/i, "Queen Beatrix");
+      pick(/drop-off/i, "Ritz");
+      setTime(/flight lands/i, /^9:00 PM$/);
+      fireEvent.click(screen.getByRole("button", { name: /see prices/i }));
+      await waitFor(() => expect(screen.getByTestId("open")).toHaveTextContent("true"));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 // The reference's second state: touch a field and the card opens in place,
 // the field's picker laid out in its body. These pin the ways in and out,
 // and where focus is left — a close that drops focus to <body> strands a

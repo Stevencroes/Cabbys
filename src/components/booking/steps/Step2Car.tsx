@@ -18,10 +18,15 @@ import type { Pricing } from "../../../lib/pricing";
 import { SEAT_AGE_OPTIONS, firstMissingSeatAge } from "../../../lib/childSeats";
 import FieldError from "../FieldError";
 import { effectivePickupTime, type StepProblem } from "./shared";
+import { useMedia } from "../../../lib/useMedia";
 
 /** The rail map's height, mirrored by .pcol-rail .tripmap .lmap in
     globals.css — change both. */
 const MAP_H = 340;
+
+/** One column instead of the rail — mirrors the 999px breakpoint on
+    .pcols-rail in globals.css. Change both. */
+const STACKED = "(max-width: 999px)";
 
 /** Ordinals for the age fields' labels. MAX_CHILD_SEATS is two, so two
     words; a third seat would need a third word here, and a test. */
@@ -39,6 +44,7 @@ interface Step2Props {
 export default function Step2Car({ pricing, problem, registerValidator, foot }: Step2Props) {
   const { state, setField } = useBooking();
   const carsRef = useRef<HTMLDivElement>(null);
+  const stacked = useMedia(STACKED);
 
   const time = effectivePickupTime(state);
   const selVehicle = VEHICLES.find((v) => v.id === state.vehicle) ?? VEHICLES[0];
@@ -128,18 +134,12 @@ export default function Step2Car({ pricing, problem, registerValidator, foot }: 
       <div className="pcols pcols-rail">
       <div className="pcol">
       <div className="steppers">
-        <div className="stw">
-          <label>Guests</label>
-          <Stepper value={state.pax} min={1} max={MAX_PAX} onChange={(v) => setField("pax", v)} testId="b-pax" />
-        </div>
-        <div className="stw">
-          <label>Bags</label>
-          <Stepper value={state.bags} min={0} max={MAX_BAGS} onChange={(v) => setField("bags", v)} />
-        </div>
-        <div className="stw">
-          <label>Child seats</label>
-          <Stepper value={state.seats} min={0} max={MAX_CHILD_SEATS} onChange={setSeats} />
-        </div>
+        <Stepper label="Guests" unit="guest" value={state.pax} min={1} max={MAX_PAX}
+          onChange={(v) => setField("pax", v)} testId="b-pax" />
+        <Stepper label="Bags" unit="bag" value={state.bags} min={0} max={MAX_BAGS}
+          onChange={(v) => setField("bags", v)} />
+        <Stepper label="Child seats" unit="child seat" value={state.seats} min={0} max={MAX_CHILD_SEATS}
+          onChange={setSeats} />
       </div>
 
       {/* The seats' ages, then what they cost — the moment a seat is
@@ -210,7 +210,10 @@ export default function Step2Car({ pricing, problem, registerValidator, foot }: 
                     picture says "van" faster than the words did, and the line
                     now fits on a phone without wrapping */}
                 <span className="vm">{v.desc}</span>
-                <span className="vs">{fits ? `Up to ${v.pax} guests · ${v.bags} bags` : `Seats ${v.pax} · your party doesn't fit`}</span>
+                {/* The fleet section's own words for the same fact. "Up to 3
+                    guests · 3 bags", in capitals, wrapped to two lines on
+                    every row at 375px and made four cars read as eight. */}
+                <span className="vs">{fits ? `${v.pax} guests · ${v.bags} bags` : `Seats ${v.pax} · too small for your party`}</span>
               </span>
               {/* return already doubled here — the price cannot move at review */}
               <span className="vp">{q ? usd(q.totalUsd) : "—"}</span>
@@ -221,12 +224,19 @@ export default function Step2Car({ pricing, problem, registerValidator, foot }: 
       </div>
 
       {/* The route stays on screen while the car is chosen — the fare in
-          the foot is this map's fare, not an abstraction. */}
+          the foot is this map's fare, not an abstraction. Beside the cars
+          the map heads the rail and the fare sits under it. Stacked under
+          them on a phone, the same order put a 340px map between the last
+          car and the way on, and the button a screen and a half down: the
+          fare and the button now follow the car list directly, with the
+          route under them. Swapped in the markup, not with CSS order, so
+          the tab sequence stays the order on screen. */}
       <div className="pcol pcol-rail">
+        {stacked && foot}
         <div className="tripmap">
           <LiveMap from={state.from} to={state.to} minutes={selQuote?.minutes ?? null} fallbackHeight={MAP_H} ends />
         </div>
-        {foot}
+        {!stacked && foot}
       </div>
       </div>
     </div>

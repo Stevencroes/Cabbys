@@ -98,6 +98,13 @@ export default function LiveMap({ from, to, minutes, fallbackHeight = 260, ends 
         center: CENTER,
         zoom: 10.2,
         styles: DARK_MAP_STYLE,
+        // What shows before the first tile paints. Google's default is a
+        // pale grey, and 'idle' — which hands the panel over from the
+        // sketch — fires before the tiles do, so every map opened as a
+        // light-grey slab in a navy flow for a beat, on every step. The
+        // style's own base geometry colour, so the tiles land on their
+        // own ground.
+        backgroundColor: "#0d1c29",
         disableDefaultUI: true,
         zoomControl: true,
         // requires two fingers to pan on a touchscreen and ctrl+scroll to

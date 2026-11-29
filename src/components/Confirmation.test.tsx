@@ -75,6 +75,36 @@ describe("Confirmation", () => {
     expect(screen.queryByText(/email you your driver's name/i)).toBeNull();
   });
 
+  it("does not call a short-notice ride confirmed while a person still has to check it", () => {
+    const soon = new Date(Date.now() + 60 * 60_000 - 4 * 3_600_000).toISOString();
+    render(
+      <MemoryRouter><BookingProvider>
+        <Confirmation booking={{ ...booking, date: soon.slice(0, 10), time: soon.slice(11, 16) }} />
+      </BookingProvider></MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/your booking is in/i);
+    expect(screen.queryByText(/confirmed\./i)).toBeNull();
+    expect(screen.getByText("Booking · received")).toBeInTheDocument();
+  });
+
+  it("heads a ride to the airport as a booking, not an arrival", () => {
+    render(
+      <MemoryRouter><BookingProvider>
+        <Confirmation booking={{ ...booking, from: "The Ritz-Carlton Aruba", to: "Queen Beatrix International Airport" }} />
+      </BookingProvider></MemoryRouter>,
+    );
+    expect(screen.queryByText(/arrival/i)).toBeNull();
+    expect(screen.getByText("Booking · confirmed")).toBeInTheDocument();
+  });
+
+  it("takes focus to its heading, so the outcome is the first thing read", () => {
+    render(
+      <MemoryRouter><BookingProvider><Confirmation booking={booking} /></BookingProvider></MemoryRouter>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }));
+    expect(document.activeElement).toHaveTextContent(/your car is confirmed/i);
+  });
+
   it("renders nothing without a booking", () => {
     const { container } = render(
       <MemoryRouter>

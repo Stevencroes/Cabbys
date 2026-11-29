@@ -1,5 +1,5 @@
 import { renderHook, act } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { BookingProvider, useBooking } from "./BookingContext";
 import { placeById, selFromPlace, AIRPORT } from "../data/places";
 
@@ -59,5 +59,20 @@ describe("BookingContext v3", () => {
     });
     expect(result.current.state.journey).toBe("return");
     expect(result.current.state.returnDate).toBe("2026-08-02");
+  });
+
+  it("defaults the day to the island's today, not UTC's", () => {
+    // 10:30 PM in Aruba is 2:30 AM the next day in UTC — the hour a guest
+    // who has just landed books their ride from the airport
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T02:30:00Z"));
+    try {
+      const { result } = renderHook(() => useBooking(), { wrapper });
+      expect(result.current.state.date).toBe("2026-11-29");
+      act(() => result.current.reset());
+      expect(result.current.state.date).toBe("2026-11-29");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -73,10 +73,12 @@ function Opener({ journey = "one" }: { journey?: "one" | "return" }) {
 }
 
 const next = (label: RegExp) => fireEvent.click(screen.getByRole("button", { name: label }));
+// The stepper is a group named by its own label, and its buttons say what
+// they do — "+" alone told a screen reader nothing about what it counted.
 const seatPlus = () =>
-  within(screen.getByText("Child seats").closest(".stw") as HTMLElement).getByRole("button", { name: "+" });
+  within(screen.getByRole("group", { name: "Child seats" })).getByRole("button", { name: "Add a child seat" });
 const seatMinus = () =>
-  within(screen.getByText("Child seats").closest(".stw") as HTMLElement).getByRole("button", { name: "−" });
+  within(screen.getByRole("group", { name: "Child seats" })).getByRole("button", { name: "Remove a child seat" });
 /** The foot's running total, as the guest reads it. */
 const footTotal = () => document.querySelector(".pfoot .tv")?.textContent ?? "";
 

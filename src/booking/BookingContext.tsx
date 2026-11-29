@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useReducer } from "react";
 import { AIRPORT, selFromPlace, type PlaceSel } from "../data/places";
 import { isOnIsland } from "../lib/geo";
+import { todayInAruba } from "../lib/datetime";
 
 // v3 booking — three steps: the ride, the car, then you. The ride and the
 // car used to share one screen; three columns of questions at once read as
@@ -58,7 +59,12 @@ const initialState: BookingState = {
   step: 1,
   from: null,
   to: null,
-  date: new Date().toISOString().slice(0, 10),
+  // The island's today, not UTC's. toISOString() is UTC, four hours ahead
+  // of Aruba, so from 8 PM on the island the card opened on TOMORROW —
+  // and a guest booking a ride from the airport the evening they landed
+  // was one unnoticed default away from a car that came a day late. The
+  // calendar's own floor (min) was already todayInAruba().
+  date: todayInAruba(),
   journey: "one",
   flightNumber: "",
   flightLanding: "",
@@ -111,7 +117,7 @@ function reducer(state: BookingState, action: Action): BookingState {
       // exchanges pickup and drop-off, including custom addresses
       return { ...state, from: state.to, to: state.from };
     case "RESET":
-      return { ...initialState, date: new Date().toISOString().slice(0, 10) };
+      return { ...initialState, date: todayInAruba() };
     case "SET_FIELD":
       if (state[action.key] === action.value) return state;
       return { ...state, [action.key]: action.value };
@@ -134,7 +140,8 @@ interface BookingContextValue {
 const BookingContext = createContext<BookingContextValue | null>(null);
 
 export function BookingProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, initialState);
+  // today is read when the provider mounts, not when this module loaded
+  const [state, dispatch] = useReducer(reducer, initialState, (s) => ({ ...s, date: todayInAruba() }));
 
   const open = useCallback((prefill?: Prefill) => dispatch({ type: "OPEN", prefill }), []);
   const close = useCallback(() => dispatch({ type: "CLOSE" }), []);
