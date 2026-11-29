@@ -38,7 +38,10 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
   // is a surface from its first frame there and is never transparent
   // waiting on a script.
   const [onHero, setOnHero] = useState(false);
+  // Scrolled off the top: the bar draws in to a floating pill (see .nav.pill).
+  const [pill, setPill] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -86,6 +89,51 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
     io.observe(hero);
     return () => io.disconnect();
   }, []);
+
+  // The owner asked for the bar to become a small pill once the page moves,
+  // and to grow back at the top. scrollY is a cached value, not a layout
+  // read, so this costs a comparison per frame and a render only when the
+  // answer flips. 24px, so a trackpad's resting jitter does not toggle it.
+  useEffect(() => {
+    let frame = 0;
+    const read = () => { frame = 0; setPill(window.scrollY > 24); };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); if (frame) cancelAnimationFrame(frame); };
+  }, []);
+
+  // The pill's width is its contents', and max-width cannot animate to
+  // max-content — so the contents are measured and the width handed to CSS
+  // as a number it can ease towards. The grid keeps its 1fr auto 1fr, so
+  // the links stay centred and nothing jumps sideways as it draws in: the
+  // two outer tracks are each as wide as the wider of wordmark and right
+  // cluster. Re-measured when any of them changes size (Sign in becoming
+  // an avatar, fonts arriving).
+  useLayoutEffect(() => {
+    const inner = innerRef.current;
+    if (!inner || typeof ResizeObserver === "undefined") return;
+    const parts = Array.from(inner.children).filter((el) => !(el as HTMLElement).hidden) as HTMLElement[];
+    const measure = () => {
+      const [brand, links, right] = parts;
+      if (!brand || !links || !right) return;
+      // Under 1100 the links are in the sheet and the grid is "1fr auto":
+      // wordmark and cluster side by side, no centre track to balance.
+      // fractional widths, rounded up: offsetWidth rounds down, and a pill
+      // a fraction too narrow wraps its last word
+      const w = (el: HTMLElement) => Math.ceil(el.getBoundingClientRect().width);
+      const middle = links.offsetParent ? w(links) : 0;
+      const content = middle
+        ? Math.max(w(brand), w(right)) * 2 + middle
+        : w(brand) + w(right);
+      inner.style.setProperty("--pill-content", `${content}px`);
+      inner.style.setProperty("--pill-gaps", middle ? "2" : "1");
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    parts.forEach((p) => ro.observe(p));
+    return () => ro.disconnect();
+  }, [account]);
 
   // body lock + focus management while the sheet is open
   useEffect(() => {
@@ -151,13 +199,13 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
   }
 
   return (
-    <nav ref={navRef} className={`nav${onHero ? " on-hero" : ""}`}>
+    <nav ref={navRef} className={`nav${onHero ? " on-hero" : ""}${pill ? " pill" : ""}`}>
       {/* The bar is full bleed so the hairline reaches both edges; its
           contents take the hero's own container, or the wordmark lands
           160px left of the headline on a wide screen. Three columns, the
           outer two equal, so the links sit on the page's centre line and
           not on whatever is left between the wordmark and the CTA. */}
-      <div className="nav-inner">
+      <div className="nav-inner" ref={innerRef}>
       {/* A plain link, not a router <Link>: the owner wants the wordmark to
           reload the home page. As a <Link> it did nothing on the landing
           page itself — already at "/", the router swallowed the click — and

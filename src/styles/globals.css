@@ -255,7 +255,12 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
    costs size, not legibility. Never lower than this. Over the hero, with
    no ground behind it, it sits on the moonlight (.hero-photo::before):
    5.1:1 against its brightest pixel, the top centre the links sit under. */
-.nlinks a{position:relative;font-family:var(--sans);font-weight:400;font-size:var(--t-micro);letter-spacing:var(--ls-micro);text-transform:uppercase;
+/* Sentence case, by the owner's word ("only the first letter a capital"),
+   which takes these off the micro rung: --t-micro is for uppercase
+   letterspaced labels only, and a 12px lowercase word is below the 14px
+   floor for words a person reads. At --t-meta in Inter they still sit a
+   clear step under the 16px bold serif wordmark. */
+.nlinks a{position:relative;font-family:var(--sans);font-weight:400;font-size:var(--t-meta);letter-spacing:.01em;
   text-decoration:none;color:var(--nav-dim);white-space:nowrap;transition:color var(--dur-ui) var(--ease-ui);}
 .nlinks a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px;
   background:var(--nav-underline);transform:scaleX(0);transform-origin:left center;
@@ -296,7 +301,7 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
 @media(prefers-reduced-motion:reduce){.nbtn{transition:none;}.nbtn:hover{transform:none;}}
 /* steps down with the links: it is an uppercase label in the same bar.
    The box is --tap tall; as a bare line of 12px text it was a 15px target. */
-.nsign{font-size:var(--t-micro);letter-spacing:var(--ls-micro);text-transform:uppercase;font-weight:500;color:var(--nav-dim);
+.nsign{font-size:var(--t-meta);letter-spacing:.01em;font-weight:500;color:var(--nav-dim);
   text-decoration:none;display:inline-flex;align-items:center;min-height:var(--tap);background:none;border:none;
   transition:color var(--dur-ui) var(--ease-ui);}
 .nsign:hover{color:var(--nav-ink);}
@@ -329,7 +334,7 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .nmenu a,.nmenu button{display:flex;align-items:center;width:100%;min-height:40px;padding:0 12px;
   border:none;border-radius:var(--r-xs);background:transparent;color:var(--silver);text-align:left;
-  text-decoration:none;font-size:var(--t-meta);font-weight:600;letter-spacing:.13em;text-transform:uppercase;
+  text-decoration:none;font-size:var(--t-meta);font-weight:500;letter-spacing:.01em;
   transition:.2s var(--ease);}
 .nmenu a:hover,.nmenu button:hover{background:var(--raised);color:var(--ink);}
 .nmenu .nm-out{color:var(--muted);}
@@ -359,7 +364,7 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-hard-lg);}
 .nav-sheet a,.nav-sheet button{display:flex;align-items:center;width:100%;min-height:var(--tap);padding:0 18px;
   border:none;border-radius:var(--r-pill);background:transparent;color:var(--silver);text-align:left;
-  font-size:var(--t-meta);font-weight:600;letter-spacing:.14em;text-transform:uppercase;transition:.2s var(--ease);}
+  font-size:var(--t-body);font-weight:500;letter-spacing:.01em;transition:.2s var(--ease);}
 .nav-sheet a:hover,.nav-sheet button:hover{background:var(--raised);color:var(--ink);}
 .nav-sheet a[aria-current="page"]{color:var(--ink);}
 .nav-sheet .sheet-cta{justify-content:center;margin-top:8px;background:var(--sheen);color:var(--on-sheen);}
@@ -452,6 +457,50 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   .brand{letter-spacing:.16em;padding-left:.16em;}
 }
 @media(min-width:1100px){.nav-sheet,.nav-scrim{display:none;}}
+
+/* ── the pill: the bar drawn in once the page moves ────────────────────
+   The owner asked for an animated pill that stays small. At the top of a
+   page the bar is exactly as above; past 24px of scroll (Nav.tsx) the
+   full-width band lets go of its ground and the row itself becomes a
+   floating pill, centred, as wide as its contents. The band (.nav) goes
+   clear so only the pill shows; the glass and hairline move onto the row.
+
+   Width animates on max-width, from the page container down to the
+   measured contents (--pill-content, set by Nav.tsx, plus the gaps and
+   the pill's own padding here). The grid keeps 1fr auto 1fr throughout,
+   so the links stay on the centre line and nothing slides sideways.
+
+   Desktop and tablet only. On a phone the bar is wordmark and burger, a
+   pill of that would be a lozenge in the middle of the screen, and the
+   phone bar's opaque, non-blurred band is load-bearing for iOS (see the
+   two blocks above) — so under 901px nothing here applies. */
+@media(min-width:901px){
+  .nav-inner{
+    --pill-padl:22px;--pill-padr:6px;--pill-gap:28px;
+    transition:max-width 420ms var(--ease-reveal),height var(--dur-slow-ui) var(--ease-ui),
+      margin-top var(--dur-slow-ui) var(--ease-ui),padding var(--dur-slow-ui) var(--ease-ui),
+      background-color var(--dur-slow-ui) var(--ease-ui),border-color var(--dur-slow-ui) var(--ease-ui),
+      box-shadow var(--dur-slow-ui) var(--ease-ui);
+    border:1px solid transparent;border-radius:var(--r-pill);}
+  .nav.pill{height:var(--nav-total-tight);background-color:transparent;border-bottom-color:transparent;
+    backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);}
+  .nav.pill .nav-inner{
+    max-width:calc(var(--pill-content, 760px) + var(--pill-gaps, 2) * var(--pill-gap) + var(--pill-padl) + var(--pill-padr) + 2px);
+    height:50px;margin-top:8px;padding:0 var(--pill-padr) 0 var(--pill-padl);column-gap:var(--pill-gap);
+    background-color:var(--nav-pill);border-color:var(--nav-rule);box-shadow:var(--shadow-hard);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+  /* measured at their natural width, so a squeezed track can never be
+     measured back into a narrower pill (Sign in wrapped onto two lines) */
+  .nav-inner > .nright{width:max-content;}
+  .nsign{white-space:nowrap;}
+  /* the CTA nests in the pill's right end, one radius inside the other */
+  .nav.pill .nbtn{height:38px;}
+  /* the account menu hangs from the pill's edge, not the old bar's */
+  .nav.pill .nmenu{top:calc(100% + 14px);}
+  /* same rule as the band's: blur on an ancestor traps the fixed sheet */
+  body.locked .nav.pill .nav-inner{backdrop-filter:none;-webkit-backdrop-filter:none;}
+}
+@media(min-width:901px) and (prefers-reduced-motion:reduce){.nav-inner{transition:none;}}
 
 /* ── date + time pickers (Phase 1) ── */
 .dtf-label{display:block;font-weight:600;font-size:var(--t-meta);letter-spacing:var(--ls-label);text-transform:uppercase;

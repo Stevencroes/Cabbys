@@ -53,6 +53,21 @@ function renderOverHero() {
 }
 
 describe("Nav", () => {
+  // The owner: the bar becomes a small animated pill once the page moves.
+  it("draws into a pill once the page scrolls, and back at the top", async () => {
+    const { container } = renderNav();
+    const nav = container.querySelector("nav.nav")!;
+    expect(nav).not.toHaveClass("pill");
+    const scrollTo = (y: number) => {
+      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+      fireEvent.scroll(window);
+    };
+    await act(async () => { scrollTo(200); await new Promise((r) => requestAnimationFrame(() => r(null))); });
+    expect(nav).toHaveClass("pill");
+    await act(async () => { scrollTo(0); await new Promise((r) => requestAnimationFrame(() => r(null))); });
+    expect(nav).not.toHaveClass("pill");
+  });
+
   beforeEach(() => {
     vi.mocked(useAuth).mockReturnValue({
       user: null, account: null, loading: false, signOut,

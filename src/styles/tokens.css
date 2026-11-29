@@ -292,6 +292,8 @@
   --nav-underline:#D7D9D8;                        /* link underline, progress fill */
   --nav-rule:rgba(215,217,216,.14);               /* the hairline, and the progress track */
   --nav-bg:rgba(2,11,20,.62);                     /* --deep at 55%, behind the blur */
+  --nav-pill:rgba(9,23,34,.86);                   /* --surface at 86%: the scrolled pill floats over
+                                                     headlines, and at .62 they read through it */
   --nav-solid:#020B14;                            /* the same colour, opaque — the phone rail */
   /* The rail's REAL height, notch included. Everything that has to clear the
      header derives from these rather than restating --nav-h and hoping the
