@@ -19,7 +19,7 @@ import { useBooking } from "../../booking/BookingContext";
 import PlaceCombobox from "./PlaceCombobox";
 import DateField from "./DateField";
 import TimeField from "./TimeField";
-import { todayInAruba } from "../../lib/datetime";
+import { nowInAruba, todayInAruba } from "../../lib/datetime";
 import { isOnIsland, locate } from "../../lib/geo";
 import { isTap } from "../../lib/tap";
 import { AIRPORT_ID, selFromCustom } from "../../data/places";
@@ -292,6 +292,19 @@ export default function QuoteCard({ onOpenChange }: QuoteCardProps) {
       setHint(fromAirport ? "When does your flight land? Set the hour, minutes and AM/PM."
         : toAirport ? "When does your flight leave? Set the hour, minutes and AM/PM."
         : "What time should the car be there? Set the hour, minutes and AM/PM.");
+      document.getElementById("q-time")?.focus();
+      return;
+    }
+    // Earlier today, on the island's clock. The calendar would not offer
+    // yesterday, but the hour list offered 2 PM at 10 PM, and the flow
+    // went on to take a booking for a car that could never come. A landing
+    // is left alone: someone who touched down twenty minutes ago and wants
+    // the car now is the guest this service exists for, and the details
+    // step already routes a ride that close to a person.
+    if (!fromAirport && state.date === todayInAruba() && when.value < nowInAruba()) {
+      setHint(toAirport
+        ? "That flight time has already passed today in Aruba — check the time, or choose another day."
+        : "That time has already passed today in Aruba — choose a later time, or another day.");
       document.getElementById("q-time")?.focus();
       return;
     }

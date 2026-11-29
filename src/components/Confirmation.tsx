@@ -1,6 +1,7 @@
 // Confirmation — the v3 tag. Cocoa header bar, perforated tear line,
 // hard offset shadow. USD only.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { lockBody, unlockBody } from "../lib/bodyLock";
 import { confirmWindowLabel } from "../lib/policy";
 import { useNavigate } from "react-router-dom";
 import { useBooking } from "../booking/BookingContext";
@@ -24,6 +25,7 @@ export default function Confirmation({ booking, onDone }: ConfirmationProps) {
   const { reset, close } = useBooking();
   const navigate = useNavigate();
   const [visible, setVisible] = useState(false);
+  const headRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (booking) {
@@ -31,6 +33,20 @@ export default function Confirmation({ booking, onDone }: ConfirmationProps) {
       return () => clearTimeout(t);
     }
     setVisible(false);
+  }, [booking]);
+
+  // A modal that takes the page has to take focus and scroll with it. The
+  // booking overlay unmounts under this screen with focus on its Pay or
+  // Reserve button, so focus fell to <body>: a screen reader announced
+  // nothing, and Tab started from the top of the landing page hidden
+  // behind. The heading takes it — the sentence that says what happened is
+  // the first thing read. And the overlay's scroll lock is released as it
+  // closes, so this screen holds its own while it is up.
+  useEffect(() => {
+    if (!booking) return;
+    lockBody();
+    headRef.current?.focus({ preventScroll: true });
+    return () => unlockBody();
   }, [booking]);
 
   if (!booking) return null;
@@ -44,6 +60,11 @@ export default function Confirmation({ booking, onDone }: ConfirmationProps) {
   // The booking form's rule, on the island's clock — the same answer the
   // guest saw on the form, and the one the confirmation email gives.
   const shortNotice = insideMinNotice(booking.date, booking.time);
+  // A short-notice ride is not confirmed yet — a person checks it can be
+  // done and replies on WhatsApp (the note below says so). The tag said
+  // "confirmed" in its biggest type above that sentence regardless, so the
+  // two contradicted each other on the one screen meant to settle it.
+  // And "Arrival" headed every booking, a ride to the airport included.
   // Through askAboutTrip so the date arrives in the same unambiguous
   // shape the rest of the flow uses. This line used to interpolate the
   // raw ISO date and a bare HH:MM, which is the one format a human
@@ -96,11 +117,17 @@ export default function Confirmation({ booking, onDone }: ConfirmationProps) {
       <div className="conf">
         <div className="tag">
           <div className="tag-top">
-            <span className="tk">Arrival · confirmed</span>
+            <span className="tk">{shortNotice ? "Booking · received" : "Booking · confirmed"}</span>
             <span className="tr">{bookingRef}</span>
           </div>
           <div className="tag-body">
-            <h2>Your car is<br /><em>confirmed.</em></h2>
+            <h2 ref={headRef} tabIndex={-1}>
+              {/* the space before each <br /> keeps the heading one
+                  sentence as text — "Your car isconfirmed." without it */}
+              {shortNotice
+                ? <>Your booking is{" "}<br /><em>in.</em></>
+                : <>Your car is{" "}<br /><em>confirmed.</em></>}
+            </h2>
             <div className="tgrid">
               {booking.contactName && (
                 <div><div className="tl">Guest</div><div className="tv">{booking.contactName}</div></div>

@@ -166,8 +166,8 @@ describe("BookingOverlay — the booking flow", () => {
     );
     fireEvent.click(screen.getByText("launch"));
 
-    const seats = () => screen.getByText("Child seats").closest(".stw") as HTMLElement;
-    const plus = () => within(seats()).getByRole("button", { name: "+" });
+    const seats = () => screen.getByRole("group", { name: "Child seats" });
+    const plus = () => within(seats()).getByRole("button", { name: "Add a child seat" });
     fireEvent.click(plus());
     fireEvent.click(plus());
     expect(within(seats()).getByText("2")).toBeInTheDocument();

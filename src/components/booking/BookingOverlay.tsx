@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useBooking, STEP_NAMES, type Step } from "../../booking/BookingContext";
 import Step2Car from "./steps/Step2Car";
 import Step3Details, { type PayPhase } from "./steps/Step3Details";
-import { effectivePickupTime, type StepProblem } from "./steps/shared";
+import { effectivePickupTime, pushStep, unwindSteps, type StepProblem } from "./steps/shared";
 import StepFoot from "./StepFoot";
 import { VEHICLES } from "../../data/vehicles";
 import { loadPricing, type Pricing } from "../../lib/pricing";
@@ -77,7 +77,7 @@ export default function BookingOverlay({ onConfirmed }: BookingOverlayProps) {
       setProblem(null);
       setPhase("review");
       setError(null);
-      history.pushState({ cb: 1 }, "", "#step-1");
+      pushStep(1);
     } else if (!state.open && wasOpen.current) {
       wasOpen.current = false;
       unlockBody();
@@ -98,6 +98,15 @@ export default function BookingOverlay({ onConfirmed }: BookingOverlayProps) {
     return () => removeEventListener("popstate", onPop);
   }, [goTo, close]);
 
+  /** The way out — Close and Escape. Unwinds every step entry the flow
+      pushed (see pushStep), so it lands on the page the guest opened the
+      booking from and onPop above closes the overlay there. Nothing typed
+      is lost: closing only hides the flow, and "See prices" reopens it
+      with the same route, car and details. */
+  const leave = useCallback(() => {
+    if (!unwindSteps()) close();
+  }, [close]);
+
   // deep-link restore: opening /#step-2 re-enters the booking there
   useEffect(() => {
     const step = stepFromHash(location.hash);
@@ -110,7 +119,7 @@ export default function BookingOverlay({ onConfirmed }: BookingOverlayProps) {
     function onKey(e: KeyboardEvent) {
       // A date or time popover claims Escape first — closing the whole
       // booking flow because someone dismissed a calendar loses the ride.
-      if (e.key === "Escape") { if (!e.defaultPrevented) history.back(); return; }
+      if (e.key === "Escape") { if (!e.defaultPrevented) leave(); return; }
       if (e.key !== "Tab" || !bookRef.current) return;
       const focusables = bookRef.current.querySelectorAll<HTMLElement>(
         'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
@@ -122,7 +131,7 @@ export default function BookingOverlay({ onConfirmed }: BookingOverlayProps) {
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [state.open]);
+  }, [state.open, leave]);
 
   // scroll to top on step change (scrollTo is absent in jsdom)
   useEffect(() => {
@@ -162,7 +171,7 @@ export default function BookingOverlay({ onConfirmed }: BookingOverlayProps) {
     setProblem(null);
     if (state.step < LAST) {
       const next = (state.step + 1) as Step;
-      history.pushState({ cb: next }, "", `#step-${next}`);
+      pushStep(next);
       goTo(next);
     } else {
       void confirmRef.current?.();
@@ -220,9 +229,14 @@ export default function BookingOverlay({ onConfirmed }: BookingOverlayProps) {
         <span className="brand">Cabby<span className="ap">'</span>s</span>
         <p className="bstep" role="status">
           Step <span className="bstep-n">{word(state.step)}</span> of {word(STEPS.length)}
-          {" · "}{STEPS[state.step - 1]}
+          {/* The step's name gives way on a phone, the count does not: the
+              row has room for "Step two of four" beside the wordmark and
+              Close, and how far there is to go is what a guest booking on
+              a phone most needs to see. Still read out there — see
+              .bstep-name in globals.css. */}
+          <span className="bstep-name">{" · "}{STEPS[state.step - 1]}</span>
         </p>
-        <button type="button" className="bclose" aria-label="Close" onClick={() => history.back()}>
+        <button type="button" className="bclose" aria-label="Close" onClick={leave}>
           Close <span aria-hidden="true">✕</span>
         </button>
         </div>

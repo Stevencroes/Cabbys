@@ -29,7 +29,7 @@ import type { ConfirmedBooking } from "../../../booking/types";
 import LiveMap from "../LiveMap";
 import FieldError from "../FieldError";
 import TripSchedule, { tripLost, validateReturnLeg } from "../TripSchedule";
-import { driveToAirport, effectivePickupDate, effectivePickupTime, type StepProblem } from "./shared";
+import { driveToAirport, effectivePickupDate, effectivePickupTime, pushStep, unwindSteps, type StepProblem } from "./shared";
 import { whatsappLink } from "../../../lib/whatsapp";
 import { askToBookByHand } from "../../../lib/support";
 import { LEGAL, bookingTermsReady } from "../../../lib/legal";
@@ -53,21 +53,25 @@ const CARD_ENABLED = Boolean(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
  * What Stripe's three iframes are told to look like.
  *
  * These are the site's own input values, restated because an iframe cannot
- * read a stylesheet: --ink, --placeholder and --signal-bad, at the 16px the
- * rest of the form uses (under 16px iOS zooms the page on focus). Keep them
- * in step with .qfld input by hand — the alternative is Stripe's own theme,
- * which is what this replaced.
+ * read a stylesheet: --ink, --placeholder and --alert-ink from tokens.css,
+ * at the 16px the rest of the form uses (under 16px iOS zooms the page on
+ * focus). Keep them in step with tokens.css by hand — the alternative is
+ * Stripe's own theme, which is what this replaced.
+ *
+ * They had drifted: #F2F5F8 and #7C93AC were the palette before Night Sea,
+ * so the card number was a cooler white than the name typed above it and
+ * its placeholder a blue-grey nothing else on the form uses.
  */
 const CARD_STYLE = {
   base: {
-    color: "#F2F5F8",
+    color: "#F5F5F3",
     fontFamily: "Inter, system-ui, -apple-system, sans-serif",
     fontSize: "16px",
     fontWeight: "400",
     lineHeight: "24px",
-    "::placeholder": { color: "#7C93AC" },
+    "::placeholder": { color: "#808994" },
   },
-  invalid: { color: "#CF6A5F", iconColor: "#CF6A5F" },
+  invalid: { color: "#E9968D", iconColor: "#E9968D" },
 } as const;
 
 /** The wordmarks a brand code stands for. Stripe returns "unknown" until
@@ -78,6 +82,15 @@ const BRANDS: Record<string, string> = {
 };
 
 export type PayPhase = "review" | "creating" | "payment" | "paying";
+
+/** A copy of `rec` without `key` — the same object when the key is absent,
+    so a state setter that changes nothing does not re-render. */
+function omit(rec: Record<string, string>, key: string): Record<string, string> {
+  if (!(key in rec)) return rec;
+  const { [key]: _gone, ...rest } = rec;
+  void _gone;
+  return rest;
+}
 
 interface Step3Props {
   pricing: Pricing | null;
@@ -100,7 +113,7 @@ export default function Step3Details({
   pricing, problem, registerValidator, phase, setPhase, onConfirmed,
   error, setError, needsAuth, setNeedsAuth, registerConfirm, foot,
 }: Step3Props) {
-  const { state, setField, goTo } = useBooking();
+  const { state, setField, goTo, close } = useBooking();
   const { account } = useAuth();
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -197,8 +210,49 @@ export default function Step3Details({
   }, [state, signTrip]);
   useEffect(() => registerValidator(validate), [validate, registerValidator]);
 
-  const err = (f: string) => (problem?.field === f ? problem.message : undefined);
-  const errId = (f: string) => (problem?.field === f ? `err-${f}` : undefined);
+  // A typed-in email or number that cannot work, said when the guest
+  // leaves the box rather than after Continue. Submit-only validation sent
+  // someone who had mistyped their address down to the button and back up
+  // again; this answers on the blur, beside the field they just left. Only
+  // for a box with something in it — an empty one is not a mistake yet,
+  // and the step still reports gaps one at a time, top down, on Continue.
+  // Dropped the moment the value works.
+  const [blurred, setBlurred] = useState<Record<string, string>>({});
+  const BLUR_RULES: Record<string, { ok: (v: string) => boolean; message: string }> = {
+    email: { ok: isValidEmail, message: "That email looks incomplete — it needs an @ and a domain, like name@example.com." },
+    phone: { ok: isValidPhone, message: "That doesn't look like a full phone number. Include the country code, like +1 555 000 0000." },
+  };
+  function onLeave(field: "email" | "phone", value: string) {
+    const rule = BLUR_RULES[field];
+    const bad = value.trim() !== "" && !rule.ok(value);
+    setBlurred((b) => (bad ? { ...b, [field]: rule.message } : omit(b, field)));
+  }
+  useEffect(() => {
+    setBlurred((b) => {
+      let next = b;
+      if (b.email && isValidEmail(state.contactEmail)) next = omit(next, "email");
+      if (b.phone && isValidPhone(state.contactPhone)) next = omit(next, "phone");
+      return next;
+    });
+  }, [state.contactEmail, state.contactPhone]);
+
+  const err = (f: string) => (problem?.field === f ? problem.message : blurred[f]);
+  const errId = (f: string) => (err(f) ? `err-${f}` : undefined);
+
+  // A valid number with no country code. The guest is a visitor and the
+  // driver dials from Aruba, where "555 000 1234" reaches nobody — but it is
+  // a number, and refusing it would refuse a local guest's 7-digit Aruban
+  // one too. So it passes, and the line under it says what would make it
+  // work from here. Eight digits up: every Aruban number is seven.
+  const phoneDigits = normalizePhone(state.contactPhone).replace(/\D/g, "");
+  const needsCountryCode = isValidPhone(state.contactPhone) && !err("phone")
+    && !/^(\+|00)/.test(state.contactPhone.trim()) && phoneDigits.length >= 8;
+
+  // tripLost's backstop has no field of its own to sit under, and with
+  // nowhere to render it Continue did nothing at all — a silent button on
+  // the money path. It sits above the way on instead.
+  const LOST = ["route", "date", "landing", "dep", "time"];
+  const lostMessage = problem && LOST.includes(problem.field) ? problem.message : undefined;
 
   async function ensureRide(): Promise<boolean> {
     if (rideRef.current) return true;
@@ -444,7 +498,7 @@ export default function Step3Details({
   /** Review's edit links land on the screen that owns the line, and leave a
       history entry so the back gesture returns to review. */
   function jumpTo(step: 1 | 2) {
-    history.pushState({ cb: step }, "", `#step-${step}`);
+    pushStep(step);
     goTo(step);
   }
 
@@ -493,6 +547,10 @@ export default function Step3Details({
       )}
       {full && state.contactName && <div><dt>{signTrip ? "Sign reads" : "Driver asks for"}</dt><dd>{state.contactName}</dd></div>}
       {full && state.contactPhone && <div><dt>WhatsApp</dt><dd>{state.contactPhone}</dd></div>}
+      {/* Where the confirmation goes, read back before anything is booked.
+          The WhatsApp number was here and the address was not, so a typo
+          in it was found only by the confirmation that never arrived. */}
+      {full && state.contactEmail && <div><dt>Email</dt><dd className="tm-wrap">{state.contactEmail.trim()}</dd></div>}
       {/* on the details step the running total is already in the foot, a
           finger's width below — saying it twice reads as two numbers */}
       {full && <div className="tm-total"><dt>Total, all in</dt><dd>{usd(totalUsd)}</dd></div>}
@@ -535,17 +593,27 @@ export default function Step3Details({
           <div className="frow">
             <div className="fld">
               <label htmlFor="b-email">Email</label>
-              <input id="b-email" ref={emailRef} type="email" inputMode="email" autoComplete="email" placeholder="For your confirmation" value={state.contactEmail}
+              <input id="b-email" ref={emailRef} type="email" inputMode="email" autoComplete="email"
+                autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                placeholder="For your confirmation" value={state.contactEmail}
                 aria-invalid={!!err("email") || undefined} aria-describedby={errId("email")}
-                onChange={(e) => setField("contactEmail", e.target.value)} />
+                onChange={(e) => setField("contactEmail", e.target.value)}
+                onBlur={(e) => onLeave("email", e.target.value)} />
               <FieldError id="err-email" message={err("email")} />
             </div>
             <div className="fld">
               <label htmlFor="b-phone">WhatsApp / phone</label>
               <input id="b-phone" ref={phoneRef} type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 555 000 0000" value={state.contactPhone}
-                aria-invalid={!!err("phone") || undefined} aria-describedby={errId("phone")}
-                onChange={(e) => setField("contactPhone", e.target.value)} />
+                aria-invalid={!!err("phone") || undefined}
+                aria-describedby={errId("phone") ?? (needsCountryCode ? "hint-phone" : undefined)}
+                onChange={(e) => setField("contactPhone", e.target.value)}
+                onBlur={(e) => onLeave("phone", e.target.value)} />
               <FieldError id="err-phone" message={err("phone")} />
+              {needsCountryCode && (
+                <p className="fhint" id="hint-phone">
+                  Add your country code — +1 for the US and Canada — so your driver can reach you from Aruba.
+                </p>
+              )}
             </div>
           </div>
 
@@ -555,6 +623,7 @@ export default function Step3Details({
               value={state.notes} onChange={(e) => setField("notes", e.target.value)} />
           </div>
 
+          {lostMessage && <p className="ferr" role="alert">{lostMessage}</p>}
           {errorBlock}
           {foot}
         </div>
@@ -758,8 +827,16 @@ export default function Step3Details({
         {facts(true)}
         {/* Straight back to the screen that owns each line, not a blind
             step backwards through all of them. */}
+        {/* "Change the trip or the car" opened the car step, which can
+            change the car and the party and nothing else — the route, the
+            day and the hour live on the booking card, and a guest who had
+            spotted the wrong date was sent somewhere it could not be fixed.
+            Each link now names what its screen can change. The route's
+            leaves the flow for the card, which still holds everything:
+            closing hides the booking, it does not clear it. */}
         <div className="rv-edit">
-          <button type="button" onClick={() => jumpTo(1)}>Change the trip or the car</button>
+          <button type="button" onClick={() => { if (!unwindSteps()) close(); }}>Change the route, date or time</button>
+          <button type="button" onClick={() => jumpTo(1)}>Change guests, bags or car</button>
           <button type="button" onClick={() => jumpTo(2)}>Change your details</button>
         </div>
       </aside>
