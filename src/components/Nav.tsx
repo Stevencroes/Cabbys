@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useStartBooking } from "../booking/useStartBooking";
 import { useAuth } from "../booking/useAuth";
 import { displayNameOf, initialsOf } from "../lib/displayName";
@@ -21,17 +21,10 @@ const LINKS = [
   { label: "How it works", href: "/#how-it-works" },
   { label: "Vehicles", href: "/#fleet" },
   { label: "FAQ", href: "/#faq" },
-  //
-  // Contact went to /#contact — the footer's "Reach us" column, an email
-  // address and a place name at the bottom of whatever page you were on.
-  // The owner's word: "under Contact put 'Contact support' and open the
-  // /support page". So Contact opens /support, the one page with the fast
-  // lane, the answers and the form, rather than revealing a one-item
-  // dropdown that would only be another click between a guest and help.
-  // The rail keeps the short word, set among three other short words; the
-  // phone sheet is a list of destinations with room to say where this one
-  // goes, so it says it in full.
-  { label: "Contact", sheetLabel: "Contact support", href: "/support" },
+  // Contact lands on the footer's "Reach us" column, by the owner's choice;
+  // "Contact support" there is the way into /support. It briefly opened
+  // /support directly, which was not what was asked for.
+  { label: "Contact", href: "/#contact" },
 ];
 
 export default function Nav({ onSignIn }: { onSignIn: () => void }) {
@@ -45,10 +38,6 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
   // is a surface from its first frame there and is never transparent
   // waiting on a script.
   const [onHero, setOnHero] = useState(false);
-  // The rail had no "you are here" because every link was an anchor on
-  // the one page. /support is a page of its own, so its link says so.
-  const { pathname } = useLocation();
-  const here = (href: string) => (href === pathname ? "page" as const : undefined);
   const navRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -178,7 +167,7 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
 
       <div className="nlinks">
         {LINKS.map((l) => (
-          <Link key={l.href} to={l.href} aria-current={here(l.href)}>{l.label}</Link>
+          <Link key={l.href} to={l.href}>{l.label}</Link>
         ))}
       </div>
 
@@ -259,8 +248,8 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
               </div>
             )}
             {LINKS.map((l) => (
-              <Link key={l.href} to={l.href} aria-current={here(l.href)} onClick={() => setOpen(false)}>
-                {l.sheetLabel ?? l.label}
+              <Link key={l.href} to={l.href} onClick={() => setOpen(false)}>
+                {l.label}
               </Link>
             ))}
             {/* My trips left the rail for the account cluster (§06). On a
