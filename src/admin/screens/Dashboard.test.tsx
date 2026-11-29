@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import type { Board } from "../BoardContext";
 import { attentionItems } from "../lib/attention";
-import { makeBoard, makeRide } from "../lib/fixtures";
+import { makeBoard, makeDriver, makeRide } from "../lib/fixtures";
 import { addDays, todayInAruba } from "../../lib/datetime";
 
 const state: { board: Board; history: unknown } = {
@@ -16,6 +16,12 @@ vi.mock("../BoardContext", () => ({ useBoard: () => state.board }));
 vi.mock("../lib/admin", async (orig) => ({
   ...(await orig<typeof import("../lib/admin")>()),
   loadRideHistory: () => Promise.resolve(state.history),
+}));
+
+const navigate = vi.fn();
+vi.mock("react-router-dom", async (orig) => ({
+  ...(await orig<typeof import("react-router-dom")>()),
+  useNavigate: () => navigate,
 }));
 
 import Dashboard from "./Dashboard";
@@ -119,13 +125,17 @@ describe("the dashboard", async () => {
     state.history = { rides: [], error: "permission denied for table rides" };
     state.board = makeBoard({ rides: [makeRide({ scheduledAt: todayAt("22:00") })] });
     await renderBoard();
-    expect(screen.getAllByText(/can't read the ride history/i).length).toBe(2);
-    expect(within(tile("Earned, last 7 days")).queryByText("$0")).toBeNull();
-    expect(within(tile("Earned, last 7 days")).getByText(/couldn't read the history/i)).toBeInTheDocument();
+    const weekly = screen.getByText("Earned per week").closest("section") as HTMLElement;
+    expect(within(weekly).getByText(/can't read the ride history/i)).toBeInTheDocument();
+    // no seven-day figure guessed at over a read that failed
+    expect(within(weekly).queryByText("$0")).toBeNull();
     expect(screen.getByText("Coming up")).toBeInTheDocument();
+    expect(screen.getByText("The next seven days")).toBeInTheDocument();
   });
 
-  // Like for like: seven complete days against the seven before.
+  // Like for like: seven complete days against the seven before. The
+  // comparison leads the weekly chart's card now, where the trend and
+  // its shape are read together.
   it("compares the last seven days with the seven before them, in words", async () => {
     const day = (n: number) => addDays(todayInAruba(), n);
     state.history = {
@@ -137,11 +147,53 @@ describe("the dashboard", async () => {
       error: null,
     };
     await renderBoard();
-    const t = tile("Earned, last 7 days");
-    expect(within(t).getByText("$200")).toBeInTheDocument();
+    const lead = (screen.getByText("Earned per week").closest("section") as HTMLElement).querySelector(".adm-lead") as HTMLElement;
+    expect(within(lead).getByText("$200")).toBeInTheDocument();
     // green with an arrow to an eye; the word "Up" for a screen reader,
     // which gets neither the glyph nor the colour
-    expect(t.querySelector(".adm-delta.up")?.textContent).toMatch(/Up 100%/);
+    expect(lead.querySelector(".adm-delta.up")?.textContent).toMatch(/Up 100%/);
+  });
+
+  // The owner's brief, November 2026: fewer graphs. Two charts, and the
+  // donuts, rings and line that restated the tiles are gone.
+  it("draws two charts, not seven", async () => {
+    state.history = {
+      rides: [makeRide({ id: "h", status: "completed", completedAt: `${addDays(todayInAruba(), -3)}T16:00:00.000Z` })],
+      error: null,
+    };
+    state.board = makeBoard({ rides: [makeRide({ scheduledAt: todayAt("22:00") })] });
+    await renderBoard();
+    expect(document.querySelectorAll(".adm-ch")).toHaveLength(2);
+    expect(screen.queryByText("Today, by state")).toBeNull();
+    expect(screen.queryByText("The fleet")).toBeNull();
+  });
+
+  // The on-duty ring became a tile; a driver read that failed is said
+  // on it, never shown as nobody working.
+  it("reads who is on duty, and never calls a failed driver read zero", async () => {
+    state.board = makeBoard({
+      drivers: [makeDriver({ id: "d1", isOnline: true }), makeDriver({ id: "d2" })],
+    });
+    await renderBoard();
+    expect(within(tile("On duty now")).getByText("1")).toBeInTheDocument();
+    expect(within(tile("On duty now")).getByText("of 2 approved drivers")).toBeInTheDocument();
+
+    state.board = makeBoard({ driversError: "permission denied for table drivers" });
+    await renderBoard();
+    const t = screen.getAllByText("On duty now").map((e) => e.closest(".adm-tile") as HTMLElement).pop()!;
+    expect(within(t).getByText(/couldn't read the drivers/i)).toBeInTheDocument();
+    expect(within(t).queryByText("0")).toBeNull();
+  });
+
+  // A column of the week ahead is a door to that day on the schedule.
+  it("opens a day of the week ahead on the schedule", async () => {
+    state.board = makeBoard({ rides: [makeRide({ scheduledAt: todayAt("22:00") })] });
+    await renderBoard();
+    const week = screen.getByText("The next seven days").closest("section") as HTMLElement;
+    const today = within(week).getAllByRole("button").find((b) => /Open the day/.test(b.getAttribute("aria-label") ?? ""))!;
+    expect(today).not.toHaveAttribute("aria-pressed");
+    act(() => { today.click(); });
+    expect(navigate).toHaveBeenCalledWith(`/admin/schedule?day=${todayInAruba()}`);
   });
 
   // A chart is never the only place a number lives.

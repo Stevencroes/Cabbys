@@ -122,11 +122,11 @@
        column / "Paid"      #4677F7 / #3D75FE → --a-blue #3D75FE
        "Trial" periwinkle   #7FA4FF  → --a-peri
        column track         #F0F4FC  → --a-blue-tint #F0F4FD
-       amber "New"          #FEBE08  → --a-amber-fill (fills only)
+       amber "New"          #FEBE08  → its -ink sibling only (below)
        amber "Returning"    #FEDC72  → not used: see the chart note
        cream "Inactive"     #FDF9EF  → --a-cream #FFFAEC (row tint)
-       line, ring purple    #C74FF4 / #CC67F1 → --a-purple #C74FF4
-       ring purple track    #EBC6FA  → --a-purple-tint (lightened, below)
+       line, ring purple    #C74FF4 / #CC67F1 → retired with the line
+                            and the rings, November 2026
        ring green           #49B239  → --signal (marks only)
        up / down deltas     green, red (text too small to sample
                             cleanly; stepped to AA siblings below)
@@ -146,13 +146,10 @@
        --signal-ink      4.88    5.37     4.92    4.63   <- up, live
        --alert-ink       5.35    5.88     5.40    5.07   <- down, wrong
        --a-amber-ink     5.49    6.04     5.54    5.21
-       --a-purple-ink    6.10    6.71     6.15    5.78
        --a-blue          3.69    4.06     3.72    3.50   <- marks only
        --alert           3.56    3.91     3.59    3.37   <- marks only
-       --a-purple        3.26    3.59     3.29    3.09   <- marks only
        --signal          2.48    2.72     2.50    2.35   <- fills, w/ label
        --a-peri          2.21    2.43     2.23    2.09   <- fills, w/ label
-       --a-amber         1.97    2.17     1.99    1.87   <- fills, w/ label
 
      Text on its own tint, the status pills and rows:
        --a-blue-ink on blue tint 5.05 · --signal-ink on green 4.88
@@ -206,14 +203,8 @@
   --a-blue-ink:#2B5FDC;
   --a-blue-tint:#F0F4FD;
   --a-peri:#7FA4FF;
-  --a-amber-fill:#FEBE08;
-  --a-amber:#EDA100;
   --a-amber-ink:#8A5800;
   --a-cream:#FFFAEC;
-  --a-purple:#C74FF4;
-  --a-purple-ink:#8B2FB0;
-  --a-purple-tint:#F4E1FC;
-  --a-green-tint-ring:#D6EED1;
   --a-pink:#FCECF0;
   --a-rose-ink:#B4234F;
 
@@ -233,38 +224,25 @@
      By role, never by rank. Validated, not eyeballed — dataviz
      validate_palette.js, light mode, against the white card:
 
-       today's donut  blue, green, periwinkle, red   ALL PASS
-                      worst adjacent CVD ΔE 24.5, normal-vision 29.4
-       fleet donut    amber, periwinkle, red         ALL PASS
-                      worst adjacent CVD ΔE 24.5, normal-vision 30.1
        stacked cols   blue, red                      ALL PASS (35.1)
-       the line       purple                         PASS, 3.59:1
 
-     What the validator REFUSED, and what was done about it:
-       · the sampled amber #FEBE08 sits at OKLCH L 0.837, outside the
-         0.43–0.77 band a mark needs on white; its sampled companions
-         #FEDC72 and the cream fail harder (normal-vision ΔE 7.8 between
-         them). The reference's three-amber donut cannot be drawn
-         legibly on white, so the amber was snapped to the nearest
-         passing step, #EDA100 (L 0.77, 2.17:1), and the donut it leads
-         pairs it with periwinkle and red instead of with paler ambers.
-         The sampled #FEBE08 is kept for decorative fills that carry no
-         data (--a-amber-fill), and the cream for the row tint.
-       · blue next to periwinkle measures 14.7 normal-vision, under the
-         15 floor, so the two are never neighbours in a part-to-whole;
-         periwinkle appears beside blue only as the SAME series still
-         filling (the current week), which the label says.
-     Green, periwinkle and amber are under 3:1 as marks, so each is
-     shown with its number in ink beside it (every legend does) and a
-     table view one click away — the relief the validator's WARN obliges.
+     That is the whole palette the board draws with now. The donuts, the
+     rings and the purple line went in November 2026 (the owner: keep
+     the graphs "to a minimum"), and their amber and purple went with
+     them; what the validator said about those is in git.
+
+     Blue next to periwinkle measures 14.7 normal-vision, under the 15
+     floor, so the two are never neighbours in a part-to-whole;
+     periwinkle appears beside blue only as the SAME series still
+     filling (the current week), which the tooltip and the table both
+     say. Periwinkle is under 3:1 as a mark, so it never carries a
+     number on its own — the relief the validator's WARN obliges.
      --c-other is the de-emphasis grey and is exempt from the chroma
      floor by role. */
   --c-1:var(--a-blue);     /* the series; "driven" */
   --c-2:var(--signal);     /* on the road */
   --c-3:var(--a-peri);     /* booked, not yet driven; still filling */
   --c-4:var(--alert);      /* nobody driving it */
-  --c-amber:var(--a-amber);
-  --c-purple:var(--a-purple);
   --c-other:#D4D4D4;       /* cancelled, over */
   --c-grid:#F2F2F2;        /* gridlines — one step off the card */
   --c-axis:#E4E4E4;        /* the baseline */
@@ -352,7 +330,10 @@
    typography, so the kicker became a quiet meta line */
 .adm .kick{font-weight:500;font-size:var(--t-meta);color:var(--muted);}
 .adm .big{font-weight:700;font-size:var(--t-page);line-height:var(--lh-tight);
-  margin:6px 0 0;letter-spacing:var(--ls-page);}
+  margin:6px 0 0;letter-spacing:var(--ls-page);
+  /* a ride's route is the title of its page and can run to two lines;
+     balanced, the second line is not one stranded word */
+  text-wrap:balance;}
 /* the emphasis was Cormorant italic in silver; in one sans it is just
    the title, so it no longer looks different from the words around it */
 .adm .big em{font-style:normal;color:inherit;}
@@ -832,6 +813,9 @@
    the same air a new section gets — .adm-sect:first-child zeroes its own
    margin inside a detail column and would otherwise butt straight up */
 .adm-figs + .adm-detail,.adm-figs + .adm-sect{margin-top:var(--a-band);}
+/* a reading row directly over the table or the empty state it counts
+   (Drivers) — a group, not a new section, so the smaller step */
+.adm-figs + .adm-tablewrap,.adm-figs + .adm-empty{margin-top:var(--a-block);}
 .adm-fig .k{font-weight:500;font-size:var(--t-body);color:var(--ink);}
 /* The reference's figure: Inter semibold, tabular digits, tight tracking.
    This was Cormorant with proportional digits until the owner asked for
@@ -861,6 +845,18 @@
   font-family:var(--sans);font-size:var(--t-meta);cursor:pointer;
   transition:background .18s var(--ease-ui),filter .18s var(--ease-ui);}
 .adm-row:hover{background:var(--a-hover);}
+/* On the dashboard's full-width lists the status column is a fixed 10em
+   — the width of "Awaiting payment", the longest pill — rather than
+   auto. With auto every row sized it to its own pill, so "Needs a
+   driver" pushed the driver column 18px left of the "Assigned" row
+   above it and the eye lost the column's edge. Scoped to the dashboard:
+   in a driver's or a customer's half-width list those 10em are taken
+   out of the route, which then cuts to "Oranjestad cruise ter…" — and
+   so is a tablet's, where the dashboard card itself is that narrow. */
+@media(min-width:1101px){
+  .adm-dash .adm-row{grid-template-columns:88px minmax(0,1.5fr) minmax(0,1.6fr) 10em;}
+  .adm-dash .adm-rend{justify-self:end;}
+}
 /* the same pastel bands as the table, keyed to the pill in the row; the
    pill carries the word, the band is the scan */
 .adm-row.tone-plain,.adm-row.tone-next{background:var(--a-blue-tint);}
@@ -940,7 +936,10 @@
    mouse that is an acceptable cost for a field that matches the table it
    searches; the booking form, used on a phone, keeps 16px for exactly
    this reason. See the exception noted beside the floor in tokens.css. */
-.adm-search{display:block;position:relative;min-width:min(100%,320px);}
+/* A width, not a min-width: inside the header's action slot the box was
+   shrinking to its content and cutting Ride requests' placeholder to
+   "Name, number, referen" — the hint for what it searches, unread. */
+.adm-search{display:block;position:relative;width:min(100%,340px);}
 .adm-search .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 .adm-search input{width:100%;min-height:var(--a-tap);padding:8px 14px;
   border:1px solid var(--line);border-radius:var(--a-r-pill);background:var(--raised);
@@ -1038,8 +1037,11 @@
 .adm-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));
   gap:var(--a-band) var(--a-band);}
 .adm-setg{min-width:0;}
-.adm-setg h3{margin:0 0 4px;font-family:var(--sans);font-weight:600;font-size:var(--t-meta);
-  color:var(--silver);}
+/* Set as every section title on the board is (.adm-secth h2): 16px,
+   semibold, ink. At 14px silver the group names sat a step BELOW the
+   facts under them, and the page read as one undivided column of grey. */
+.adm-setg h3{margin:0 0 6px;font-family:var(--sans);font-weight:600;font-size:var(--t-body);
+  color:var(--ink);}
 /* what can and cannot be changed from here, said once per group rather
    than implied by whether a control is greyed out */
 .adm-setg .where{margin:0 0 14px;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);
@@ -1129,9 +1131,15 @@ a.adm-row{text-decoration:none;color:inherit;}
 /* The table's version is .adm-confirm, which is a <tr>. This is the same
    question in a detail column, and it keeps the same shape: what will
    happen, in a sentence, then the two buttons. */
-.adm-ask{border:1px solid var(--line);border-left:2px solid var(--silver);border-radius:var(--a-r-md);
+/* A whole border and a tint, the shape .adm-note's banners already wear.
+   It had a 2px stripe down the left of a rounded box: on a 12px corner
+   the stripe bends round the curve and reads as a rendering fault, and
+   the stripe was the only place on the board drawing a side rule on a
+   rounded box. The tint says which kind of question it is; the .ck
+   line above the sentence says it in words. */
+.adm-ask{border:1px solid var(--line);border-radius:var(--a-r-md);
   background:var(--raised);padding:16px;}
-.adm-ask.bad{border-left-color:var(--alert);background:var(--alert-tint);}
+.adm-ask.bad{border-color:var(--alert-line);background:var(--alert-tint);}
 .adm-ask .ck{font-weight:600;font-size:var(--t-meta);
   color:var(--silver);}
 .adm-ask.bad .ck{color:var(--alert-ink);}
@@ -1231,6 +1239,11 @@ a.adm-row{text-decoration:none;color:inherit;}
    the board's own tokens, so the cards are the same material as the
    tables and panels around them.
 
+   November 2026, the same owner: too many graphs. The grid now holds a
+   row of four tiles, the two alert lists, "Coming up", and two charts
+   side by side — the donuts, the rings and the line are gone, and the
+   paragraph below describes the board they were drawn for.
+
    The first pass kept Cabby's own colours and its two-colour rule. The
    owner then asked for the reference's colours and type as well, so the
    series is the reference's royal blue, the fleet donut amber, the line
@@ -1242,17 +1255,13 @@ a.adm-row{text-decoration:none;color:inherit;}
    every delta its arrow, every chart a table view.
    ══════════════════════════════════════════════════════════════════════ */
 .adm-dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--a-block);}
-.adm-dash > .span-4{grid-column:span 4;}
-.adm-dash > .span-6{grid-column:span 6;}
 .adm-dash > .span-5{grid-column:span 5;}
 .adm-dash > .span-7{grid-column:span 7;}
 .adm-dash > .span-12{grid-column:span 12;}
-/* two by two, beside the day's donut, as the reference sets its four
-   KPI tiles beside its two donuts */
-.adm-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--a-block);}
-.adm-rings{display:grid;grid-template-rows:1fr 1fr;gap:var(--a-block);min-width:0;}
-
-.adm-stack{display:flex;flex-direction:column;gap:var(--a-block);min-width:0;}
+/* the four readings in one row across the board — they were two by two
+   beside a donut, and with the donut gone a 2x2 block would have been a
+   square of numbers floating at the left of an empty half */
+.adm-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--a-block);}
 
 /* visually hidden, for the sentence a screen reader gets instead of a
    shape — the pulse while waiting, the day under the crosshair */
@@ -1340,90 +1349,33 @@ a.adm-row{text-decoration:none;color:inherit;}
 .adm-delta.down b{color:var(--alert-ink);}
 .adm-delta .ar{margin-right:3px;}
 
+/* ── the figure a chart card leads with ───────────────────────────────
+   One number above the chart that explains it (Lead in charts.tsx),
+   set a rung below the tiles' figure so the row of four above is still
+   the first thing read on the page. */
+.adm-lead{margin:-4px 0 14px;}
+.adm-lead > b{display:block;font-weight:600;font-size:var(--t-figure-sm);letter-spacing:var(--ls-figure);
+  line-height:var(--lh-tight);color:var(--ink);font-variant-numeric:tabular-nums;}
+.adm-lead .n{display:block;margin-top:4px;font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--muted);}
+/* the note says why in words; the colour is the second signal */
+.adm-lead.alarm .n{color:var(--alert-ink);}
+.adm-lead .adm-delta{margin-top:4px;}
+
 /* ── chart colours, on the mark and never on the text ──────────────── */
 .adm-ch path.t-c1{fill:var(--c-1);} .adm-ch path.t-c2{fill:var(--c-2);}
 .adm-ch path.t-c3{fill:var(--c-3);} .adm-ch path.t-c4{fill:var(--c-4);}
 .adm-ch path.t-other{fill:var(--c-other);}
-.adm-ch path.t-amber{fill:var(--c-amber);} .adm-ch path.t-purple{fill:var(--c-purple);}
 /* the reference's column track: the full height of the scale, in the
    palest blue, behind each column — so a short week reads against what
    a full one would be */
 .adm-ch path.trk{fill:var(--c-track);}
-.adm-donut .seg.t-c1,.adm-ring .seg.t-c1{stroke:var(--c-1);}
-.adm-donut .seg.t-c2,.adm-ring .seg.t-c2{stroke:var(--c-2);}
-.adm-donut .seg.t-c3,.adm-ring .seg.t-c3{stroke:var(--c-3);}
-.adm-donut .seg.t-c4,.adm-ring .seg.t-c4{stroke:var(--c-4);}
-.adm-donut .seg.t-other{stroke:var(--c-other);}
-.adm-donut .seg.t-amber,.adm-ring .seg.t-amber{stroke:var(--c-amber);}
-.adm-donut .seg.t-purple,.adm-ring .seg.t-purple{stroke:var(--c-purple);}
-/* a ring's empty track is a pale step of its own hue, as the
-   reference's purple and green rings are */
-.adm-ring .track.t-purple{stroke:var(--a-purple-tint);}
-.adm-ring .track.t-c2{stroke:var(--a-green-tint-ring);}
 .adm-sw.t-c1,.adm-tip i.t-c1{background:var(--c-1);} .adm-sw.t-c2,.adm-tip i.t-c2{background:var(--c-2);}
 .adm-sw.t-c3,.adm-tip i.t-c3{background:var(--c-3);} .adm-sw.t-c4,.adm-tip i.t-c4{background:var(--c-4);}
 .adm-sw.t-other,.adm-tip i.t-other{background:var(--c-other);}
-.adm-sw.t-amber,.adm-tip i.t-amber{background:var(--c-amber);}
-.adm-sw.t-purple,.adm-tip i.t-purple{background:var(--c-purple);}
 /* the reference's legend key: a short rounded bar, not a square */
 .adm-sw{display:block;flex:none;width:14px;height:8px;border-radius:4px;}
 
-/* ── the donut ─────────────────────────────────────────────────────── */
-/* the reference's donut card: the total big at the top, the legend down
-   the left, the ring on the right */
-.adm-donutwrap{flex:1;display:flex;flex-direction:column;}
-.adm-donuthead{margin-bottom:14px;}
-.adm-donuthead b{display:block;font-weight:600;font-size:var(--t-figure-sm);letter-spacing:var(--ls-figure);
-  line-height:var(--lh-tight);color:var(--ink);font-variant-numeric:tabular-nums;}
-.adm-donuthead span{display:block;margin-top:4px;font-size:var(--t-meta);color:var(--muted);}
-.adm-donut{flex:1;display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:20px;}
-.adm-donutfig{position:relative;flex:none;width:140px;height:140px;}
-.adm-donutfig svg{display:block;overflow:visible;}
-.adm-donut .track,.adm-ring .track{stroke:#F2F2F2;}
-.adm-donut .seg{transition:stroke-width .2s var(--ease-ui),opacity .2s var(--ease-ui);}
-.adm-donut .seg.dim{opacity:.32;}
-.adm-donutc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
-  justify-content:center;text-align:center;pointer-events:none;}
-.adm-donutc b{font-weight:600;font-size:var(--t-lead);line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;}
-.adm-donutc span{margin-top:4px;max-width:92px;font-size:var(--t-meta);line-height:1.2;color:var(--muted);}
-.adm-legend{flex:1;min-width:0;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px;}
-.adm-legend li{display:grid;grid-template-columns:14px 2.6em minmax(0,1fr) auto;align-items:center;gap:7px;
-  padding:4px 4px;border-radius:var(--a-r-sm);font-size:var(--t-meta);line-height:1.3;
-  transition:background .18s var(--ease-ui);}
-.adm-legend li.on{background:var(--a-hover);}
-.adm-legend .lb{color:var(--silver);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.adm-legend .vl{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;}
-.adm-legend .pc{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;}
-.adm-legend .vl{font-weight:500;color:var(--muted);}
-
-/* Under ~380px of card the legend beside the ring would cut its own
-   words to "On t…"; it goes under the ring instead, full width, so every
-   label is read whole. Above it the two sit side by side, legend left,
-   as the reference lays them out. */
-@container (max-width:380px){
-  .adm-donut{flex-direction:column;align-items:stretch;gap:14px;}
-  .adm-donutfig{align-self:center;}
-}
-
-/* ── the ring ──────────────────────────────────────────────────────── */
-/* the reference's ring card: the figure under the title, the ring up in
-   the card's top-right corner with its share written inside it. Placed
-   against the card (the nearest positioned box) rather than in the
-   header's flow, so the title keeps the full width of the card. */
-.adm-ring{flex:1;display:block;padding-right:76px;}
-.adm-ringfig{position:absolute;top:18px;right:20px;width:64px;height:64px;}
-.adm-ringfig svg{display:block;}
-.adm-ringfig .pc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-size:var(--t-meta);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
-.adm-ringt{min-width:0;}
-.adm-ringt .k{font-size:var(--t-meta);color:var(--silver);}
-.adm-ringt .v{font-weight:600;font-size:var(--t-figure-sm);letter-spacing:var(--ls-figure);
-  line-height:var(--lh-tight);color:var(--ink);font-variant-numeric:tabular-nums;}
-.adm-ringt .n{margin-top:6px;font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--muted);}
-.adm-rings .adm-card{padding-bottom:18px;}
-.adm-rings .adm-cardh{margin-bottom:10px;}
-
-/* ── columns and the line ──────────────────────────────────────────── */
+/* ── columns ──────────────────────────────────────────── */
 .adm-ch{position:relative;width:100%;}
 .adm-ch svg{display:block;overflow:visible;}
 /* 14px on the axis too: a tick is information, and the floor is the floor */
@@ -1441,24 +1393,11 @@ a.adm-row{text-decoration:none;color:inherit;}
    never read as a slump */
 .adm-ch .col.partial path.t-c1{fill:var(--c-3);}
 .adm-ch.has-sel .col:not(.sel) path:not(.trk){opacity:.35;}
-/* The reference's purple line, over a soft purple wash that fades to
-   nothing at the baseline. The wash is the only gradient here, and it
-   is the area-fill the dataviz method allows (a ~10% tint of the series
-   hue); the stroke itself stays one colour, because a stroke that
-   changed colour along its length would look like it was encoding
-   something. */
-.adm-ch .ln{fill:none;stroke:var(--c-purple);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;}
-.adm-ch .wash-a{stop-color:var(--c-purple);stop-opacity:.18;}
-.adm-ch .wash-b{stop-color:var(--c-purple);stop-opacity:0;}
-.adm-ch .dot{fill:var(--c-purple);stroke:var(--surface);stroke-width:2;}
-.adm-ch .xh{stroke:var(--silver-deep);stroke-width:1;shape-rendering:crispEdges;}
-
 /* the hit targets: the whole column of air, not the painted pixels */
 .adm-hits{position:absolute;inset:0;pointer-events:none;}
 .adm-hit{position:absolute;display:block;pointer-events:auto;margin:0;padding:0;background:none;border:none;
   border-radius:var(--a-r-sm);cursor:default;}
 button.adm-hit{cursor:pointer;}
-.adm-scrub{position:absolute;cursor:crosshair;border-radius:var(--a-r-sm);}
 
 /* The readout. Values lead in ink; the series is a short stroke of its
    colour, never a filled box and never coloured text. */
@@ -1486,23 +1425,23 @@ button.adm-hit{cursor:pointer;}
 .adm-mini .right{text-align:right;}
 
 @media(max-width:1100px){
-  .adm-dash > .span-4{grid-column:span 6;}
-  .adm-dash > .span-6{grid-column:span 12;}
   .adm-dash > .span-5,.adm-dash > .span-7{grid-column:span 12;}
-  /* the two rings sit side by side under the donuts rather than as a
-     lone half-width column */
-  .adm-dash > .adm-rings{grid-column:span 12;grid-template-rows:none;grid-template-columns:repeat(2,minmax(0,1fr));}
+  /* two by two on a tablet: four across at 768px leaves each figure a
+     column narrower than "of 4 approved drivers" */
+  .adm-tiles{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media(max-width:760px){
   .adm-dash{gap:var(--a-gap);}
   .adm-tiles{gap:var(--a-gap);}
-  .adm-dash > .span-4{grid-column:span 12;}
   .adm-figs{gap:var(--a-gap);}
   .adm-card{padding:16px 14px 16px;}
   .adm-tile{padding:14px;}
 }
 @media(max-width:440px){
-  .adm-dash > .adm-rings{grid-template-columns:minmax(0,1fr);}
+  /* two tiles to a 375px row leave each figure ~140px: "$12,450" at the
+     36px rung ran into the tile's edge, so the phone takes the compact
+     figure the detail screens already use */
+  .adm-tilev{font-size:var(--t-figure-sm);}
 }
 
 /* ══════════════════════════════════════════════════════════════════════
