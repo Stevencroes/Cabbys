@@ -53,19 +53,40 @@ function renderOverHero() {
 }
 
 describe("Nav", () => {
-  // The owner: the bar becomes a small animated pill once the page moves.
-  it("draws into a pill once the page scrolls, and back at the top", async () => {
-    const { container } = renderNav();
-    const nav = container.querySelector("nav.nav")!;
-    expect(nav).not.toHaveClass("pill");
+  // The owner: a pill from the start that gets out of the way while the
+  // page scrolls, and comes back on a pause or at the top.
+  describe("the pill", () => {
+    afterEach(() => { vi.useRealTimers(); Object.defineProperty(window, "scrollY", { value: 0, configurable: true }); });
     const scrollTo = (y: number) => {
       Object.defineProperty(window, "scrollY", { value: y, configurable: true });
       fireEvent.scroll(window);
+      act(() => { vi.advanceTimersByTime(20); }); // the frame the read waits for
     };
-    await act(async () => { scrollTo(200); await new Promise((r) => requestAnimationFrame(() => r(null))); });
-    expect(nav).toHaveClass("pill");
-    await act(async () => { scrollTo(0); await new Promise((r) => requestAnimationFrame(() => r(null))); });
-    expect(nav).not.toHaveClass("pill");
+
+    it("is a pill from the first frame, and tucks away while scrolling", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
+      const { container } = renderNav();
+      const nav = container.querySelector("nav.nav")!;
+      expect(nav).toHaveClass("pill");
+      expect(nav).not.toHaveClass("tuck");
+      scrollTo(600);
+      expect(nav).toHaveClass("tuck");
+      scrollTo(700);
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(nav).toHaveClass("tuck"); // still moving
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(nav).not.toHaveClass("tuck"); // paused: back
+    });
+
+    it("comes back at the top at once, without waiting for the pause", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
+      const { container } = renderNav();
+      const nav = container.querySelector("nav.nav")!;
+      scrollTo(600);
+      expect(nav).toHaveClass("tuck");
+      scrollTo(0);
+      expect(nav).not.toHaveClass("tuck");
+    });
   });
 
   beforeEach(() => {

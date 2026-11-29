@@ -38,8 +38,9 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
   // is a surface from its first frame there and is never transparent
   // waiting on a script.
   const [onHero, setOnHero] = useState(false);
-  // Scrolled off the top: the bar draws in to a floating pill (see .nav.pill).
-  const [pill, setPill] = useState(false);
+  // Tucked away while the page is being scrolled, so the pill is not over
+  // what someone is reading (see .nav.tuck).
+  const [tucked, setTucked] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -90,17 +91,32 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
     return () => io.disconnect();
   }, []);
 
-  // The owner asked for the bar to become a small pill once the page moves,
-  // and to grow back at the top. scrollY is a cached value, not a layout
-  // read, so this costs a comparison per frame and a render only when the
-  // answer flips. 24px, so a trackpad's resting jitter does not toggle it.
+  // The owner's rule for the pill: there from the start, out of the way
+  // while someone scrolls so it never sits over what they are reading, and
+  // back as soon as they pause or return to the top. "Paused" is no scroll
+  // event for REST_MS. Near the top it never tucks: that is where the bar
+  // is the way into the site, not something in the way of it. scrollY is a
+  // cached value, not a layout read, so this is a comparison per frame and
+  // a render only when the answer flips.
   useEffect(() => {
+    const TOP = 80;
+    const REST_MS = 650;
     let frame = 0;
-    const read = () => { frame = 0; setPill(window.scrollY > 24); };
+    let rest = 0;
+    const read = () => {
+      frame = 0;
+      if (window.scrollY <= TOP) { setTucked(false); return; }
+      setTucked(true);
+      window.clearTimeout(rest);
+      rest = window.setTimeout(() => setTucked(false), REST_MS);
+    };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
-    read();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { window.removeEventListener("scroll", onScroll); if (frame) cancelAnimationFrame(frame); };
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      window.clearTimeout(rest);
+    };
   }, []);
 
   // The pill's width is its contents', and max-width cannot animate to
@@ -198,8 +214,12 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
     await signOut();
   }
 
+  // never tucked with the account menu or the sheet open: the scroll that
+  // follows opening one would carry it away from under the hand
+  const tuck = tucked && !menu && !open;
+
   return (
-    <nav ref={navRef} className={`nav${onHero ? " on-hero" : ""}${pill ? " pill" : ""}`}>
+    <nav ref={navRef} className={`nav pill${onHero ? " on-hero" : ""}${tuck ? " tuck" : ""}`}>
       {/* The bar is full bleed so the hairline reaches both edges; its
           contents take the hero's own container, or the wordmark lands
           160px left of the headline on a wide screen. Three columns, the
