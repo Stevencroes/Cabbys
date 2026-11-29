@@ -1,4 +1,4 @@
-// ── "Tell us what happened": the form, its receipt, and its failure ──────
+// ── "Send a message": the form, its receipt, and its failure ─────────────
 //
 // Topic first, because the topic decides everything after it: whether a
 // booking reference is worth asking for, what the message box should ask,
@@ -6,9 +6,16 @@
 // fields appear once a topic is chosen, so nobody faces a wall of inputs
 // before they have said what kind of problem it is.
 //
+// The topic is a plain select. It was seven bordered cards with a line
+// of description each, and they were the heaviest thing on the page — the
+// owner's "not minimal" was mostly them. A label like "A payment or a
+// refund" does not need a sentence under it; the two topics that do need
+// one say it once chosen (the WhatsApp way out for a no-show, the
+// self-serve cancel), which is when it is read.
+//
 // Three outcomes, and they are kept apart on purpose:
-//   · sent — a receipt with a reference the guest can quote, and what
-//     happens next. Only when the database handed one back.
+//   · sent — a receipt with a reference the guest can quote. Only when
+//     the database handed one back.
 //   · refused for a field — the reason under that field, focus on it.
 //   · failed — said as a failure, with the guest's own words already
 //     loaded into WhatsApp and email so nothing has to be typed twice.
@@ -18,11 +25,12 @@
 //
 // Reusable outside /support (it takes its role and prefill as props), so
 // a portal can mount it without the page around it. It is drawn in the
-// marketing site's own form classes — .fld, .vopt, .notice, .pay-error,
-// .btn — rather than a second set.
+// marketing site's own form classes — .fld, .notice, .pay-error, .btn —
+// rather than a second set.
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import FieldError from "../booking/FieldError";
+import Icon from "../Icon";
 import { whatsappEnabled, whatsappLink } from "../../lib/whatsapp";
 import { SUPPORT_EMAIL, askWhereIsMyDriver, reportProblem, supportMailto } from "../../lib/support";
 import { normalizeBookingRef } from "../../lib/bookingRef";
@@ -40,12 +48,11 @@ export interface SupportFormProps {
   known?: { name: string; email: string; phone: string } | null;
   /** a real account is signed in — My trips is somewhere to go back to */
   signedIn?: boolean;
-  /** the role toggle lives in the form, but the page's fast lane
-      words itself by role too */
+  /** the role toggle lives in the form, but the page's list of ways to
+      reach us words itself by role too */
   onRoleChange?: (role: SupportRole) => void;
   /** the receipt is showing (true) or the form is back (false) — the page
-      takes the fast lane away while the receipt is up, since its own
-      "still waiting?" line says the same thing about this message */
+      drops its "Send a message" heading while the receipt carries its own */
   onSentChange?: (sent: boolean) => void;
 }
 
@@ -81,7 +88,7 @@ export default function SupportForm({
 
   const sentRef = useRef<HTMLHeadingElement>(null);
   const failRef = useRef<HTMLDivElement>(null);
-  const topicsRef = useRef<HTMLFieldSetElement>(null);
+  const topicRef = useRef<HTMLSelectElement>(null);
 
   // Fill from the account once it resolves — blanks only. A guest who has
   // already typed a different address for this one message meant it.
@@ -144,13 +151,13 @@ export default function SupportForm({
     setErrors({});
     setFailed(null);
     onRoleChange?.(next);
-    // the list just changed under the keyboard; put them back at its top
-    requestAnimationFrame(() => topicsRef.current?.querySelector<HTMLInputElement>("input")?.focus());
+    // the list just changed under the keyboard; put them back on it
+    requestAnimationFrame(() => topicRef.current?.focus());
   }
 
   function focusField(f: SupportField) {
     const target =
-      f === "topic" ? topicsRef.current?.querySelector<HTMLInputElement>("input:checked, input") :
+      f === "topic" ? topicRef.current :
       f === "contact" ? document.getElementById(id("email")) :
       document.getElementById(id(f === "booking_ref" ? "ref" : f));
     (target as HTMLElement | null | undefined)?.focus();
@@ -181,7 +188,7 @@ export default function SupportForm({
     setSent(null);
     setDraft((d) => ({ ...d, topic: null, bookingRef: "", message: "" }));
     setErrors({});
-    requestAnimationFrame(() => topicsRef.current?.querySelector<HTMLInputElement>("input")?.focus());
+    requestAnimationFrame(() => topicRef.current?.focus());
   }
 
   // ── sent ──────────────────────────────────────────────────────────────
@@ -191,31 +198,29 @@ export default function SupportForm({
     const stillWaiting = spec?.urgent ? whatsappLink(reportProblem(spec.label, `My reference is ${sent.ref}.`, normalizeBookingRef(draft.bookingRef) || undefined)) : null;
     return (
       <section className="sp-done" aria-labelledby={id("done-h")}>
-        <p className="sp-done-k">Message received</p>
+        <span className="sp-done-ic" aria-hidden="true"><Icon name="check" size={22} /></span>
         <h2 id={id("done-h")} ref={sentRef} tabIndex={-1} className="sp-done-h">
           {first ? `Thanks, ${first}. We have it.` : "Thanks. We have it."}
         </h2>
-        <p className="sp-done-ref">
-          Your reference <b>{sent.ref}</b>
+        <p className="sp-done-p">
+          {replyTo ? <>We&rsquo;ll reply to {replyTo}. </> : null}
+          Your reference is <b className="sp-done-ref">{sent.ref}</b> &mdash; mention it if you write again about this.
         </p>
         {sent.duplicate && (
+          <p className="sp-done-p">You&rsquo;d already sent this exact message, so we kept the one copy.</p>
+        )}
+        {stillWaiting && (
           <p className="sp-done-p">
-            You'd already sent us this exact message a moment ago, so we've kept the one copy — this is its reference.
+            Still waiting for your driver?{" "}
+            <a href={stillWaiting} target="_blank" rel="noopener noreferrer">
+              WhatsApp us now<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            .
           </p>
         )}
-        <h3 className="sp-done-sub">What happens next</h3>
-        <ul className="sp-done-list">
-          <li>A person at Cabby's reads it — not a bot — and replies{replyTo ? ` to ${replyTo}` : ""}.</li>
-          <li>If you write again about the same thing, mention {sent.ref} so it joins this one.</li>
-          {stillWaiting && (
-            <li>
-              Still waiting for your driver? <a href={stillWaiting} target="_blank" rel="noopener noreferrer">WhatsApp us now<span className="sr-only"> (opens in a new tab)</span></a> — it's much faster than waiting for a reply.
-            </li>
-          )}
-        </ul>
         <div className="sp-done-acts">
-          {signedIn ? <Link className="btn-ghost" to="/trips">Back to my trips</Link> : <Link className="btn-ghost" to="/">Back to Cabby's</Link>}
-          <button type="button" className="btn-ghost" onClick={another}>Send another message</button>
+          <button type="button" className="sp-link" onClick={another}>Send another message</button>
+          {signedIn ? <Link className="sp-link" to="/trips">Back to my trips</Link> : <Link className="sp-link" to="/">Back to Cabby&rsquo;s</Link>}
         </div>
       </section>
     );
@@ -234,51 +239,39 @@ export default function SupportForm({
 
   return (
     <form className="sp-form" onSubmit={(e) => void submit(e)} noValidate aria-busy={busy || undefined}>
-      {/* ── 1 · what it is about ── */}
-      <fieldset
-        ref={topicsRef}
-        className="sp-step"
-        aria-describedby={errors.topic ? errId("topic") : undefined}
-      >
-        <legend className="sp-step-h"><span className="sp-step-n" aria-hidden="true">1</span>What's it about?</legend>
-        <div className="sp-topics">
-          {topics.map((t) => {
-            const s = topicSpec(draft.role, t)!;
-            const on = draft.topic === t;
-            return (
-              <label key={t} className={`vopt sp-topic${on ? " sel" : ""}`}>
-                <input
-                  type="radio"
-                  className="sr-only sp-radio"
-                  name={id("topic")}
-                  value={t}
-                  checked={on}
-                  onChange={() => set("topic", t)}
-                />
-                <span className="vd" aria-hidden="true" />
-                <span className="vmain">
-                  <span className="vn">{s.label}</span>
-                  <span className="vm">{s.hint}</span>
-                </span>
-              </label>
-            );
-          })}
-        </div>
+      <div className="fld sp-topic">
+        <label htmlFor={id("topic")}>What&rsquo;s it about?</label>
+        <select
+          id={id("topic")}
+          ref={topicRef}
+          value={draft.topic ?? ""}
+          onChange={(e) => set("topic", (e.target.value || null) as SupportTopic | null)}
+          aria-invalid={!!errors.topic || undefined}
+          aria-describedby={errors.topic ? errId("topic") : undefined}
+        >
+          <option value="" disabled>Choose a topic</option>
+          {topics.map((t) => (
+            <option key={t} value={t}>{topicSpec(draft.role, t)!.label}</option>
+          ))}
+        </select>
         <FieldError id={errId("topic")} message={errors.topic} />
         <p className="sp-role">
-          {draft.role === "guest" ? "Do you drive for Cabby's?" : "Travelling with Cabby's?"}{" "}
-          <button type="button" className="sp-role-btn" onClick={() => switchRole(draft.role === "guest" ? "driver" : "guest")}>
+          {draft.role === "guest" ? "Do you drive for Cabby\u2019s?" : "Travelling with Cabby\u2019s?"}{" "}
+          <button type="button" className="sp-link" onClick={() => switchRole(draft.role === "guest" ? "driver" : "guest")}>
             {draft.role === "guest" ? "Show driver topics" : "Show guest topics"}
           </button>
         </p>
-      </fieldset>
+      </div>
 
       {spec && (
-        <>
-          {/* ── what this topic needs said before anything is typed ── */}
+        // The fields arrive once, with the first topic (.sp-more). Not
+        // keyed on the topic: arrowing through a closed select changes it
+        // on every keypress, and an entrance on each would stutter.
+        <div className="sp-more">
+          {/* what this topic needs said before anything is typed */}
           {spec.urgent && (
             <p className="notice sp-notice">
-              <b>Waiting right now?</b> This form is read later.{" "}
+              <b>Waiting right now?</b>{" "}
               {whatsappEnabled ? (
                 <a href={whatsappLink(askWhereIsMyDriver(ref)) ?? undefined} target="_blank" rel="noopener noreferrer">
                   WhatsApp us instead<span className="sr-only"> (opens in a new tab)</span>
@@ -286,7 +279,7 @@ export default function SupportForm({
               ) : (
                 <>Email <a href={`mailto:${SUPPORT_EMAIL}?subject=URGENT`}>{SUPPORT_EMAIL}</a> with URGENT in the subject</>
               )}
-              {" "}— use the form to tell us about it afterwards.
+              . This form is read later.
             </p>
           )}
           {spec.aside === "cancel_yourself" && (
@@ -294,63 +287,63 @@ export default function SupportForm({
               {/* The one change a guest can make themselves, said before
                   they write to ask for it (cancel_my_ride,
                   docs/cancel-schema.sql). */}
-              You can cancel a booking yourself in <Link to="/trips">My trips</Link>. For any other change, tell us here and we'll confirm it with you.
+              You can cancel a booking yourself in <Link to="/trips">My trips</Link>. For anything else, tell us here.
             </p>
           )}
 
-          {/* ── 2 · what happened ── */}
-          <fieldset className="sp-step">
-            <legend className="sp-step-h"><span className="sp-step-n" aria-hidden="true">2</span>Tell us what happened</legend>
-
-            {spec.asksRef && (
-              <div className="fld">
-                <label htmlFor={id("ref")}>Booking reference <span className="soft">(optional)</span></label>
-                <input
-                  id={id("ref")}
-                  type="text"
-                  inputMode="text"
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="CB-7KM4Q"
-                  value={draft.bookingRef}
-                  onChange={(e) => set("bookingRef", e.target.value)}
-                  // tidied as they leave the field, never while typing
-                  onBlur={() => draft.bookingRef.trim() && set("bookingRef", normalizeBookingRef(draft.bookingRef))}
-                  aria-invalid={!!errors.booking_ref || undefined}
-                  aria-describedby={describe(errors.booking_ref && errId("booking_ref"), id("ref-hint"))}
-                />
-                <p className="sp-hint" id={id("ref-hint")}>In your confirmation email and on My trips. It helps us find the trip straight away.</p>
-                <FieldError id={errId("booking_ref")} message={errors.booking_ref} />
-              </div>
-            )}
-
+          {spec.asksRef && (
             <div className="fld">
-              <label htmlFor={id("message")}>{spec.question}</label>
-              <textarea
-                id={id("message")}
-                rows={5}
-                placeholder={spec.example}
-                value={draft.message}
-                onChange={(e) => set("message", e.target.value)}
-                aria-invalid={!!errors.message || undefined}
-                aria-describedby={describe(errors.message && errId("message"), count >= COUNT_FROM && id("count"))}
+              <label htmlFor={id("ref")}>Booking reference <span className="soft">(optional)</span></label>
+              <input
+                id={id("ref")}
+                type="text"
+                inputMode="text"
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="CB-7KM4Q"
+                value={draft.bookingRef}
+                onChange={(e) => set("bookingRef", e.target.value)}
+                // tidied as they leave the field, never while typing
+                onBlur={() => draft.bookingRef.trim() && set("bookingRef", normalizeBookingRef(draft.bookingRef))}
+                aria-invalid={!!errors.booking_ref || undefined}
+                aria-describedby={describe(errors.booking_ref && errId("booking_ref"), draft.role === "guest" && id("ref-hint"))}
               />
-              {count >= COUNT_FROM && (
-                <p className={`sp-hint${count > MESSAGE_MAX ? " over" : ""}`} id={id("count")} aria-live="polite">
-                  {count.toLocaleString("en-US")} of {MESSAGE_MAX.toLocaleString("en-US")} characters
-                </p>
+              {/* where a guest finds it; a driver has no confirmation
+                  email or My trips, so is not sent looking for one */}
+              {draft.role === "guest" && (
+                <p className="sp-hint" id={id("ref-hint")}>In your confirmation email and in My trips.</p>
               )}
-              <FieldError id={errId("message")} message={errors.message} />
+              <FieldError id={errId("booking_ref")} message={errors.booking_ref} />
             </div>
-          </fieldset>
+          )}
 
-          {/* ── 3 · how to reply ── */}
-          <fieldset className="sp-step" aria-describedby={describe(id("reply-hint"), errors.contact && errId("contact"))}>
-            <legend className="sp-step-h"><span className="sp-step-n" aria-hidden="true">3</span>How should we reply?</legend>
-            <p className="sp-hint sp-lead" id={id("reply-hint")}>
-              {known ? "Filled in from your account — change anything that's different for this message. " : ""}
-              An email or a WhatsApp number is enough; we use them only to answer you.
+          <div className="fld">
+            <label htmlFor={id("message")}>{spec.question}</label>
+            <textarea
+              id={id("message")}
+              rows={5}
+              placeholder={spec.example}
+              value={draft.message}
+              onChange={(e) => set("message", e.target.value)}
+              aria-invalid={!!errors.message || undefined}
+              aria-describedby={describe(errors.message && errId("message"), count >= COUNT_FROM && id("count"))}
+            />
+            {count >= COUNT_FROM && (
+              <p className={`sp-hint${count > MESSAGE_MAX ? " over" : ""}`} id={id("count")} aria-live="polite">
+                {count.toLocaleString("en-US")} of {MESSAGE_MAX.toLocaleString("en-US")} characters
+              </p>
+            )}
+            <FieldError id={errId("message")} message={errors.message} />
+          </div>
+
+          {/* how to reply — a fieldset, so the "one of the two" error is
+              announced against the pair it is about */}
+          <fieldset className="sp-reply" aria-describedby={describe(id("reply-hint"), errors.contact && errId("contact"))}>
+            <legend className="sp-reply-h">How should we reply?</legend>
+            <p className="sp-hint sp-reply-hint" id={id("reply-hint")}>
+              {known ? "From your account. Change anything that\u2019s different for this message. " : ""}
+              Email or WhatsApp, either one is enough.
             </p>
             <div className="fld">
               <label htmlFor={id("name")}>Your name</label>
@@ -429,9 +422,9 @@ export default function SupportForm({
                 {busy ? "Sending…" : failed ? "Try again" : "Send message"}
               </button>
             )}
-            <p className="sp-hint">A person reads every message. See our <Link to="/privacy">privacy policy</Link> for how we keep it.</p>
+            <p className="sp-hint">We use your details only to reply. <Link to="/privacy">Privacy policy</Link></p>
           </div>
-        </>
+        </div>
       )}
     </form>
   );

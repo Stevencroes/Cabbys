@@ -21,8 +21,6 @@ vi.mock("../lib/supabase", () => ({
 }));
 
 import Support from "./Support";
-import { FAQ_ITEMS } from "../lib/faq";
-import { LEGAL } from "../lib/legal";
 import { SUPPORT_EMAIL } from "../lib/support";
 import { BookingProvider } from "../booking/BookingContext";
 
@@ -34,6 +32,14 @@ function renderAt(path = "/support") {
       <BookingProvider><Support /></BookingProvider>
     </MemoryRouter>,
   );
+}
+
+/** The topic select, which is the form's first question. */
+function topicSelect() {
+  return screen.getByRole("combobox", { name: /what.s it about/i }) as HTMLSelectElement;
+}
+function topicOptions() {
+  return within(topicSelect()).getAllByRole("option").map((o) => o.textContent);
 }
 
 function fillAndSend() {
@@ -50,137 +56,106 @@ beforeEach(() => {
 });
 
 describe("/support, before anything is typed", () => {
-  // Somebody whose driver isn't there needs a person, not a form.
-  it("leads with WhatsApp for whoever is waiting right now, and says not to use the form", () => {
+  // Somebody whose driver isn't there needs a person, not a form: WhatsApp
+  // is the first way listed, and its line names that moment.
+  it("lists WhatsApp first, for whoever is waiting right now", () => {
     renderAt();
-    const lane = screen.getByRole("complementary", { name: /waiting for your driver right now/i });
-    expect(within(lane).getByText(/don't use the form/i)).toBeInTheDocument();
-    expect(within(lane).getByRole("link", { name: /whatsapp us/i }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\//);
+    const ways = within(screen.getByRole("list", { name: /ways to reach us/i })).getAllByRole("link");
+    expect(ways[0]).toHaveAccessibleName(/whatsapp.*waiting for your driver/i);
+    expect(ways[0].getAttribute("href")).toMatch(/^https:\/\/wa\.me\//);
+    expect(decodeURIComponent(ways[0].getAttribute("href")!)).toMatch(/waiting for my driver/i);
+    expect(ways[0]).toHaveAttribute("target", "_blank");
   });
 
   it("asks what it is about first, and shows no fields until it knows", () => {
     renderAt();
-    expect(screen.getByRole("group", { name: /what's it about/i })).toBeInTheDocument();
+    expect(topicSelect().value).toBe("");
     expect(screen.queryByLabelText(/your name/i)).toBeNull();
     expect(screen.queryByRole("button", { name: /send message/i })).toBeNull();
   });
 
-  it("gives drivers their own topics", () => {
+  it("reveals the fields once a topic is chosen", () => {
+    renderAt();
+    fireEvent.change(topicSelect(), { target: { value: "lost_item" } });
+    expect(screen.getByLabelText(/what did you leave behind/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/your name/i)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /how should we reply/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /send message/i })).toBeInTheDocument();
+  });
+
+  it("gives drivers their own topics, and words the WhatsApp line for them", () => {
     renderAt();
     fireEvent.click(screen.getByRole("button", { name: /show driver topics/i }));
-    expect(screen.getByRole("radio", { name: /my earnings/i })).toBeInTheDocument();
-    expect(screen.queryByRole("radio", { name: /my driver isn't here/i })).toBeNull();
-    expect(screen.getByRole("complementary", { name: /on a ride right now/i })).toBeInTheDocument();
+    expect(topicOptions()).toContain("My earnings");
+    expect(topicOptions()).not.toContain("My driver isn't here, or is late");
+    expect(screen.getByRole("link", { name: /whatsapp.*on a ride/i })).toBeInTheDocument();
   });
 });
 
-describe("/support as the contact hub", () => {
-  it("is titled for what the nav and footer call it", () => {
+describe("/support as the contact page", () => {
+  it("is titled for what the footer calls it, with one heading and no eyebrow", () => {
     renderAt();
     expect(document.title).toBe("Contact support · Cabby's");
     expect(screen.getByRole("heading", { level: 1, name: /how can we help/i })).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByText(/^contact support$/i)).toBeNull();
   });
 
-  // The fast lane comes first in reading order — first on a phone — and
-  // somebody who is not in a hurry gets to the form in one tap from it.
-  it("puts the fast lane first and links it straight to the form", () => {
+  // The ways to reach us come before the form in reading order — first on
+  // a phone — and the form is the third way, in its own named region.
+  it("lists the ways to reach us before the form", () => {
     renderAt();
-    const main = screen.getByRole("main");
-    const lane = screen.getByRole("complementary", { name: /waiting for your driver/i });
-    const answers = screen.getByRole("region", { name: /quick answers/i });
-    const write = screen.getByRole("region", { name: /write to us/i });
-    expect(lane.compareDocumentPosition(answers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(answers.compareDocumentPosition(write) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(lane).getByRole("link", { name: /write to us/i })).toHaveAttribute("href", "#sp-write");
-    expect(write.id).toBe("sp-write");
-    expect(within(main).getByRole("group", { name: /what's it about/i })).toBeInTheDocument();
+    const ways = screen.getByRole("list", { name: /ways to reach us/i });
+    const form = screen.getByRole("region", { name: /send a message/i });
+    expect(ways.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(form).getByRole("combobox", { name: /what.s it about/i })).toBeInTheDocument();
   });
 
-  it("answers the common questions inline, in the FAQ's own words, closed until asked", () => {
+  it("states the email address as a way to reach us", () => {
     renderAt();
-    const answers = screen.getByRole("region", { name: /quick answers/i });
-    for (const item of FAQ_ITEMS) {
-      const q = within(answers).getByRole("button", { name: item.q });
-      expect(q).toHaveAttribute("aria-expanded", "false");
-      expect(within(answers).getByText(item.a)).toBeInTheDocument();
-    }
-    // where-is-my-driver leads: that is who opens this page
-    expect(within(answers).getAllByRole("button")[0]).toHaveAccessibleName(/how do i find my driver/i);
+    const ways = screen.getByRole("list", { name: /ways to reach us/i });
+    const mail = within(ways).getByRole("link", { name: new RegExp(SUPPORT_EMAIL.replace(/\./g, "\\.")) });
+    expect(mail).toHaveAttribute("href", `mailto:${SUPPORT_EMAIL}`);
   });
 
-  it("opens one answer at a time, by keyboard as well as by tap", () => {
+  // The FAQ's answers are not copied onto this page any more; one link
+  // to the home page's section stands in for them.
+  it("points a guest to the FAQ instead of repeating it", () => {
     renderAt();
-    const answers = screen.getByRole("region", { name: /quick answers/i });
-    const pay = within(answers).getByRole("button", { name: /how do i pay/i });
-    const cancel = within(answers).getByRole("button", { name: /can i cancel/i });
-    pay.focus();
-    fireEvent.click(pay); // a native <button>: Enter and Space arrive as click
-    expect(pay).toHaveAttribute("aria-expanded", "true");
-    expect(document.getElementById(pay.getAttribute("aria-controls")!)).toHaveAttribute("aria-hidden", "false");
-    fireEvent.click(cancel);
-    expect(cancel).toHaveAttribute("aria-expanded", "true");
-    expect(pay).toHaveAttribute("aria-expanded", "false");
+    expect(within(screen.getByRole("main")).getByRole("link", { name: /^faq$/i })).toHaveAttribute("href", "/#faq");
+    expect(screen.queryByRole("button", { name: /how do i pay/i })).toBeNull();
   });
 
-  it("sends a signed-in guest to My trips, and keeps a closed answer's link out of the Tab order", () => {
-    account = NAMED;
-    renderAt();
-    const book = screen.getByRole("region", { name: /find your booking/i });
-    expect(within(book).getByRole("link", { name: /my trips/i })).toHaveAttribute("href", "/trips");
-    const answers = screen.getByRole("region", { name: /quick answers/i });
-    const trips = within(answers).getByText(/open my trips/i);
-    expect(trips).toHaveAttribute("tabindex", "-1");
-    fireEvent.click(within(answers).getByRole("button", { name: /can i cancel/i }));
-    expect(trips).not.toHaveAttribute("tabindex");
-  });
-
-  it("tells a signed-out guest where the reference is, and offers sign-in rather than a My trips that is empty", () => {
-    renderAt();
-    const book = screen.getByRole("region", { name: /find your booking/i });
-    expect(within(book).getByText(/confirmation email/i)).toBeInTheDocument();
-    expect(within(book).getByRole("button", { name: /sign in/i })).toBeInTheDocument();
-    expect(within(book).queryByRole("link", { name: /my trips/i })).toBeNull();
-  });
-
-  // The policy page is approval-gated; a link promising it must not land
-  // on "being finalised".
-  it("links the cancellation policy only once it is published", () => {
-    account = NAMED;
-    renderAt();
-    const answers = screen.getByRole("region", { name: /quick answers/i });
-    const policy = within(answers).queryByText(/read the cancellation policy/i);
-    expect(!!policy).toBe(LEGAL.cancellation.published);
-  });
-
-  it("states the email address and where Cabby's is, as facts", () => {
-    renderAt();
-    const reach = screen.getByRole("region", { name: /other ways to reach us/i });
-    expect(within(reach).getByRole("link", { name: SUPPORT_EMAIL })).toHaveAttribute("href", `mailto:${SUPPORT_EMAIL}`);
-    expect(within(reach).getByText("Oranjestad, Aruba")).toBeInTheDocument();
-  });
-
-  it("keeps the passenger answers away from a driver", () => {
+  it("keeps the passenger FAQ away from a driver, on the portal's paper", () => {
     renderAt("/support?role=driver");
-    expect(screen.getByRole("complementary", { name: /on a ride right now/i })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: /quick answers/i })).toBeNull();
-    expect(screen.queryByRole("region", { name: /find your booking/i })).toBeNull();
-    expect(screen.getByRole("radio", { name: /my earnings/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /whatsapp.*on a ride/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^faq$/i })).toBeNull();
+    expect(topicOptions()).toContain("My earnings");
     expect(screen.getByRole("link", { name: /back to the portal/i })).toHaveAttribute("href", "/drive");
-    // the facts are for drivers too
-    expect(screen.getByRole("region", { name: /other ways to reach us/i })).toBeInTheDocument();
+    // the email is for drivers too
+    expect(screen.getByRole("link", { name: new RegExp(SUPPORT_EMAIL.replace(/\./g, "\\.")) })).toBeInTheDocument();
   });
 
-  it("drops the passenger answers when a guest switches to driver topics", () => {
+  it("drops the FAQ link when a guest switches to driver topics", () => {
     renderAt();
     fireEvent.click(screen.getByRole("button", { name: /show driver topics/i }));
-    expect(screen.queryByRole("region", { name: /quick answers/i })).toBeNull();
+    expect(within(screen.getByRole("main")).queryByRole("link", { name: /^faq$/i })).toBeNull();
+  });
+
+  // A driver has no confirmation email and no My trips; the reference
+  // field does not send them looking for either.
+  it("tells only a guest where the booking reference is", () => {
+    renderAt("/support?topic=complaint");
+    expect(screen.getByText(/in your confirmation email and in my trips/i)).toBeInTheDocument();
+    renderAt("/support?role=driver&topic=driver_ride");
+    expect(screen.getAllByText(/in your confirmation email/i)).toHaveLength(1);
   });
 });
 
 describe("arriving from a trip", () => {
   it("starts on the topic with the booking already named", () => {
     renderAt("/support?ref=CB-7KM4Q&topic=lost_item");
-    expect(screen.getByRole("radio", { name: /left something in a car/i })).toBeChecked();
+    expect(topicSelect().value).toBe("lost_item");
+    expect(topicSelect().selectedOptions[0].textContent).toBe("I left something in a car");
     expect(screen.getByLabelText(/booking reference/i)).toHaveValue("CB-7KM4Q");
     expect(screen.getByText("CB-7KM4Q", { selector: "b" })).toBeInTheDocument();
   });
@@ -191,7 +166,7 @@ describe("arriving from a trip", () => {
     expect(screen.getByLabelText(/your name/i)).toHaveValue("Greta Croes");
     expect(screen.getByLabelText(/^email$/i)).toHaveValue("greta@example.com");
     expect(screen.getByLabelText(/whatsapp \/ phone/i)).toHaveValue("+2971234567");
-    expect(screen.getByText(/filled in from your account/i)).toBeInTheDocument();
+    expect(screen.getByText(/from your account/i)).toBeInTheDocument();
   });
 
   it("puts the WhatsApp way out in front of a no-show report", () => {
@@ -218,10 +193,11 @@ describe("sending", () => {
     const heading = await screen.findByRole("heading", { name: /thanks, marta/i });
     expect(heading).toHaveFocus();
     expect(screen.getByText("SR-7KM4Q")).toBeInTheDocument();
-    expect(screen.getByText(/replies to marta@example.com/i)).toBeInTheDocument();
-    // the fast lane only repeated what the receipt now says
-    expect(screen.queryByRole("complementary")).toBeNull();
-    expect(screen.queryByRole("region", { name: /quick answers/i })).toBeNull();
+    expect(screen.getByText(/we.ll reply to marta@example.com/i)).toBeInTheDocument();
+    // the receipt brings its own heading; the form's would contradict it
+    expect(screen.queryByRole("heading", { name: /send a message/i })).toBeNull();
+    // and it stands where the form was, beside the ways to reach us
+    expect(screen.getByRole("list", { name: /ways to reach us/i })).toBeInTheDocument();
     expect(rpc).toHaveBeenCalledWith("submit_support_request", expect.objectContaining({ p_topic: "lost_item" }));
   });
 

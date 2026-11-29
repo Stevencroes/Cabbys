@@ -1,11 +1,10 @@
 // ── The FAQ answers, in one place ──────────────────────────────────────
 //
-// These lived as a private array inside Faq.tsx. /support now answers the
-// same questions inline, and a second copy typed out on the support page
-// is exactly how one of them would come to say "60 minutes" while the
-// other says 45 — the guest reading both would have been promised two
-// different things by the same company. So both read this array, and
-// every number in it still reads its constant.
+// These lived as a private array inside Faq.tsx, and moved here when
+// /support repeated them inline. It no longer does — it links to the
+// home page's FAQ (/#faq) instead of keeping a second copy — but one
+// module is still the right home: every number in an answer reads its
+// constant, and Landing.test pins the section to this list.
 //
 // Short on purpose. The owner's word, 2 Oct 2026: "keep it minimal — a
 // lot of typing". This had grown to ten answers of three to five
@@ -18,8 +17,7 @@
 // home and changes are all handled in the booking flow, in the emails and
 // on WhatsApp.
 //
-// Nothing here may promise what the product does not do. Landing.test and
-// Support.test pin both pages to it.
+// Nothing here may promise what the product does not do.
 import { MAX_SEAT_AGE } from "./childSeats";
 import { FREE_CANCEL_HOURS, AIRPORT_FREE_WAIT_MINUTES } from "./policy";
 import { CHILD_SEAT_USD, usd } from "./quote";
@@ -67,17 +65,3 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
 ];
 
-/**
- * The same answers in the order somebody opening /support needs them.
- *
- * The landing page asks "what if my flight is delayed?" first because it
- * is selling a booking. Somebody on the support page most often already
- * has one and is standing at arrivals, so "where is my driver" leads, and
- * "how far ahead should I book" — a question asked before there is
- * anything to need help with — goes last.
- */
-const SUPPORT_ORDER: FaqId[] = ["find_driver", "delay", "cancel", "pay", "child_seats", "notice"];
-
-export const SUPPORT_ANSWERS: FaqItem[] = SUPPORT_ORDER.map(
-  (id) => FAQ_ITEMS.find((i) => i.id === id)!,
-);

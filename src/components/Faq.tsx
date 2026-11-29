@@ -4,7 +4,7 @@ import { whatsappLink } from "../lib/whatsapp";
 import { askAnything, SUPPORT_EMAIL } from "../lib/support";
 import { FAQ_ITEMS } from "../lib/faq";
 
-/* The answers themselves live in lib/faq.ts, which /support reads too —
+/* The answers themselves live in lib/faq.ts, which /support links to —
    see the note there for why there is one copy and why it is six. */
 const ITEMS = FAQ_ITEMS;
 

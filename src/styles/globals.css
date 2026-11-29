@@ -2958,147 +2958,125 @@ input.txt{border-radius:var(--r-sm);}
 .accept.bad{border-color:var(--alert-line);background:var(--alert-tint);}
 .accept-err{grid-column:1 / -1;margin:2px 0 0;font-size:var(--t-body);color:var(--alert-ink);}
 
-/* ============ SUPPORT — "Something went wrong? Tell us." ============
-   /support (src/pages/Support.tsx). Built from the booking form's own
-   parts — .fld fields, .vopt radio rows, .notice, .pay-error, .btn — so a
-   guest who has booked with us has already used every control on it. What
-   is below is only the page's layout and the two things the booking flow
-   has no equivalent of: the fast lane, and the receipt.
+/* ============ SUPPORT — /support (src/pages/Support.tsx) ============
+   Two parts and nothing else: on the left the heading, one line and the
+   ways to reach us; on the right the message form in a panel. The first
+   round stacked nine headed sections in a 1fr/22rem grid, which left the
+   rail a long column of cards beside a short form and the owner calling
+   it a checklist. Here the left column is short and pinned, so as the
+   form grows the page stays balanced instead of opening a hole beside it.
 
-   The fast lane leads on a phone and sits beside the form on a desk. On a
-   phone the person most likely to be reading this is standing somewhere
-   waiting, and the first thing they see has to be the way to a person in
-   the next two minutes — not step 1 of a form. */
-.sp-wrap{max-width:var(--maxw);}
-.sp-head{max-width:var(--measure);margin:0 0 34px;}
-.sp-head .lg-title em{font-style:italic;color:var(--silver);}
-.sp-sub{margin:14px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);max-width:var(--measure-narrow);}
-.sp-sub b{color:var(--ink);font-weight:600;letter-spacing:.02em;}
-
-.sp-layout{display:flex;flex-direction:column;gap:28px;}
-@media(min-width:900px){
-  /* The form gets the wide column; everything else is a rail beside it,
-     fast lane on top so it is above the fold on a desk as it is first on
-     a phone. Named areas rather than order: every part is a direct child
-     in reading order (fast, answers, booking, form, facts), and the form
-     spans the rail's rows. The last rail row takes the slack, so a long
-     form stretches that row and not the gaps between the rail's cards.
-     The lane is no longer sticky: with answers below it in the same
-     column, a pinned card would slide over them. */
-  .sp-layout{display:grid;grid-template-columns:minmax(0,1fr) 22rem;column-gap:56px;row-gap:28px;
-    grid-template-areas:"write fast" "write answers" "write book" "write reach";
-    grid-template-rows:auto auto auto 1fr;align-items:start;}
-  .sp-layout .sp-fast{grid-area:fast;}
-  .sp-layout .sp-qa{grid-area:answers;}
-  .sp-layout .sp-fact:not(.sp-reach){grid-area:book;}
-  .sp-layout .sp-reach{grid-area:reach;}
-  .sp-layout .sp-col{grid-area:write;}
+   One serif, the h1. Everything under it is Inter — the second and third
+   Cormorant headings were what made the old page shout in four voices.
+   One accent, the sheen: on the WhatsApp disc (the route for "right now")
+   and on the send button, the page's two actions. */
+.sp-main{padding:calc(var(--nav-clear) + clamp(8px,3vw,40px)) 0 clamp(72px,10vh,128px);}
+.sp-grid{display:grid;gap:56px;}
+@media(min-width:960px){
+  .sp-grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:clamp(56px,7vw,112px);align-items:start;}
+  .sp-intro{position:sticky;top:var(--nav-clear);}
 }
-.sp-col{min-width:0;}
-/* once the receipt is up the rail has gone (see Support.tsx), so the
-   receipt takes a reading measure rather than a stretched desk-wide card */
-/* a driver's rail has no answers and no booking to find; without its own
-   areas the two empty rows would still each add a gap */
-@media(min-width:900px){.sp-layout.is-driver{grid-template-areas:"write fast" "write reach";grid-template-rows:auto 1fr;}}
-@media(min-width:900px){.sp-layout.is-sent{grid-template-columns:minmax(0,46rem);grid-template-areas:"write";grid-template-rows:auto;}}
 
-/* ── the page's section heads ──
-   "Write to us" sits a fixed step above the form's own "1 What's it
-   about?" legend (--t-head). At the fast lane's card-title size the
-   section head read smaller than the step inside it, and --t-display-sm
-   clamps down to 25.6px on a phone — under the legend again. A multiple
-   of the legend's rung cannot fall below it at any width. The jump from the fast lane lands on #sp-write, clear of the
-   fixed nav. */
-.sp-h2{font-family:var(--serif);font-weight:500;font-size:calc(var(--t-head) * 1.25);line-height:var(--lh-tight);color:var(--ink);margin:0;}
-/* in the rail, "Quick answers" is a peer of the fast lane's card title,
-   not of the form's head: at the display rung it out-shouted the WhatsApp
-   card above it, which is the one thing on the page that must win */
-.sp-qa .sp-h2{font-size:var(--t-title);line-height:var(--lh-snug);}
-.sp-write{scroll-margin-top:var(--nav-clear);}
-.sp-write-head{margin:0 0 26px;max-width:var(--measure-narrow);}
-.sp-write-p{margin:6px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);}
-/* on a phone the form follows the answers; a rule says where one ends */
-@media(max-width:899px){.sp-write{padding-top:28px;border-top:1px solid var(--line);}}
+.sp-title{font-weight:500;font-size:clamp(2.4rem,5vw,3.5rem);line-height:var(--lh-display);letter-spacing:var(--ls-display);
+  text-wrap:balance;}
+.sp-sub{margin:18px 0 0;font-size:var(--t-lead);line-height:var(--lh-body);color:var(--silver);max-width:36ch;text-wrap:pretty;}
+.sp-sub b{color:var(--ink);font-weight:600;letter-spacing:.02em;white-space:nowrap;}
 
-/* ── quick answers ──
-   The landing FAQ's disclosure (.fitem/.fq/.fa), set compact: it sits
-   above the form on a phone and in a 22rem rail on a desk, where the FAQ's
-   20-24px serif questions and 22px row padding would make six rows the
-   height of the form. The question drops to Inter at body size — the
-   serif's floor is 20px (see .fq .qt) and below it Cormorant turns thin —
-   and the answer keeps the FAQ's colour and leading. */
-.sp-qa-list{margin-top:12px;}
-.sp-qa-q{margin:0;font:inherit;}
-.sp-qa .fq{padding:12px 0;gap:12px;}
-.sp-qa .fq .qt{font-family:var(--sans);font-size:var(--t-body);font-weight:500;line-height:var(--lh-snug);}
-.sp-qa .fq .qi{width:32px;height:32px;font-size:20px;}
-.sp-qa .fa p{margin:0 0 14px;line-height:var(--lh-body);}
-.sp-qa-more{display:flex;flex-wrap:wrap;gap:4px 18px;margin:-10px 0 8px;font-size:var(--t-meta);}
-.sp-qa-more a{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--ink);text-decoration:underline;text-underline-offset:3px;}
-@media(hover:hover) and (pointer:fine){.sp-qa-more a:hover{color:var(--highlight);}}
+/* ── the ways to reach us ──
+   Rows between hairlines, the landing FAQ's rhythm; a disc for the icon,
+   as "Why Cabby's" draws its reasons. The whole row is the link, so the
+   target is the row's full width and 76px tall, not a word in it. */
+.sp-ways-wrap{margin-top:40px;}
+.sp-ways{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);}
+.sp-ways li{border-bottom:1px solid var(--line);}
+.sp-way{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;column-gap:18px;
+  min-height:76px;padding:16px 0;color:var(--ink);text-decoration:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  transition:transform var(--dur-press) var(--ease-ui);}
+.sp-way:active{transform:scale(.985);}
+.sp-way:focus-visible{outline:2px solid var(--highlight);outline-offset:4px;border-radius:var(--r-xs);}
+.sp-way-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--raised);color:var(--highlight);}
+.sp-way-ic.is-now{background:var(--sheen);color:var(--on-sheen);}
+.sp-way-txt{min-width:0;}
+.sp-way-n{display:block;font-size:var(--t-lead);font-weight:600;line-height:var(--lh-snug);color:var(--ink);}
+.sp-way-d{display:block;margin-top:2px;font-size:var(--t-body);line-height:var(--lh-snug);color:var(--muted);}
+.sp-way-addr{overflow-wrap:anywhere;}
+.sp-way-go{display:grid;place-items:center;color:var(--silver-deep);
+  transition:transform var(--dur-ui) var(--ease-ui),color var(--dur-ui) var(--ease-ui);}
+@media(hover:hover) and (pointer:fine){
+  .sp-way:hover .sp-way-go{transform:translate(2px,-2px);color:var(--ink);}
+  .sp-way:hover .sp-way-d{color:var(--silver);}
+}
+.sp-ways-note{margin:20px 0 0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);max-width:44ch;text-wrap:pretty;}
+.sp-ways-note + .sp-ways-note{margin-top:8px;}
+.sp-ways-note a,.sp-hint a,.sp-done-p a,.sp-notice a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--silver-deep);
+  text-underline-offset:3px;}
+@media(hover:hover) and (pointer:fine){
+  .sp-ways-note a:hover,.sp-hint a:hover,.sp-done-p a:hover,.sp-notice a:hover{text-decoration-color:currentColor;}
+}
 
-/* ── plain facts: find your booking, other ways to reach us ──
-   No card. They are statements, not choices, and a third bordered box in
-   the rail would argue with the fast lane for the eye. */
-.sp-fact-h{font-size:var(--t-meta);font-weight:600;line-height:var(--lh-snug);color:var(--silver);margin:0 0 6px;}
-.sp-fact-p{margin:0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);}
-.sp-fact-p a,.sp-fact-dl a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;}
-.sp-fact-btn{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
-@media(hover:hover) and (pointer:fine){.sp-fact-p a:hover,.sp-fact-dl a:hover,.sp-fact-btn:hover{color:var(--highlight);}}
-.sp-fact-dl{margin:0;display:grid;gap:10px;}
-.sp-fact-dl div{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:12px;align-items:baseline;}
-.sp-fact-dl dt{font-size:var(--t-meta);color:var(--muted);}
-.sp-fact-dl dd{margin:0;font-size:var(--t-body);color:var(--ink);}
-.sp-reach{padding-top:20px;border-top:1px solid var(--line);}
+/* ── the panel ──
+   On a desk the form is a surface, the booking card's material, so the
+   two columns read as a page and a thing on it. On a phone it is not
+   boxed: 18px gutters plus a card's padding would leave the fields a
+   column too narrow to type in. */
+.sp-panel{min-width:0;}
+@media(max-width:959px){.sp-panel{padding-top:40px;border-top:1px solid var(--line);}}
+@media(min-width:960px){
+  .sp-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:40px 40px 36px;}
+}
+.sp-panel-h{margin:0 0 24px;font-size:var(--t-title);font-weight:600;line-height:var(--lh-snug);color:var(--ink);}
 
-/* ── the fast lane ── */
-.sp-fast{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);padding:22px 22px 20px;}
-.sp-fast-h{font-family:var(--serif);font-weight:500;font-size:var(--t-title);line-height:var(--lh-snug);color:var(--ink);margin:0 0 8px;}
-.sp-fast-p{margin:0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--silver);}
-.sp-fast-p a,.sp-fast-or a,.sp-fast-mail a,.sp-hint a,.sp-done a:not(.btn-ghost){color:var(--ink);text-decoration:underline;text-underline-offset:3px;}
-.sp-fast-btn{display:flex;align-items:center;justify-content:center;width:100%;margin-top:16px;}
-.sp-fast-or{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);}
-.sp-fast-mail{margin:8px 0 0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);overflow-wrap:anywhere;}
-
-/* ── the form ── */
-.sp-form{display:flex;flex-direction:column;gap:30px;}
-.sp-step{border:0;margin:0;padding:0;min-width:0;}
-.sp-step-h{display:flex;align-items:center;gap:12px;padding:0;margin:0 0 16px;
-  font-family:var(--serif);font-weight:500;font-size:var(--t-head);line-height:var(--lh-snug);color:var(--ink);}
-/* the step's number, as the booking flow's stepper draws one: a ring, not a
-   filled badge — it says where you are, it is not a button */
-.sp-step-n{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--silver-deep);
-  display:inline-flex;align-items:center;justify-content:center;font-family:var(--sans);
-  font-size:var(--t-meta);font-weight:600;color:var(--silver);}
-.sp-topics{display:grid;gap:8px;}
-@media(min-width:640px){.sp-topics{grid-template-columns:repeat(2,minmax(0,1fr));}}
-.sp-topics .vopt{margin:0;cursor:pointer;align-items:flex-start;min-height:var(--tap);}
-.sp-topics .vopt .vd{margin-top:5px;}
-.sp-topics .vopt .vn{font-size:var(--t-lead);line-height:var(--lh-snug);}
-/* the radio itself is visually hidden; its ring is drawn on the row it
-   belongs to, so a keyboard user can see which row the arrows are on */
-.sp-topic:has(.sp-radio:focus-visible){outline:2px solid var(--silver);outline-offset:2px;}
-.sp-role{margin:14px 0 0;font-size:var(--t-meta);color:var(--muted);}
-.sp-role-btn{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 2px;color:var(--ink);
-  font-size:var(--t-meta);font-weight:600;text-decoration:underline;text-underline-offset:3px;}
-.sp-role-btn:hover{color:var(--highlight);}
-.sp-notice{margin:-6px 0 0;}
-.sp-notice a{color:inherit;text-decoration:underline;text-underline-offset:3px;}
-.sp-hint{margin:7px 0 0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);}
-.sp-hint.over{color:var(--alert-ink);}
-.sp-lead{margin:-6px 0 16px;}
-.sp-step .fld textarea{min-height:140px;}
+/* ── the form ──
+   The booking form's .fld fields, with its labels set in sentence case at
+   the hero card's weight: the uppercase tracked label is the old voice,
+   and seven of them down one form were most of the noise left. */
+.sp-form .fld{margin-bottom:20px;}
+.sp-form .fld label{font-size:var(--t-meta);font-weight:500;letter-spacing:0;text-transform:none;color:var(--silver);margin-bottom:8px;}
+.sp-form .fld select{cursor:pointer;}
+/* the placeholder option reads as a prompt, not as a chosen value */
+.sp-form .fld select:has(option[value=""]:checked){color:var(--placeholder);}
+.sp-form .fld textarea{min-height:132px;}
 /* the field the reason under it is about, edged in the alert colour — the
    second signal; the sentence is the first. Scoped here because the
    booking form marks its own fields its own way (.cfield.invalid). */
 .sp-form .fld [aria-invalid="true"]{border-color:var(--alert);}
-.sp-send{display:flex;flex-direction:column;align-items:flex-start;gap:10px;}
-.sp-send .btn{flex:none;min-width:220px;}
+.sp-form .ferr{margin:8px 0 0;}
+.sp-topic{margin-bottom:0 !important;}
+.sp-role{margin:10px 0 0;font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--muted);}
+.sp-link{display:inline-flex;align-items:center;min-height:var(--tap);padding:0;background:none;border:0;cursor:pointer;
+  font:inherit;font-weight:500;color:var(--ink);text-decoration:underline;text-decoration-color:var(--silver-deep);text-underline-offset:3px;}
+@media(hover:hover) and (pointer:fine){.sp-link:hover{text-decoration-color:currentColor;}}
+.sp-role .sp-link{min-height:0;padding:12px 0;margin:-12px 0;}  /* a 44px target without a 44px line */
+
+/* what a topic opens: once, the first time a topic is chosen */
+.sp-more{margin-top:28px;}
+@media(prefers-reduced-motion:no-preference){
+  .sp-more{animation:sp-more-in 320ms var(--ease-reveal) both;}
+}
+@keyframes sp-more-in{from{opacity:0;transform:translateY(6px);}}
+.sp-notice{margin:0 0 24px;border-radius:var(--r-sm);font-size:var(--t-body);}
+.sp-hint{margin:8px 0 0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);}
+.sp-hint.over{color:var(--alert-ink);}
+.sp-reply{border:0;margin:28px 0 0;padding:24px 0 0;min-width:0;border-top:1px solid var(--line);}
+/* floated, or the browser sets the legend INTO the fieldset's top border
+   and the hairline runs out of the end of "How should we reply?" */
+.sp-reply-h{float:left;width:100%;padding:0;font-size:var(--t-body);font-weight:600;line-height:var(--lh-snug);color:var(--ink);}
+.sp-reply-hint{clear:both;margin:0;padding:4px 0 18px;}
+/* the pair keeps the column's 20px rhythm when it stacks on a phone,
+   rather than .frow's 14px gap on top of each field's own margin */
+.sp-form .frow{gap:0 14px;}
+.sp-send{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:8px;}
+/* the landing page's CTA voice — a sentence-case pill — rather than the
+   booking overlay's uppercase bar */
+.sp-send .btn{flex:none;min-width:12rem;padding:0 28px;border-radius:var(--r-pill);text-transform:none;letter-spacing:.01em;
+  font-size:var(--t-body);}
+.sp-send .sp-hint{margin:0;}
 @media(max-width:520px){.sp-send .btn{width:100%;}}
 
 /* the failure: what didn't happen, then the two ways round it, each with
    the guest's own words already in it */
-.sp-fail{margin:0;}
+.sp-fail{margin:0 0 20px;}
 .sp-fail:focus{outline:none;}
 .sp-fail:focus-visible{outline:2px solid var(--alert-ink);outline-offset:2px;}
 .sp-fail p{margin:0;line-height:var(--lh-body);}
@@ -3107,22 +3085,13 @@ input.txt{border-radius:var(--r-sm);}
 .sp-fail-acts{margin-top:10px !important;}
 .sp-fail-acts a{display:inline-flex;align-items:center;min-height:var(--tap);font-weight:600;}
 
-/* ── the receipt ── */
-.sp-done{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);padding:30px 30px 28px;}
-.sp-done-k{margin:0 0 10px;font-size:var(--t-meta);letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--signal-ink);}
-.sp-done-h{font-family:var(--serif);font-weight:500;font-size:var(--t-display-sm);line-height:var(--lh-snug);color:var(--ink);margin:0;}
+/* ── the receipt ──
+   In the panel, where the form was: the page does not move under the
+   person who just pressed Send. */
+.sp-done-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
+  background:var(--signal-tint);color:var(--signal-ink);margin-bottom:20px;}
+.sp-done-h{font-size:var(--t-title);font-weight:600;line-height:var(--lh-snug);color:var(--ink);margin:0;}
 .sp-done-h:focus{outline:none;}
-.sp-done-ref{display:inline-flex;align-items:baseline;gap:10px;margin:18px 0 0;padding:10px 16px;
-  border:1px solid var(--line);border-radius:var(--r-sm);background:var(--raised);font-size:var(--t-meta);color:var(--muted);}
-.sp-done-ref b{font-size:var(--t-lead);font-weight:600;letter-spacing:.06em;color:var(--ink);font-variant-numeric:tabular-nums;}
-.sp-done-p{margin:14px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--silver);}
-.sp-done-sub{margin:26px 0 8px;font-size:var(--t-meta);letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--silver);}
-.sp-done-list{margin:0;padding-left:1.2em;font-size:var(--t-body);line-height:var(--lh-body);color:var(--silver);}
-.sp-done-list li{margin:0 0 6px;}
-.sp-done-list li::marker{color:var(--muted);}
-.sp-done-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;}
-.sp-done-acts .btn-ghost{justify-content:center;}
-@media(max-width:520px){
-  .sp-done{padding:24px 18px 22px;}
-  .sp-done-acts .btn-ghost{flex:1 1 100%;}
-}
+.sp-done-p{margin:12px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--silver);max-width:46ch;}
+.sp-done-ref{color:var(--ink);font-weight:600;letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.sp-done-acts{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:24px;}
