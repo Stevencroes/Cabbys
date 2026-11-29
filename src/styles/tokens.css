@@ -28,7 +28,8 @@
        --highlight   13.96   13.31    12.79    12.18
        --silver       8.75    8.34     8.02     7.64
        --silver-deep  6.87    6.56     6.30     6.00
-       --muted        5.59    5.33     5.12     4.87   <- body copy
+       --muted        7.31    6.97     6.70     6.38   <- body copy
+       --placeholder  5.59    5.33     5.12     4.87   <- placeholders only
        --soft         2.39    2.28     2.19     2.09   <- fails, by design
        --signal-ink   9.14    8.71     8.37     7.97
        --alert-ink    8.69    8.28     7.96     7.58
@@ -46,13 +47,20 @@
      ever used on, and clears 4.5 on all four. Anything that lands in body
      copy has to clear the --raised column, not the --ground one.
 
+     Clearing the floor was not enough: the owner found secondary labels
+     faint on the dark grounds, and 4.87:1 on --raised is the floor with
+     nothing to spare. --muted is now #969EA8 (6.38:1 at its weakest),
+     still a clear step under --silver so the label/value order holds.
+     --placeholder stays at #808994 on purpose: a placeholder as bright as
+     a typed value reads as one.
+
      --soft fails everywhere and is meant to. It is scoped to disabled
      states and faint icons — things that are deliberately receded and
      carry no information on their own. It is not a text colour, and the
      table is here so nobody reaches for it as one. */
   --ink:#F5F5F3;         /* headings, prices, primary values */
   --silver:#A7ADB4;      /* labels, eyebrows, small caps, accents */
-  --muted:#808994;       /* body copy, secondary text */
+  --muted:#969EA8;       /* body copy, secondary text */
   --placeholder:#808994; /* placeholder text is text, held to the same floor */
   --silver-deep:#8A9AAB; /* pressed states, borders on silver elements */
   --highlight:#D7D9D8;   /* subtle highlight (§04) */
