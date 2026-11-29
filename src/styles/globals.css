@@ -2671,12 +2671,12 @@ img.tp-driver-ava{object-fit:cover;}
    five sections of read-only rows — without going back to the many
    headed boxes he turned down on /support.
 
-   Desk: a pinned index on the left (heading, who is signed in, the five
-   sections) and the sections on the right, each a title, one line, and a
-   surface panel of rows. Under 960 the index goes — five short sections
-   are a scroll, not a place that needs a map — and under 640 the panels
-   lose their box for a hairline, as .sp-panel does, so the fields keep
-   the width a phone has to give. */
+   One section shows at a time; the index picks it. Desk: a pinned index
+   on the left (heading, who is signed in, the five sections) and the one
+   section on the right. Under 960 the index is a row of pills under the
+   heading, since there is no column for it and it is now the only way to
+   reach the other four. Under 640 the panels lose their box for a
+   hairline, as .sp-panel does, so the fields keep a phone's width. */
 .pf-grid{display:grid;gap:36px;}
 .pf-grid > *{min-width:0;}
 @media(min-width:960px){
@@ -2694,16 +2694,29 @@ img.tp-driver-ava{object-fit:cover;}
 .pf-who{margin:14px 0 0;display:flex;flex-direction:column;gap:2px;}
 .pf-who-n{font-size:var(--t-lead);font-weight:600;line-height:var(--lh-snug);color:var(--ink);overflow-wrap:anywhere;}
 .pf-who-e{font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--muted);overflow-wrap:anywhere;}
-.pf-index{display:none;}
+/* Under 960: a row of pills that scrolls sideways if a narrow phone
+   cannot fit all five, bleeding to the screen edge so the cut-off pill
+   reads as "more this way" rather than a clipped box. */
+.pf-index{margin:28px calc(-1 * var(--gutter)) 0;overflow-x:auto;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;}
+.pf-index::-webkit-scrollbar{display:none;}
+.pf-index ul{display:flex;gap:8px;list-style:none;margin:0;padding:0 var(--gutter);width:max-content;}
+.pf-index-a{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:var(--r-pill);
+  border:1px solid var(--line);font-size:var(--t-meta);font-weight:500;color:var(--muted);text-decoration:none;
+  white-space:nowrap;-webkit-tap-highlight-color:transparent;
+  transition:color var(--dur-ui) var(--ease-ui),background-color var(--dur-ui) var(--ease-ui),border-color var(--dur-ui) var(--ease-ui);}
+.pf-index-a.on{background:var(--raised);border-color:var(--highlight);color:var(--ink);}
+.pf-index-a:focus-visible{outline:2px solid var(--highlight);outline-offset:2px;}
 @media(min-width:960px){
   .pf-index{display:block;margin-top:40px;}
   .pf-index ul{list-style:none;margin:0;padding:0;border-left:1px solid var(--line);}
   /* the rule under the list is the track; the current section owns a
      2px stretch of it, in the highlight every focus ring already is */
-  .pf-index-a{display:flex;align-items:center;min-height:var(--tap);margin-left:-1px;padding:0 0 0 18px;
-    border-left:2px solid transparent;font-size:var(--t-body);font-weight:500;color:var(--muted);text-decoration:none;
-    transition:color var(--dur-ui) var(--ease-ui),border-color var(--dur-ui) var(--ease-ui);}
-  .pf-index-a.on{color:var(--ink);border-left-color:var(--highlight);}
+  .pf-index{margin:40px 0 0;overflow:visible;}
+  .pf-index ul{display:block;padding:0;width:auto;}
+  .pf-index-a{display:flex;min-height:var(--tap);margin-left:-1px;padding:0 0 0 18px;border:0;border-radius:0;
+    border-left:2px solid transparent;font-size:var(--t-body);white-space:normal;background:none;}
+  .pf-index-a.on{background:none;color:var(--ink);border-left-color:var(--highlight);}
   .pf-index-a:focus-visible{outline:2px solid var(--highlight);outline-offset:2px;border-radius:var(--r-xs);}
 }
 @media(hover:hover) and (pointer:fine){.pf-index-a:not(.on):hover{color:var(--silver);}}

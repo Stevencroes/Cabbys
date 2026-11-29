@@ -12,10 +12,11 @@
 //   Security  — the email (read only), the password, every device
 //   Account   — the ways on, and how to ask for the account to be deleted
 //
-// On a desk, a pinned index on the left (the heading, who is signed in,
-// the five sections) and the sections on the right. On a phone, one
-// column in the same order, no index: five short sections are a scroll,
-// not a place that needs a map.
+// One section at a time. The index (a pinned column on a desk, a row of
+// pills under the heading on a phone) picks which one shows; the others
+// are not in the page. All five stacked read as a long settings dump the
+// owner did not want "just laying there". The choice lives in ?section=,
+// so a link can open Billing directly and a reload stays where it was.
 //
 // Every value is a read-only row with its own Edit, opening its fields in
 // place — so the page reads as a settled account rather than a wall of
@@ -32,7 +33,7 @@
 //   · a Delete account button — nothing can delete one; the row asks
 //     support instead, and says so.
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Nav from "../components/Nav";
 import Footer from "../components/Footer";
 import Icon from "../components/Icon";
@@ -517,7 +518,10 @@ export default function Profile() {
   const [saved, setSaved] = useState<RowKey | null>(null);
   const [said, setSaid] = useState("");
   const [dirty, setDirty] = useState(false);
-  const [active, setActive] = useState<SectionId>("personal");
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("section");
+  // An unknown or missing ?section= is Personal, never an empty page.
+  const active: SectionId = SECTIONS.find((s) => s.id === asked)?.id ?? "personal";
   // What the last save stored, laid over the account until the session
   // catches up. Supabase sends the updated user a beat after the save
   // resolves; without this the row would close on the OLD value and then
@@ -552,37 +556,32 @@ export default function Profile() {
     if (prev && !open) editBtns.current[prev]?.focus();
   }, [open]);
 
-  // Which section the index marks, from what is on screen. A band a third
-  // of the way down the viewport is "here"; the foot of the page is the
-  // last section, which is too short to ever reach that band on its own.
+  // After a switch, the keyboard and screen reader land on the new
+  // section's heading rather than staying on a link whose content just
+  // changed under it. Not on first load: the page opens where it opens.
+  const switched = useRef(false);
   useEffect(() => {
-    if (!account || typeof IntersectionObserver === "undefined") return;
-    const els = SECTIONS.map((s) => document.getElementById(`pf-${s.id}`)).filter((e): e is HTMLElement => !!e);
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive((e.target as HTMLElement).dataset.section as SectionId);
-      },
-      { rootMargin: "-30% 0px -65% 0px" },
-    );
-    els.forEach((el) => io.observe(el));
-    const atFoot = () => {
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) setActive("account");
-    };
-    window.addEventListener("scroll", atFoot, { passive: true });
-    return () => { io.disconnect(); window.removeEventListener("scroll", atFoot); };
-    // `loading` too: the sections are not in the page until it settles, and
-    // keyed on the account alone this ran once, found nothing, and the
-    // index sat on Personal for good.
-  }, [account, loading]);
+    // On a phone the pills scroll sideways; Security or Account opened by
+    // its address would otherwise be marked off the edge of the screen.
+    document.querySelector(".pf-index-a.on")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    if (!switched.current) return;
+    switched.current = false;
+    document.getElementById(`pf-${active}-h`)?.focus({ preventScroll: true });
+  }, [active]);
 
-  function jump(e: React.MouseEvent, id: SectionId) {
+  function go(e: React.MouseEvent, id: SectionId) {
     e.preventDefault();
-    const h = document.getElementById(`pf-${id}-h`);
-    if (!h) return;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    h.closest("section")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-    h.focus({ preventScroll: true });
-    setActive(id);
+    if (id === active) return;
+    // Switching unmounts the open row. A half-typed change goes only with
+    // the guest's say-so — the same rule the closed-tab prompt keeps.
+    if (dirty && !window.confirm("Discard the change you haven't saved?")) return;
+    setOpen(null);
+    setDirty(false);
+    setSaved(null);
+    setSaid("");
+    switched.current = true;
+    // replace: five tabs are not five pages, and Back should leave /profile
+    setParams(id === "personal" ? {} : { section: id }, { replace: true });
   }
 
   const view = useMemo(
@@ -647,10 +646,10 @@ export default function Profile() {
                   {SECTIONS.map((s) => (
                     <li key={s.id}>
                       <a
-                        href={`#pf-${s.id}`}
+                        href={s.id === "personal" ? "/profile" : `/profile?section=${s.id}`}
                         className={`pf-index-a${active === s.id ? " on" : ""}`}
-                        aria-current={active === s.id ? "true" : undefined}
-                        onClick={(e) => jump(e, s.id)}
+                        aria-current={active === s.id ? "page" : undefined}
+                        onClick={(e) => go(e, s.id)}
                       >
                         {s.label}
                       </a>
@@ -685,193 +684,203 @@ export default function Profile() {
               {/* announced once, wherever focus is */}
               <p className="sr-only" role="status">{said}</p>
 
-              <Section id="personal" title="Personal details" desc="Filled in for you when you book, and how your driver reaches you.">
-                <dl className="pf-panel pf-rows">
-                  <Row {...row("name")} label="Name" form={
-                    <OneField {...formBase("name")} onDone={done("name", "Name saved.")} initial={name}
-                      what="Your name wasn't saved."
-                      check={(v) => (tidy(v).length < 2 ? "Tell us what to call you." : undefined)}
-                      commit={(v) => save({ full_name: tidy(v) })}
-                      input={{ type: "text", autoComplete: "name", autoCapitalize: "words" }} />
-                  }>
-                    <Val v={name} />
-                  </Row>
-                  <Row {...row("phone")} label="WhatsApp / phone" form={
-                    <OneField {...formBase("phone")} onDone={done("phone", "Number saved.")} initial={phone}
-                      what="Your number wasn't saved."
-                      hint="With the country code. Your driver uses it to reach you."
-                      // A blank number is a fair answer; a half-typed one is not.
-                      check={(v) => (v.trim() && !isValidPhone(v) ? "Enter the whole number, with the country code." : undefined)}
-                      commit={(v) => save({ phone: v.trim() ? normalizePhone(v) : "" })}
-                      input={{ type: "tel", inputMode: "tel", autoComplete: "tel", placeholder: "+297 000 0000" }} />
-                  }>
-                    <Val v={phone} hint={phone ? undefined : "Add it so your driver can reach you."} />
-                  </Row>
-                </dl>
-              </Section>
+              {active === "personal" && (
+                <Section id="personal" title="Personal details" desc="Filled in for you when you book, and how your driver reaches you.">
+                  <dl className="pf-panel pf-rows">
+                    <Row {...row("name")} label="Name" form={
+                      <OneField {...formBase("name")} onDone={done("name", "Name saved.")} initial={name}
+                        what="Your name wasn't saved."
+                        check={(v) => (tidy(v).length < 2 ? "Tell us what to call you." : undefined)}
+                        commit={(v) => save({ full_name: tidy(v) })}
+                        input={{ type: "text", autoComplete: "name", autoCapitalize: "words" }} />
+                    }>
+                      <Val v={name} />
+                    </Row>
+                    <Row {...row("phone")} label="WhatsApp / phone" form={
+                      <OneField {...formBase("phone")} onDone={done("phone", "Number saved.")} initial={phone}
+                        what="Your number wasn't saved."
+                        hint="With the country code. Your driver uses it to reach you."
+                        // A blank number is a fair answer; a half-typed one is not.
+                        check={(v) => (v.trim() && !isValidPhone(v) ? "Enter the whole number, with the country code." : undefined)}
+                        commit={(v) => save({ phone: v.trim() ? normalizePhone(v) : "" })}
+                        input={{ type: "tel", inputMode: "tel", autoComplete: "tel", placeholder: "+297 000 0000" }} />
+                    }>
+                      <Val v={phone} hint={phone ? undefined : "Add it so your driver can reach you."} />
+                    </Row>
+                  </dl>
+                </Section>
+              )}
 
-              <Section id="billing" title="Billing details" desc="Printed on your receipts. We don't send them anywhere else.">
-                <dl className="pf-panel pf-rows">
-                  <Row {...row("bname")} label="Billing name" form={
-                    <OneField {...formBase("bname")} onDone={done("bname", "Billing name saved.")}
-                      initial={billing.name || name}
-                      what="The billing name wasn't saved."
-                      hint="Leave it blank to use the name on your profile."
-                      check={checkName}
-                      // the profile's own name is stored as "follow the profile"
-                      commit={(v) => saveBilling({ name: tidy(v) === name ? "" : tidy(v) })}
-                      input={{ type: "text", autoComplete: "billing name", autoCapitalize: "words", maxLength: BILLING_MAX.name }} />
-                  }>
-                    <Val v={billing.name || name} hint={!billing.name && name ? "Your profile name" : undefined} />
-                  </Row>
-                  <Row {...row("company")} label="Company" form={
-                    <OneField {...formBase("company")} onDone={done("company", "Company saved.")} initial={billing.company}
-                      what="Your company name wasn't saved."
-                      hint="Only if the trip is billed to a business."
-                      check={checkCompany}
-                      commit={(v) => saveBilling({ company: tidy(v) })}
-                      input={{ type: "text", autoComplete: "organization", maxLength: BILLING_MAX.company }} />
-                  }>
-                    <Val v={billing.company} none="None" />
-                  </Row>
-                  <Row {...row("tax")} label="Tax or VAT ID" form={
-                    <OneField {...formBase("tax")} onDone={done("tax", "Tax ID saved.")} initial={billing.tax_id}
-                      what="Your tax ID wasn't saved."
-                      hint="Written exactly as your tax office gives it."
-                      check={checkTaxId}
-                      commit={(v) => saveBilling({ tax_id: tidy(v) })}
-                      input={{ type: "text", autoComplete: "off", autoCapitalize: "characters", spellCheck: false, maxLength: BILLING_MAX.tax_id }} />
-                  }>
-                    <Val v={billing.tax_id} none="None" />
-                  </Row>
-                  <Row {...row("address")} label="Billing address" form={
-                    <AddressForm {...formBase("address")} onDone={done("address", "Billing address saved.")}
-                      initial={billing.address}
-                      commit={(a) => saveBilling({ address: a })} />
-                  }>
-                    {billing.address ? (
-                      <address className="pf-v pf-addr">
-                        {addressLines(billing.address).map((l, i) => <span key={i}>{l}</span>)}
-                      </address>
-                    ) : <Val v="" />}
-                  </Row>
-                  <Row {...row("bemail")} label="Billing email" form={
-                    <OneField {...formBase("bemail")} onDone={done("bemail", "Billing email saved.")}
-                      initial={billing.email || email}
-                      what="The billing email wasn't saved."
-                      hint="Printed on receipts. Booking emails still go to the address you give when you book."
-                      check={checkEmail}
-                      // the sign-in email is stored as "follow the sign-in email"
-                      commit={(v) => saveBilling({ email: v.trim().toLowerCase() === email.toLowerCase() ? "" : v.trim() })}
-                      input={{ type: "email", inputMode: "email", autoComplete: "email", autoCapitalize: "none", spellCheck: false }} />
-                  }>
-                    <Val v={billing.email || email} hint={!billing.email ? "Your sign-in email" : undefined} />
-                  </Row>
-                </dl>
-              </Section>
+              {active === "billing" && (
+                <Section id="billing" title="Billing details" desc="Printed on your receipts. We don't send them anywhere else.">
+                  <dl className="pf-panel pf-rows">
+                    <Row {...row("bname")} label="Billing name" form={
+                      <OneField {...formBase("bname")} onDone={done("bname", "Billing name saved.")}
+                        initial={billing.name || name}
+                        what="The billing name wasn't saved."
+                        hint="Leave it blank to use the name on your profile."
+                        check={checkName}
+                        // the profile's own name is stored as "follow the profile"
+                        commit={(v) => saveBilling({ name: tidy(v) === name ? "" : tidy(v) })}
+                        input={{ type: "text", autoComplete: "billing name", autoCapitalize: "words", maxLength: BILLING_MAX.name }} />
+                    }>
+                      <Val v={billing.name || name} hint={!billing.name && name ? "Your profile name" : undefined} />
+                    </Row>
+                    <Row {...row("company")} label="Company" form={
+                      <OneField {...formBase("company")} onDone={done("company", "Company saved.")} initial={billing.company}
+                        what="Your company name wasn't saved."
+                        hint="Only if the trip is billed to a business."
+                        check={checkCompany}
+                        commit={(v) => saveBilling({ company: tidy(v) })}
+                        input={{ type: "text", autoComplete: "organization", maxLength: BILLING_MAX.company }} />
+                    }>
+                      <Val v={billing.company} none="None" />
+                    </Row>
+                    <Row {...row("tax")} label="Tax or VAT ID" form={
+                      <OneField {...formBase("tax")} onDone={done("tax", "Tax ID saved.")} initial={billing.tax_id}
+                        what="Your tax ID wasn't saved."
+                        hint="Written exactly as your tax office gives it."
+                        check={checkTaxId}
+                        commit={(v) => saveBilling({ tax_id: tidy(v) })}
+                        input={{ type: "text", autoComplete: "off", autoCapitalize: "characters", spellCheck: false, maxLength: BILLING_MAX.tax_id }} />
+                    }>
+                      <Val v={billing.tax_id} none="None" />
+                    </Row>
+                    <Row {...row("address")} label="Billing address" form={
+                      <AddressForm {...formBase("address")} onDone={done("address", "Billing address saved.")}
+                        initial={billing.address}
+                        commit={(a) => saveBilling({ address: a })} />
+                    }>
+                      {billing.address ? (
+                        <address className="pf-v pf-addr">
+                          {addressLines(billing.address).map((l, i) => <span key={i}>{l}</span>)}
+                        </address>
+                      ) : <Val v="" />}
+                    </Row>
+                    <Row {...row("bemail")} label="Billing email" form={
+                      <OneField {...formBase("bemail")} onDone={done("bemail", "Billing email saved.")}
+                        initial={billing.email || email}
+                        what="The billing email wasn't saved."
+                        hint="Printed on receipts. Booking emails still go to the address you give when you book."
+                        check={checkEmail}
+                        // the sign-in email is stored as "follow the sign-in email"
+                        commit={(v) => saveBilling({ email: v.trim().toLowerCase() === email.toLowerCase() ? "" : v.trim() })}
+                        input={{ type: "email", inputMode: "email", autoComplete: "email", autoCapitalize: "none", spellCheck: false }} />
+                    }>
+                      <Val v={billing.email || email} hint={!billing.email ? "Your sign-in email" : undefined} />
+                    </Row>
+                  </dl>
+                </Section>
+              )}
 
-              <Section id="payments" title="Payments" desc="How you pay, and what you've paid.">
-                <div className="pf-panel">
-                  <h3 className="pf-sub-h">How you pay</h3>
-                  {/* A list of one, so saved cards slot in beside it when
-                      Cabby's has somewhere to keep them — today nothing
-                      does, and no Add card is offered for a card that
-                      could not be kept. */}
-                  <ul className="pf-methods">
-                    <li className="pf-method">
-                      {/* The set has no cash glyph, and a tick read as "done". A dollar
-                          sign is what the guest is asked to bring. */}
-                      <span className="sp-way-ic pf-method-ic" aria-hidden="true">
-                        {CARD_ENABLED ? <Icon name="card" size={20} /> : "$"}
-                      </span>
-                      {CARD_ENABLED ? (
-                        <span className="pf-method-t">
-                          <span className="pf-method-n">By card, each time you book</span>
-                          <span className="pf-method-d">
-                            Your card number goes straight to Stripe, our payment provider. Cabby&rsquo;s never sees it, and no card is saved here.
-                          </span>
+              {active === "payments" && (
+                <Section id="payments" title="Payments" desc="How you pay, and what you've paid.">
+                  <div className="pf-panel">
+                    <h3 className="pf-sub-h">How you pay</h3>
+                    {/* A list of one, so saved cards slot in beside it when
+                        Cabby's has somewhere to keep them — today nothing
+                        does, and no Add card is offered for a card that
+                        could not be kept. */}
+                    <ul className="pf-methods">
+                      <li className="pf-method">
+                        {/* The set has no cash glyph, and a tick read as "done". A dollar
+                            sign is what the guest is asked to bring. */}
+                        <span className="sp-way-ic pf-method-ic" aria-hidden="true">
+                          {CARD_ENABLED ? <Icon name="card" size={20} /> : "$"}
                         </span>
-                      ) : (
-                        <span className="pf-method-t">
-                          <span className="pf-method-n">In cash, to your driver</span>
-                          <span className="pf-method-d">
-                            At the end of each ride, in US dollars or Aruban florins. Nothing is charged online.
+                        {CARD_ENABLED ? (
+                          <span className="pf-method-t">
+                            <span className="pf-method-n">By card, each time you book</span>
+                            <span className="pf-method-d">
+                              Your card number goes straight to Stripe, our payment provider. Cabby&rsquo;s never sees it, and no card is saved here.
+                            </span>
                           </span>
-                        </span>
-                      )}
-                    </li>
-                  </ul>
-
-                  <h3 className="pf-sub-h pf-sub-h-2">Payment history</h3>
-                  <PaymentHistory accountId={account.id} billing={receiptBilling} />
-                </div>
-              </Section>
-
-              <Section id="security" title="Security" desc="How you sign in, and where you're signed in.">
-                <dl className="pf-panel pf-rows">
-                  <Row k="email" labelId={`${uid}-email`} label="Email">
-                    <span className="pf-v">{email}</span>
-                    <span className="pf-v-hint">
-                      To change it, <Link to={supportHref()}>contact support</Link>.
-                    </span>
-                  </Row>
-                  <Row {...row("password")} label="Password" action="Change" savedWord="Changed" form={
-                    <PasswordForm email={email} onCancel={cancel} onDirty={setDirty}
-                      onDone={done("password", "Password changed.")} change={updatePassword} />
-                  }>
-                    <span className="pf-v pf-dots"><span aria-hidden="true">••••••••</span><span className="sr-only">Set</span></span>
-                  </Row>
-                  <Row {...row("everywhere")} label="Devices" action="Sign out of all devices" named={false} form={
-                    <EverywhereConfirm onCancel={cancel} signOutEverywhere={signOutEverywhere} />
-                  }>
-                    <span className="pf-v-hint pf-v-hint-solo">Lost a phone, or signed in somewhere public?</span>
-                  </Row>
-                </dl>
-              </Section>
-
-              <Section id="account" title="Account" desc="Your trips, help when you need it, and leaving.">
-                <div className="pf-panel">
-                  <nav aria-label="Your account">
-                    <ul className="sp-ways pf-ways">
-                      <li>
-                        <Link className="sp-way pf-way" to="/trips">
-                          <span className="sp-way-ic" aria-hidden="true"><Icon name="plane" size={20} /></span>
-                          <span className="sp-way-txt">
-                            <span className="sp-way-n">My trips</span>
-                            <span className="sp-way-d">Every booking, with its receipt.</span>
+                        ) : (
+                          <span className="pf-method-t">
+                            <span className="pf-method-n">In cash, to your driver</span>
+                            <span className="pf-method-d">
+                              At the end of each ride, in US dollars or Aruban florins. Nothing is charged online.
+                            </span>
                           </span>
-                          <span className="sp-way-go pf-way-go" aria-hidden="true"><Icon name="chevron-left" size={18} /></span>
-                        </Link>
-                      </li>
-                      <li>
-                        <Link className="sp-way pf-way" to="/support">
-                          <span className="sp-way-ic" aria-hidden="true"><Icon name="chat" size={20} /></span>
-                          <span className="sp-way-txt">
-                            <span className="sp-way-n">Contact support</span>
-                            <span className="sp-way-d">WhatsApp, email or a message.</span>
-                          </span>
-                          <span className="sp-way-go pf-way-go" aria-hidden="true"><Icon name="chevron-left" size={18} /></span>
-                        </Link>
+                        )}
                       </li>
                     </ul>
-                    <button className="sp-link pf-out" type="button" onClick={() => void signOut()}>Sign out</button>
-                  </nav>
 
-                  {/* A request, not a button that deletes. Nothing in this
-                      project can remove an account, and the trips on it
-                      may still be open — so it opens the support form on
-                      its catch-all topic (there is no account topic for
-                      guests, and adding one is a database change) and says
-                      plainly that a person handles it. */}
-                  <div className="pf-leave">
-                    <p className="pf-leave-h">Delete your account</p>
-                    <p className="pf-leave-d">
-                      Ask us and our team will close it. Nothing is deleted from this page.
-                    </p>
-                    <Link className="sp-link" to={supportHref({ topic: "other" })}>Ask to delete my account</Link>
+                    <h3 className="pf-sub-h pf-sub-h-2">Payment history</h3>
+                    <PaymentHistory accountId={account.id} billing={receiptBilling} />
                   </div>
-                </div>
-              </Section>
+                </Section>
+              )}
+
+              {active === "security" && (
+                <Section id="security" title="Security" desc="How you sign in, and where you're signed in.">
+                  <dl className="pf-panel pf-rows">
+                    <Row k="email" labelId={`${uid}-email`} label="Email">
+                      <span className="pf-v">{email}</span>
+                      <span className="pf-v-hint">
+                        To change it, <Link to={supportHref()}>contact support</Link>.
+                      </span>
+                    </Row>
+                    <Row {...row("password")} label="Password" action="Change" savedWord="Changed" form={
+                      <PasswordForm email={email} onCancel={cancel} onDirty={setDirty}
+                        onDone={done("password", "Password changed.")} change={updatePassword} />
+                    }>
+                      <span className="pf-v pf-dots"><span aria-hidden="true">••••••••</span><span className="sr-only">Set</span></span>
+                    </Row>
+                    <Row {...row("everywhere")} label="Devices" action="Sign out of all devices" named={false} form={
+                      <EverywhereConfirm onCancel={cancel} signOutEverywhere={signOutEverywhere} />
+                    }>
+                      <span className="pf-v-hint pf-v-hint-solo">Lost a phone, or signed in somewhere public?</span>
+                    </Row>
+                  </dl>
+                </Section>
+              )}
+
+              {active === "account" && (
+                <Section id="account" title="Account" desc="Your trips, help when you need it, and leaving.">
+                  <div className="pf-panel">
+                    <nav aria-label="Your account">
+                      <ul className="sp-ways pf-ways">
+                        <li>
+                          <Link className="sp-way pf-way" to="/trips">
+                            <span className="sp-way-ic" aria-hidden="true"><Icon name="plane" size={20} /></span>
+                            <span className="sp-way-txt">
+                              <span className="sp-way-n">My trips</span>
+                              <span className="sp-way-d">Every booking, with its receipt.</span>
+                            </span>
+                            <span className="sp-way-go pf-way-go" aria-hidden="true"><Icon name="chevron-left" size={18} /></span>
+                          </Link>
+                        </li>
+                        <li>
+                          <Link className="sp-way pf-way" to="/support">
+                            <span className="sp-way-ic" aria-hidden="true"><Icon name="chat" size={20} /></span>
+                            <span className="sp-way-txt">
+                              <span className="sp-way-n">Contact support</span>
+                              <span className="sp-way-d">WhatsApp, email or a message.</span>
+                            </span>
+                            <span className="sp-way-go pf-way-go" aria-hidden="true"><Icon name="chevron-left" size={18} /></span>
+                          </Link>
+                        </li>
+                      </ul>
+                      <button className="sp-link pf-out" type="button" onClick={() => void signOut()}>Sign out</button>
+                    </nav>
+
+                    {/* A request, not a button that deletes. Nothing in this
+                        project can remove an account, and the trips on it
+                        may still be open — so it opens the support form on
+                        its catch-all topic (there is no account topic for
+                        guests, and adding one is a database change) and says
+                        plainly that a person handles it. */}
+                    <div className="pf-leave">
+                      <p className="pf-leave-h">Delete your account</p>
+                      <p className="pf-leave-d">
+                        Ask us and our team will close it. Nothing is deleted from this page.
+                      </p>
+                      <Link className="sp-link" to={supportHref({ topic: "other" })}>Ask to delete my account</Link>
+                    </div>
+                  </div>
+                </Section>
+              )}
             </div>
           )}
         </div>
