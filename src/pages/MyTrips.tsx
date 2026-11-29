@@ -16,13 +16,21 @@
 // alert colour: visible at the top of the page without flooding it, and
 // still never folded into Past.
 //
+// Upcoming leads with the NEXT trip, set out in full, and folds the rest
+// to a line each; Past and Cancelled open folded. Every card used to be
+// set out at full height, so the trip a guest came for — the one tonight,
+// with a driver's name and plate on it — was the first of several cards
+// of equal weight, and a year of history was a very long scroll. What a
+// trip IS is still decided in one place; this only decides how much of
+// each is open when the page arrives.
+//
 // The page also has to be honest about how fresh it is. Statuses change
 // while it is open — a driver taps "on my way" — and the live channel can
 // drop, or the phone can go offline in an arrivals hall. When the list may
 // be out of date, the page says so and says as of when, rather than
 // presenting a stale "Driver assigned" as the present.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../booking/useAuth";
 import { useBookingOptional } from "../booking/BookingContext";
 import { useStartBooking } from "../booking/useStartBooking";
@@ -31,6 +39,7 @@ import { claimGuestRides } from "../lib/claimRides";
 import { tripState, type TripState } from "../lib/tripStatus";
 import { formatTime, nowInAruba } from "../lib/datetime";
 import { findPlaceByName, selFromPlace } from "../data/places";
+import { supportHref } from "../lib/supportRequest";
 import TripCard, { type Ride } from "../components/trips/TripCard";
 import Nav from "../components/Nav";
 import Footer from "../components/Footer";
@@ -50,6 +59,13 @@ const EMPTY: Record<Tab, { h: string; p: string }> = {
   upcoming: { h: "No upcoming trips.", p: "When you book a transfer, it will be here with your driver's details." },
   past: { h: "No completed trips yet.", p: "Finished rides are kept here, with a summary of each." },
   cancelled: { h: "No cancelled trips.", p: "Anything you cancel is kept here, with what happened to the payment." },
+};
+
+const TAB_HEADING: Record<Tab, string> = {
+  review: "Trips that need review",
+  upcoming: "Upcoming trips",
+  past: "Past trips",
+  cancelled: "Cancelled trips",
 };
 
 /** How many trips a category shows first, and how many each "Show more"
@@ -137,6 +153,15 @@ export default function MyTrips() {
   const [limit, setLimit] = useState(SHELF_PAGE);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  // The tab and the history entry said "Cabby's — Private airport
+  // transfers" here, as on the home page, so a guest with both open could
+  // not tell which tab held their booking.
+  useEffect(() => {
+    const before = document.title;
+    document.title = "Your trips · Cabby's";
+    return () => { document.title = before; };
+  }, []);
 
   useEffect(() => {
     if (!account) return;
@@ -309,6 +334,13 @@ export default function MyTrips() {
                 Create an account with the same email and we&rsquo;ll put the trip here.
               </p>
               <button type="button" className="btn-ghost tp-primary" onClick={openAuth}>Sign in</button>
+              {/* A guest who booked without an account has no list to sign
+                  in to, and changing or cancelling is what most of them
+                  came here to do. The form takes their booking reference. */}
+              <p className="tp-empty-alt">
+                Need to change or cancel a guest booking?{" "}
+                <Link to={supportHref({ topic: "change_booking" })}>Contact support</Link>
+              </p>
             </div>
           )}
 
@@ -319,6 +351,11 @@ export default function MyTrips() {
               <p className="tp-empty-h">We couldn&rsquo;t load your trips.</p>
               <p>{online ? "Something went wrong on our side or the connection dropped." : "You're offline."} Your bookings are safe.</p>
               <button type="button" className="btn-ghost tp-primary" onClick={reload}>Retry</button>
+              {/* The list being down must not take the way to a person with
+                  it — this can be somebody whose driver is due in an hour. */}
+              <p className="tp-empty-alt">
+                Need help with a booking now? <Link to={supportHref()}>Contact support</Link>
+              </p>
             </div>
           )}
 
@@ -362,6 +399,10 @@ export default function MyTrips() {
               </div>
 
               <section id="tp-panel" role="tabpanel" aria-labelledby={`tp-tab-${active}`} className="tp-section">
+                {/* The cards' dates are h3s; without this the outline went
+                    from the page's h1 straight to them. The tabs say it
+                    visibly, so this one is for the outline only. */}
+                <h2 className="sr-only">{TAB_HEADING[active]}</h2>
                 {active === "review" && shelf.length > 0 && (
                   <p className="tp-sec-note">
                     {shelf.length === 1 ? "This trip wasn't" : "These trips weren't"} closed off properly.
@@ -377,7 +418,9 @@ export default function MyTrips() {
                 ) : (
                   <>
                     <div className="tp-list">
-                      {visible.map((e) => <TripCard key={e.ride.id} ride={e.ride} {...cardProps} />)}
+                      {visible.map((e, i) => (
+                        <TripCard key={e.ride.id} ride={e.ride} {...cardProps} lead={active === "upcoming" && i === 0} />
+                      ))}
                     </div>
                     {shelf.length > SHELF_PAGE && (
                       <div className="tp-more-row">

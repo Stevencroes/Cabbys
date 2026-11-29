@@ -43,6 +43,7 @@ vi.mock("../lib/supabase", () => {
 });
 
 import MyTrips from "./MyTrips";
+import { clearFlightCache, NO_PROVIDER, useFlightProvider } from "../lib/flightStatus";
 import { useAuth } from "../booking/useAuth";
 import { BookingProvider } from "../booking/BookingContext";
 
@@ -84,11 +85,22 @@ function renderTrips(path = "/trips") {
   );
 }
 
+/** Every card's reference, in the order shown — folded or open. */
 const refs = (root: ParentNode = document) =>
-  [...root.querySelectorAll(".tp-reffact dd")].map((n) => n.textContent);
+  [...root.querySelectorAll("article[data-ref]")].map((n) => n.getAttribute("data-ref"));
 const panel = () => screen.getByRole("tabpanel");
-/** The card carrying this booking reference, once it has rendered. */
-const cardOf = async (ref: string) => (await screen.findByText(ref)).closest("article") as HTMLElement;
+/** The card carrying this booking reference, once it has rendered —
+    unfolded, unless the test is about the folded card itself. */
+async function cardOf(ref: string, { open = true } = {}) {
+  const c = await waitFor(() => {
+    const el = document.querySelector<HTMLElement>(`article[data-ref="${ref}"]`);
+    if (!el) throw new Error(`no card ${ref}`);
+    return el;
+  });
+  const fold = within(c).queryByRole("button", { name: /^show trip/i });
+  if (open && fold) fireEvent.click(fold);
+  return c;
+}
 
 beforeEach(() => {
   vi.mocked(useAuth).mockReturnValue(signedIn as unknown as ReturnType<typeof useAuth>);
@@ -97,6 +109,8 @@ beforeEach(() => {
   h.failNextRead = false;
   h.cancel = { data: { ok: true }, error: null };
   h.reads = 0;
+  useFlightProvider(NO_PROVIDER);
+  clearFlightCache();
 });
 
 describe("page copy", () => {
@@ -104,6 +118,20 @@ describe("page copy", () => {
     renderTrips();
     expect(await screen.findByRole("heading", { level: 1, name: "Your trips" })).toBeInTheDocument();
     expect(screen.getByText("Every ride, kept in one place.")).toBeInTheDocument();
+  });
+
+  // The tab used to carry the home page's title, so a guest with both open
+  // could not tell which held their booking.
+  it("names itself in the browser tab", async () => {
+    renderTrips();
+    await screen.findByRole("tablist");
+    expect(document.title).toBe("Your trips · Cabby's");
+  });
+
+  // The cards' dates are h3s; the outline went h1 → h3 without this.
+  it("gives the chosen category a heading between the page's and the cards'", async () => {
+    renderTrips("/trips?show=past");
+    expect(await screen.findByRole("heading", { level: 2, name: "Past trips" })).toBeInTheDocument();
   });
 });
 
@@ -280,7 +308,47 @@ describe("what a card says", () => {
     renderTrips();
     const c = await cardOf("CB-SOON");
     expect(within(c).getByText("Ana Croes")).toBeInTheDocument();
+    expect(within(c).queryByRole("link", { name: /call|whatsapp/i })).toBeNull();
+    expect(c.innerHTML).not.toMatch(/5551234/);
+  });
+
+  // On the day the driver is one tap away, not behind a "Contact driver"
+  // button that opened a panel holding the same two buttons.
+  it("puts Call and WhatsApp on the driver while they are on their way", async () => {
+    h.rows = [row("live", 0.02, { status: "en_route", driver_name: "Ana Croes", driver_phone: "+297 555-1234" })];
+    renderTrips();
+    const c = await cardOf("CB-LIVE");
+    expect(within(c).getByRole("link", { name: /call ana croes/i })).toHaveAttribute("href", "tel:+2975551234");
+    expect(within(c).getByRole("link", { name: /whatsapp ana croes/i })).toHaveAttribute("href", "https://wa.me/2975551234");
     expect(within(c).queryByRole("button", { name: /contact driver/i })).toBeNull();
+  });
+
+  it("counts down to the pickup, in words that hold in any timezone", async () => {
+    h.rows = [row("live", 0.02, { status: "en_route", driver_name: "Ana Croes" }), row("far", 9)];
+    renderTrips();
+    expect(within(await cardOf("CB-LIVE")).getByText(/^In \d+ min$/)).toBeInTheDocument();
+    expect(within(await cardOf("CB-FAR", { open: false })).getByText("In 9 days")).toBeInTheDocument();
+  });
+
+  it("puts Cabby's reason for cancelling on the card, without opening anything", async () => {
+    h.rows = [row("canx", 5, { status: "cancelled", notes: "Cancelled by Cabby's: No vehicle available at that hour" })];
+    renderTrips("/trips?show=cancelled");
+    const c = await cardOf("CB-CANX", { open: false });
+    expect(within(c).getByText(/cancelled by cabby.s: no vehicle available/i)).toBeInTheDocument();
+  });
+
+  // "Pay your driver, in cash at the end of the ride" stood on every
+  // cancelled booking and every finished ride.
+  it("never asks for cash on a trip that is behind the guest", async () => {
+    h.rows = [row("done", -3, { status: "completed" }), row("canx", 5, { status: "cancelled" })];
+    renderTrips("/trips?show=past");
+    const done = await cardOf("CB-DONE");
+    expect(within(done).getByText("Not paid online")).toBeInTheDocument();
+    expect(within(done).queryByText("Pay your driver")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /^cancelled/i }));
+    const canx = await cardOf("CB-CANX", { open: false });
+    expect(within(canx).getByText("Nothing to pay")).toBeInTheDocument();
+    expect(within(canx).queryByText("US$56")).toBeNull();
   });
 
   it("uses initials when there is no photo, never an image standing in for one", async () => {
@@ -288,6 +356,57 @@ describe("what a card says", () => {
     const c = await cardOf("CB-SOON");
     expect(within(c).getByText("AC")).toBeInTheDocument();
     expect(within(c).queryByRole("img", { name: /photo of/i })).toBeNull();
+  });
+});
+
+// The trip the guest came for leads; the rest fold to a line each.
+describe("which cards open", () => {
+  it("sets the next trip out in full and folds the later ones to their reference and fare", async () => {
+    renderTrips();
+    const next = await cardOf("CB-SOON", { open: false });
+    expect(within(next).queryByRole("button", { name: /show trip/i })).toBeNull();
+    expect(within(next).getByText("Booking reference")).toBeInTheDocument();
+
+    const later = await cardOf("CB-FAR", { open: false });
+    expect(within(later).getByText(/CB-FAR/, { selector: ".tp-sum-ref" })).toBeInTheDocument();
+    expect(within(later).getByText("US$56")).toBeInTheDocument();
+    expect(within(later).queryByRole("button", { name: "Cancel booking" })).toBeNull();
+    const fold = within(later).getByRole("button", { name: /show trip CB-FAR/i });
+    expect(fold).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(fold);
+    expect(within(later).getByRole("button", { name: /hide trip CB-FAR/i })).toHaveAttribute("aria-expanded", "true");
+    expect(within(later).getByRole("button", { name: "Cancel booking" })).toBeInTheDocument();
+  });
+
+  it("opens past and cancelled trips folded", async () => {
+    renderTrips("/trips?show=past");
+    const c = await cardOf("CB-DONE0", { open: false });
+    expect(within(c).getByRole("button", { name: /show trip/i })).toBeInTheDocument();
+    expect(within(c).queryByRole("button", { name: "Report an issue" })).toBeNull();
+  });
+
+  it("never folds a trip inside the next day, whatever its place in the list", async () => {
+    h.rows = [row("first", 0.1), row("second", 0.5)];
+    renderTrips();
+    const c = await cardOf("CB-SECOND", { open: false });
+    expect(within(c).queryByRole("button", { name: /show trip/i })).toBeNull();
+    expect(within(c).getByRole("button", { name: "Cancel booking" })).toBeInTheDocument();
+  });
+
+  // A cancelled flight must never wait behind "Show trip".
+  it("shows trouble with the flight on a folded card", async () => {
+    useFlightProvider({
+      name: "t", enabled: true,
+      lookup: async (flight) => ({
+        flight, alsoKnownAs: [], scheduled: null, estimated: null, predicted: null, actual: null,
+        state: "cancelled", terminal: null, aircraft: null, airline: null, live: true,
+      }),
+    });
+    h.rows = [row("soon", 2), row("fly", 6, { pickup_location: "Queen Beatrix International Airport", flight_number: "KL765" })];
+    renderTrips();
+    const c = await cardOf("CB-FLY", { open: false });
+    expect(within(c).getByRole("button", { name: /show trip/i })).toBeInTheDocument();
+    expect(await within(c).findByText("Flight cancelled")).toBeInTheDocument();
   });
 });
 
@@ -383,6 +502,15 @@ describe("loading and failure", () => {
     expect(h.reads).toBe(2);
   });
 
+  // The list being down must not take the way to a person with it.
+  it("keeps a way to reach support while the list can't load", async () => {
+    h.failNextRead = true;
+    renderTrips();
+    await screen.findByText(/couldn.t load your trips/i);
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Contact support" }))
+      .toHaveAttribute("href", "/support");
+  });
+
   it("offers booking when there are genuinely no trips", async () => {
     h.rows = [];
     renderTrips();
@@ -399,6 +527,9 @@ describe("who is allowed to see it", () => {
     renderTrips();
     expect(await screen.findByText(/sign in to see your transfers/i)).toBeInTheDocument();
     expect(refs()).toHaveLength(0);
+    // a guest booking has no list to sign in to; changing it goes to a person
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Contact support" }))
+      .toHaveAttribute("href", "/support?topic=change_booking");
   });
 
   it("treats a guest's anonymous session the same way", async () => {

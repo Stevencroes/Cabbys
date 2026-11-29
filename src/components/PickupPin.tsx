@@ -148,7 +148,10 @@ export default function PickupPin({
           onClick={() => void sendNote()}
           disabled={busy !== null || saved}
         >
-          {busy === "note" ? "Sending…" : saved ? "Saved" : "Send to driver"}
+          {/* "Saved" only when there is something saved. An empty box
+              matched an empty column, so a guest who had typed nothing
+              was greeted by a greyed "Saved" — a confirmation of nothing. */}
+          {busy === "note" ? "Sending…" : saved && note.trim() ? "Saved" : "Send to driver"}
         </button>
       </div>
 

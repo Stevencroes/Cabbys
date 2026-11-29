@@ -6,6 +6,16 @@
 // booking is this. The order is the design — a guest glancing at this in
 // an arrivals hall should never have to hunt for the one line they need.
 //
+// Not every card is read the same way, though, and the page used to
+// pretend otherwise: four upcoming trips and a year of past ones were
+// each set out in full, ~700px a card on a phone, so the one trip a guest
+// opened the page for was a card among equals and a long history was a
+// long scroll. Now a card is either OPEN — the trip the page leads with,
+// one a driver is on right now, one that needs review — or FOLDED: the
+// status, when, where, the reference and the fare, with everything else a
+// tap away. Folding only hides; it never decides. The same function says
+// what the trip is either way.
+//
 // Everything that decides WHAT to show comes from src/lib/tripStatus.ts.
 // This file decides only how it looks and what each action does, so the
 // badge, the tab and the buttons can never disagree about what the trip is.
@@ -22,9 +32,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { cancelRide } from "../../lib/rides";
 import {
-  tripState, canCancel, showsDriver, canContactDriver, paymentState,
-  vehicleName, formatUsd, STATUS_LABEL, JOURNEY, PAYMENT_LABEL, PAYMENT_DETAIL,
-  TOTAL_LABEL, type TripRow, type TripStatus,
+  tripState, canCancel, showsDriver, canContactDriver, paymentState, paymentWords,
+  untilPickup, vehicleName, formatUsd, STATUS_LABEL, JOURNEY, type TripRow, type TripStatus,
 } from "../../lib/tripStatus";
 import { cancellationInfo, FREE_CANCEL_HOURS } from "../../lib/policy";
 import { AWG_PER_USD } from "../../lib/quote";
@@ -129,7 +138,7 @@ function Progress({ status }: { status: TripStatus }) {
 
 // ── contact panel ───────────────────────────────────────────────────────
 
-type ContactMode = "support" | "change" | "issue" | "refund" | "driver";
+type ContactMode = "support" | "change" | "issue" | "refund";
 
 /**
  * Which /support topic each panel opens the form on. "Report an issue" on
@@ -138,7 +147,7 @@ type ContactMode = "support" | "change" | "issue" | "refund" | "driver";
  * the ride itself. A general "Contact support" names no topic and lets
  * the guest choose.
  */
-const FORM_TOPIC: Record<Exclude<ContactMode, "driver">, (r: Ride) => SupportTopic | undefined> = {
+const FORM_TOPIC: Record<ContactMode, (r: Ride) => SupportTopic | undefined> = {
   support: () => undefined,
   change: () => "change_booking",
   issue: (r) => (r.status === "no_show" || r.status === "noshow" ? "no_show" : "complaint"),
@@ -154,21 +163,6 @@ function ContactPanel({
   // Focus arrives with the panel, so a keyboard or screen-reader user
   // lands on the choice they just asked for rather than having to find it.
   useEffect(() => { box.current?.focus(); }, [mode]);
-
-  if (mode === "driver") {
-    const digits = (ride.driver_phone ?? "").replace(/\D/g, "");
-    return (
-      <div id={id} ref={box} tabIndex={-1} className="tp-panel" role="group" aria-label="Contact your driver">
-        <p className="tp-panel-h">Contact {ride.driver_name}</p>
-        <div className="tp-panel-row">
-          <a className="btn-ghost" href={`tel:+${digits}`}>Call</a>
-          <a className="btn-ghost" href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer"
-            aria-label={`WhatsApp ${ride.driver_name} (opens in a new tab)`}>WhatsApp</a>
-        </div>
-        <button type="button" className="tp-text" onClick={onClose}>Close</button>
-      </div>
-    );
-  }
 
   const copy = {
     support: { h: "Contact Cabby's", subject: `Booking ${bookingRef}`, body: askAboutBooking(bookingRef) },
@@ -213,21 +207,27 @@ function ContactPanel({
 
 // ── the card ─────────────────────────────────────────────────────────────
 
+/** Closer than this, an upcoming trip is never folded. */
+const SOON_MS = 24 * 3_600_000;
+
 export default function TripCard({
-  ride, now, onCancelled, onBookAgain,
+  ride, now, onCancelled, onBookAgain, lead = false,
 }: {
   ride: Ride;
   now: number;
   onCancelled: (id: string) => void;
   /** repeats the same route; absent where booking is not available */
   onBookAgain?: (ride: Ride) => void;
+  /** the trip the page leads with — the next one ahead — always set out in full */
+  lead?: boolean;
 }) {
   const [panel, setPanel] = useState<null | "details" | "confirm" | ContactMode>(null);
+  const [unfolded, setUnfolded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState(false);
   const uid = useId();
-  const ids = { status: `${uid}-s`, when: `${uid}-w`, panel: `${uid}-p` };
+  const ids = { status: `${uid}-s`, when: `${uid}-w`, panel: `${uid}-p`, body: `${uid}-b` };
 
   const state = tripState(ride, now);
   const { status, placement, active, pickupAt } = state;
@@ -245,6 +245,16 @@ export default function TripCard({
   const driverShown = showsDriver(ride, state);
   const driverReachable = canContactDriver(ride, state);
   const policy = cancellationInfo(pickupAt ? new Date(pickupAt) : null);
+  const money = paymentWords(pay, placement);
+  const until = placement === "upcoming" ? untilPickup(pickupAt, now) : null;
+  // Anything inside the next day stays open too: a second pickup today is
+  // not history to be filed away, whatever order the list puts it in.
+  const pickupMs = pickupAt ? Date.parse(pickupAt) : NaN;
+  const soon = placement === "upcoming" && !Number.isNaN(pickupMs) && pickupMs - now < SOON_MS;
+  // Read every render rather than fixed at mount: cancel the lead trip and
+  // the next one becomes the lead, already open, without a remount.
+  const foldable = !lead && !active && !soon && placement !== "review";
+  const open = !foldable || unfolded;
 
   const toggle = (p: NonNullable<typeof panel>) => {
     setError(null);
@@ -277,6 +287,7 @@ export default function TripCard({
     : "Nothing was charged online, so there's nothing to refund.";
 
   const reason = cancellationReason(ride.notes);
+  const digits = (ride.driver_phone ?? "").replace(/\D/g, "");
   const refundRelevant = placement === "cancelled" && (pay === "paid" || pay === "pending" || pay === "refunded");
 
   const events: [string, string | null | undefined][] = [
@@ -290,13 +301,15 @@ export default function TripCard({
 
   return (
     <article
-      className={`tp-card p-${placement} s-${status}`}
+      className={`tp-card p-${placement} s-${status}${lead ? " is-lead" : ""}${active ? " is-live" : ""}${open ? "" : " folded"}`}
       aria-labelledby={`${ids.status} ${ids.when}`}
       aria-busy={busy || undefined}
+      data-ref={bookingRef}
     >
-      {/* 1 · status */}
+      {/* 1 · status, and how long until pickup */}
       <p className="tp-head">
         <span id={ids.status} className={`tp-status s-${status}`}>{STATUS_LABEL[status]}</span>
+        {until && <span className="tp-until">{until}</span>}
       </p>
 
       {/* 2 · when — the timezone named, because most guests read this from
@@ -321,191 +334,253 @@ export default function TripCard({
 
       {state.reviewReason && <p className="tp-review">{state.reviewReason}</p>}
 
-      {placement === "upcoming" && <Progress status={status} />}
-
-      {/* 4–5 · vehicle, flight */}
-      {(vehicle || ride.flight_number) && (
-        <dl className="tp-facts">
-          {vehicle && <Fact k="Vehicle">{vehicle}</Fact>}
-          {ride.flight_number && <Fact k="Flight">{ride.flight_number}</Fact>}
-        </dl>
+      {/* Cabby's reason, on the card itself. It sat behind "Cancellation
+          details", so a guest whose booking WE called off saw only
+          "Cancelled" and had to go looking for why — the one sentence that
+          card exists to say. The guest's own cancellation records no
+          reason, and none is invented for it. */}
+      {placement === "cancelled" && reason && (
+        <p className="tp-review tp-reason">Cancelled by Cabby&rsquo;s: {reason}</p>
       )}
 
       {/* The live flight line, for an arrival still ahead. Gated to
           upcoming because flight lookups are billed per call and a Past
-          shelf would ask about planes that landed last month. */}
+          shelf would ask about planes that landed last month. Outside the
+          fold on purpose: it renders nothing until there is something to
+          say, and a cancelled flight must never wait behind "Show trip". */}
       {placement === "upcoming" && <TripFlight ride={ride} />}
 
-      {/* 6 · driver and vehicle, while a driver is on the trip */}
-      {driverShown && (
-        <div className="tp-driver">
-          {ride.driver_photo
-            ? <img className="tp-driver-ava" src={ride.driver_photo} alt={`Photo of ${ride.driver_name}, your driver`} />
-            : <span className="tp-driver-ava tp-initials" aria-hidden="true">{initialsOf(ride.driver_name!)}</span>}
-          <div className="tp-driver-info">
-            <span className="tp-driver-k">Your driver</span>
-            <b>{ride.driver_name}</b>
-            {ride.driver_vehicle && <span>{ride.driver_vehicle}</span>}
-            {/* The plate on its own line: a plate read out of the middle of
-                a sentence is a plate nobody checks at the kerb. */}
-            {ride.driver_plate && <span className="tp-plate"><span className="sr-only">Plate number: </span>{ride.driver_plate}</span>}
-          </div>
-        </div>
-      )}
-
-      {placement === "upcoming" && <PickupPin ride={ride} />}
-
-      {/* 7–9 · payment, total, reference */}
-      <dl className="tp-facts tp-money">
-        <Fact k="Payment">
-          <span className={`tp-pay pay-${pay}`}>{PAYMENT_LABEL[pay]}</span>
-          <span className="tp-pay-d">{PAYMENT_DETAIL[pay]}</span>
-        </Fact>
-        {fare > 0 && <Fact k={TOTAL_LABEL[pay]} className="tp-total">{formatUsd(fare)}</Fact>}
-        <Fact k="Booking reference" className="tp-reffact">{bookingRef}</Fact>
-      </dl>
-
-      {/* ── expandable detail ── */}
-      {panel === "details" && (
-        <div id={ids.panel} className="tp-panel" role="group" aria-label={placement === "cancelled" ? "Cancellation details" : "Trip details"}>
-          {placement === "cancelled" ? (
-            <>
-              <p className="tp-panel-h">Cancellation details</p>
-              <p className="tp-panel-note">{reason ? `Cancelled by Cabby's — ${reason}` : "Cancelled. No reason was recorded."}</p>
-              <p className="tp-panel-note">{moneyOnCancelled}</p>
-              <p className="tp-panel-note">A cancelled booking can't be reopened — book again and we'll take it from there.</p>
-            </>
-          ) : (
-            <>
-              <p className="tp-panel-h">{active ? "Live status" : "Trip details"}</p>
-              {recorded.length > 0 ? (
-                <ul className="tp-events">
-                  {recorded.map(([label, at]) => (
-                    <li key={label}><span>{label}</span><time dateTime={at ?? undefined}>{arubaLabel(at)}</time></li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="tp-panel-note">Nothing recorded on this trip yet.</p>
-              )}
-              {(ride.passengers_count || ride.luggage_count) ? (
-                <p className="tp-panel-note">
-                  {[ride.passengers_count && `${ride.passengers_count} ${ride.passengers_count === 1 ? "passenger" : "passengers"}`,
-                    ride.luggage_count && `${ride.luggage_count} ${ride.luggage_count === 1 ? "bag" : "bags"}`]
-                    .filter(Boolean).join(" · ")}
-                </p>
-              ) : null}
-              <p className="tp-panel-note">Times are Aruba time.</p>
-            </>
-          )}
-        </div>
-      )}
-
-      {panel === "confirm" && (
-        <div id={ids.panel} className="tp-panel tp-confirm" role="alertdialog" aria-labelledby={`${ids.panel}-h`}
-          aria-describedby={`${ids.panel}-d`}>
-          <p id={`${ids.panel}-h`} className="tp-panel-h">Cancel this booking?</p>
-          <div id={`${ids.panel}-d`}>
-            <p className="tp-panel-note">
-              {/* The second line said "a fee may apply" while the late fee
-                  was undecided. It is decided — none, while payment is
-                  cash (src/lib/policy.ts) — so inside the window this
-                  says free, and thanks the guest for telling us early. */}
-              {policy.late
-                ? `You're inside ${FREE_CANCEL_HOURS} hours of pickup. Cancelling is still free — thank you for telling us now, so a driver isn't sent for nothing.`
-                : `You're more than ${FREE_CANCEL_HOURS} hours from pickup, so cancelling is free.`}
+      {/* A folded card keeps what identifies the trip — the reference a
+          guest quotes and the fare — and one control that opens the rest.
+          It sits above what it opens, so opening it never scrolls the
+          new content out of sight above the thumb that asked for it. */}
+      {foldable && (
+        <div className="tp-sum">
+          {!open && (
+            <p className="tp-sum-facts">
+              <span className="tp-sum-ref"><span className="sr-only">Booking reference </span>{bookingRef}</span>
+              {/* A cancelled trip's question is whether money moved, not what
+                  the fare was: a bare "US$67" under "Cancelled" read as a
+                  charge. So it says what the card's payment line says. */}
+              {placement === "cancelled"
+                ? <span className={`tp-sum-pay pay-${pay}`}>{money.label}</span>
+                : fare > 0 && <span className="tp-sum-total"><span className="sr-only">{money.total} </span>{formatUsd(fare)}</span>}
             </p>
-            <p className="tp-panel-note">{moneyOnCancel}</p>
-          </div>
-          <div className="tp-panel-row">
-            <button type="button" className="btn-ghost tp-danger" onClick={() => void confirmCancel()} disabled={busy}>
-              {busy ? "Cancelling…" : "Yes, cancel booking"}
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => setPanel(null)} disabled={busy} autoFocus>
-              Keep booking
-            </button>
-          </div>
+          )}
+          <button
+            type="button"
+            className={`tp-fold${open ? " open" : ""}`}
+            aria-expanded={open}
+            aria-controls={ids.body}
+            onClick={() => { setUnfolded((o) => !o); setPanel(null); setError(null); }}
+          >
+            {open ? "Hide trip" : "Show trip"}
+            <span className="sr-only"> {bookingRef}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
         </div>
       )}
 
-      {(panel === "support" || panel === "change" || panel === "issue" || panel === "refund" || panel === "driver") && (
-        <ContactPanel id={ids.panel} mode={panel} ride={ride} bookingRef={bookingRef} outline={outline}
-          onClose={() => setPanel(null)} />
+      {open && (
+        <div id={ids.body} className="tp-body">
+          {/* The progress line, on a trip a driver is actually on. Ahead of
+              that, it was seven dots restating the badge two lines above. */}
+          {active && <Progress status={status} />}
+
+          {/* 4–5 · vehicle, flight */}
+          {(vehicle || ride.flight_number) && (
+            <dl className="tp-facts">
+              {vehicle && <Fact k="Vehicle">{vehicle}</Fact>}
+              {ride.flight_number && <Fact k="Flight">{ride.flight_number}</Fact>}
+            </dl>
+          )}
+
+          {/* 6 · driver and vehicle, while a driver is on the trip */}
+          {driverShown && (
+            <div className="tp-driver">
+              {ride.driver_photo
+                ? <img className="tp-driver-ava" src={ride.driver_photo} alt={`Photo of ${ride.driver_name}, your driver`} />
+                : <span className="tp-driver-ava tp-initials" aria-hidden="true">{initialsOf(ride.driver_name!)}</span>}
+              <div className="tp-driver-info">
+                <span className="tp-driver-k">Your driver</span>
+                <b>{ride.driver_name}</b>
+                {ride.driver_vehicle && <span>{ride.driver_vehicle}</span>}
+                {/* The plate on its own line: a plate read out of the middle of
+                    a sentence is a plate nobody checks at the kerb. */}
+                {ride.driver_plate && <span className="tp-plate"><span className="sr-only">Plate number: </span>{ride.driver_plate}</span>}
+              </div>
+              {/* Call and WhatsApp on the driver themselves, in the window
+                  canContactDriver allows. They sat behind a "Contact driver"
+                  button that opened a panel holding the same two buttons — a
+                  second tap, on the one screen read at a kerb with luggage in
+                  the other hand, between a guest and the person collecting
+                  them. */}
+              {driverReachable && (
+                <div className="tp-driver-acts">
+                  <a className="btn-ghost tp-primary" href={`tel:+${digits}`}
+                    aria-label={`Call ${ride.driver_name}, your driver`}>Call</a>
+                  <a className="btn-ghost" href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer"
+                    aria-label={`WhatsApp ${ride.driver_name}, your driver (opens in a new tab)`}>WhatsApp</a>
+                </div>
+              )}
+            </div>
+          )}
+
+          {placement === "upcoming" && <PickupPin ride={ride} />}
+
+          {/* 7–9 · payment, total, reference */}
+          <dl className="tp-facts tp-money">
+            <Fact k="Payment" className="tp-payfact">
+              <span className={`tp-pay pay-${pay}`}>{money.label}</span>
+              <span className="tp-pay-d">{money.detail}</span>
+            </Fact>
+            {fare > 0 && <Fact k={money.total} className="tp-total">{formatUsd(fare)}</Fact>}
+            <Fact k="Booking reference" className="tp-reffact">{bookingRef}</Fact>
+          </dl>
+
+          {/* ── expandable detail ── */}
+          {panel === "details" && (
+            <div id={ids.panel} className="tp-panel" role="group" aria-label={placement === "cancelled" ? "Cancellation details" : "Trip details"}>
+              {placement === "cancelled" ? (
+                <>
+                  <p className="tp-panel-h">Cancellation details</p>
+                  {/* Cabby's reason is on the card itself now; only its absence is said here. */}
+                  {!reason && <p className="tp-panel-note">No reason was recorded for this cancellation.</p>}
+                  <p className="tp-panel-note">{moneyOnCancelled}</p>
+                  <p className="tp-panel-note">A cancelled booking can't be reopened — book again and we'll take it from there.</p>
+                </>
+              ) : (
+                <>
+                  <p className="tp-panel-h">{active ? "Live status" : "Trip details"}</p>
+                  {recorded.length > 0 ? (
+                    <ul className="tp-events">
+                      {recorded.map(([label, at]) => (
+                        <li key={label}><span>{label}</span><time dateTime={at ?? undefined}>{arubaLabel(at)}</time></li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="tp-panel-note">Nothing recorded on this trip yet.</p>
+                  )}
+                  {(ride.passengers_count || ride.luggage_count) ? (
+                    <p className="tp-panel-note">
+                      {[ride.passengers_count && `${ride.passengers_count} ${ride.passengers_count === 1 ? "passenger" : "passengers"}`,
+                        ride.luggage_count && `${ride.luggage_count} ${ride.luggage_count === 1 ? "bag" : "bags"}`]
+                        .filter(Boolean).join(" · ")}
+                    </p>
+                  ) : null}
+                  <p className="tp-panel-note">Times are Aruba time.</p>
+                </>
+              )}
+            </div>
+          )}
+
+          {panel === "confirm" && (
+            <div id={ids.panel} className="tp-panel tp-confirm" role="alertdialog" aria-labelledby={`${ids.panel}-h`}
+              aria-describedby={`${ids.panel}-d`}>
+              <p id={`${ids.panel}-h`} className="tp-panel-h">Cancel this booking?</p>
+              <div id={`${ids.panel}-d`}>
+                <p className="tp-panel-note">
+                  {/* The second line said "a fee may apply" while the late fee
+                      was undecided. It is decided — none, while payment is
+                      cash (src/lib/policy.ts) — so inside the window this
+                      says free, and thanks the guest for telling us early. */}
+                  {policy.late
+                    ? `You're inside ${FREE_CANCEL_HOURS} hours of pickup. Cancelling is still free — thank you for telling us now, so a driver isn't sent for nothing.`
+                    : `You're more than ${FREE_CANCEL_HOURS} hours from pickup, so cancelling is free.`}
+                </p>
+                <p className="tp-panel-note">{moneyOnCancel}</p>
+              </div>
+              <div className="tp-panel-row">
+                <button type="button" className="btn-ghost tp-danger" onClick={() => void confirmCancel()} disabled={busy}>
+                  {busy ? "Cancelling…" : "Yes, cancel booking"}
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => setPanel(null)} disabled={busy} autoFocus>
+                  Keep booking
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(panel === "support" || panel === "change" || panel === "issue" || panel === "refund") && (
+            <ContactPanel id={ids.panel} mode={panel} ride={ride} bookingRef={bookingRef} outline={outline}
+              onClose={() => setPanel(null)} />
+          )}
+
+          {error && <div className="pay-error tp-error" role="alert">{error}</div>}
+
+          {/* ── actions, by status ── */}
+          <div className="tp-actions" role="group" aria-label={`Actions for booking ${bookingRef}`}>
+            {placement === "review" && (
+              <>
+                <button type="button" className="btn-ghost tp-primary" aria-expanded={panel === "issue"} aria-controls={ids.panel}
+                  onClick={() => toggle("issue")}>Report an issue</button>
+                <button type="button" className="btn-ghost" aria-expanded={panel === "support"} aria-controls={ids.panel}
+                  onClick={() => toggle("support")}>Contact support</button>
+              </>
+            )}
+
+            {placement === "upcoming" && active && (
+              <>
+                <button type="button" className="btn-ghost tp-primary" aria-expanded={panel === "details"} aria-controls={ids.panel}
+                  onClick={() => toggle("details")}>Track status</button>
+                <button type="button" className="btn-ghost" aria-expanded={panel === "support"} aria-controls={ids.panel}
+                  onClick={() => toggle("support")}>Contact support</button>
+              </>
+            )}
+
+            {placement === "upcoming" && !active && (
+              <>
+                <button type="button" className="btn-ghost" aria-expanded={panel === "details"} aria-controls={ids.panel}
+                  onClick={() => toggle("details")}>View details</button>
+                <button type="button" className="btn-ghost" aria-expanded={panel === "change"} aria-controls={ids.panel}
+                  onClick={() => toggle("change")}>Request a change</button>
+                <button type="button" className="btn-ghost" aria-expanded={panel === "support"} aria-controls={ids.panel}
+                  onClick={() => toggle("support")}>Contact support</button>
+                {cancellable && (
+                  <button type="button" className="btn-ghost tp-danger" aria-expanded={panel === "confirm"} aria-controls={ids.panel}
+                    onClick={() => toggle("confirm")} disabled={busy}>Cancel booking</button>
+                )}
+              </>
+            )}
+
+            {status === "completed" && (
+              <>
+                {onBookAgain && (
+                  <button type="button" className="btn-ghost tp-primary" onClick={() => onBookAgain(ride)}>Book this route again</button>
+                )}
+                <button type="button" className="btn-ghost" onClick={() => setReceipt(true)}>
+                  {pay === "paid" ? "View receipt" : "Trip summary"}
+                </button>
+                <button type="button" className="btn-ghost" aria-expanded={panel === "issue"} aria-controls={ids.panel}
+                  onClick={() => toggle("issue")}>Report an issue</button>
+              </>
+            )}
+
+            {status === "no_show" && (
+              <>
+                <button type="button" className="btn-ghost tp-primary" aria-expanded={panel === "issue"} aria-controls={ids.panel}
+                  onClick={() => toggle("issue")}>Report an issue</button>
+                {onBookAgain && <button type="button" className="btn-ghost" onClick={() => onBookAgain(ride)}>Book again</button>}
+              </>
+            )}
+
+            {placement === "cancelled" && (
+              <>
+                <button type="button" className="btn-ghost" aria-expanded={panel === "details"} aria-controls={ids.panel}
+                  onClick={() => toggle("details")}>Cancellation details</button>
+                {onBookAgain && <button type="button" className="btn-ghost tp-primary" onClick={() => onBookAgain(ride)}>Book again</button>}
+                {refundRelevant && (
+                  <button type="button" className="btn-ghost" aria-expanded={panel === "refund"} aria-controls={ids.panel}
+                    onClick={() => toggle("refund")}>{pay === "refunded" ? "Refund details" : "Ask about your refund"}</button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
       )}
-
-      {error && <div className="pay-error tp-error" role="alert">{error}</div>}
-
-      {/* ── actions, by status ── */}
-      <div className="tp-actions" role="group" aria-label={`Actions for booking ${bookingRef}`}>
-        {placement === "review" && (
-          <>
-            <button type="button" className="btn-ghost tp-primary" aria-expanded={panel === "issue"} aria-controls={ids.panel}
-              onClick={() => toggle("issue")}>Report an issue</button>
-            <button type="button" className="btn-ghost" aria-expanded={panel === "support"} aria-controls={ids.panel}
-              onClick={() => toggle("support")}>Contact support</button>
-          </>
-        )}
-
-        {placement === "upcoming" && active && (
-          <>
-            <button type="button" className="btn-ghost tp-primary" aria-expanded={panel === "details"} aria-controls={ids.panel}
-              onClick={() => toggle("details")}>Track status</button>
-            {driverReachable && (
-              <button type="button" className="btn-ghost" aria-expanded={panel === "driver"} aria-controls={ids.panel}
-                onClick={() => toggle("driver")}>Contact driver</button>
-            )}
-            <button type="button" className="btn-ghost" aria-expanded={panel === "support"} aria-controls={ids.panel}
-              onClick={() => toggle("support")}>Contact support</button>
-          </>
-        )}
-
-        {placement === "upcoming" && !active && (
-          <>
-            <button type="button" className="btn-ghost" aria-expanded={panel === "details"} aria-controls={ids.panel}
-              onClick={() => toggle("details")}>View details</button>
-            <button type="button" className="btn-ghost" aria-expanded={panel === "change"} aria-controls={ids.panel}
-              onClick={() => toggle("change")}>Request a change</button>
-            <button type="button" className="btn-ghost" aria-expanded={panel === "support"} aria-controls={ids.panel}
-              onClick={() => toggle("support")}>Contact support</button>
-            {cancellable && (
-              <button type="button" className="btn-ghost tp-danger" aria-expanded={panel === "confirm"} aria-controls={ids.panel}
-                onClick={() => toggle("confirm")} disabled={busy}>Cancel booking</button>
-            )}
-          </>
-        )}
-
-        {status === "completed" && (
-          <>
-            {onBookAgain && (
-              <button type="button" className="btn-ghost tp-primary" onClick={() => onBookAgain(ride)}>Book this route again</button>
-            )}
-            <button type="button" className="btn-ghost" onClick={() => setReceipt(true)}>
-              {pay === "paid" ? "View receipt" : "Trip summary"}
-            </button>
-            <button type="button" className="btn-ghost" aria-expanded={panel === "issue"} aria-controls={ids.panel}
-              onClick={() => toggle("issue")}>Report an issue</button>
-          </>
-        )}
-
-        {status === "no_show" && (
-          <>
-            <button type="button" className="btn-ghost tp-primary" aria-expanded={panel === "issue"} aria-controls={ids.panel}
-              onClick={() => toggle("issue")}>Report an issue</button>
-            {onBookAgain && <button type="button" className="btn-ghost" onClick={() => onBookAgain(ride)}>Book again</button>}
-          </>
-        )}
-
-        {placement === "cancelled" && (
-          <>
-            <button type="button" className="btn-ghost" aria-expanded={panel === "details"} aria-controls={ids.panel}
-              onClick={() => toggle("details")}>Cancellation details</button>
-            {onBookAgain && <button type="button" className="btn-ghost tp-primary" onClick={() => onBookAgain(ride)}>Book again</button>}
-            {refundRelevant && (
-              <button type="button" className="btn-ghost" aria-expanded={panel === "refund"} aria-controls={ids.panel}
-                onClick={() => toggle("refund")}>{pay === "refunded" ? "Refund details" : "Ask about your refund"}</button>
-            )}
-          </>
-        )}
-      </div>
 
       {receipt && (
         <TripReceipt
@@ -517,8 +592,8 @@ export default function TripCard({
           to={ride.dropoff_location}
           vehicle={vehicle}
           driver={ride.driver_name ?? null}
-          payment={PAYMENT_LABEL[pay]}
-          totalLabel={TOTAL_LABEL[pay]}
+          payment={money.label}
+          totalLabel={money.total}
           total={fare > 0 ? formatUsd(fare) : null}
           issued={`${formatDate(todayInAruba(now))} · ${formatTime(nowInAruba(now))}`}
         />
