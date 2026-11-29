@@ -35,7 +35,9 @@ import { useAuth } from "../booking/useAuth";
 import { useBookingOptional } from "../booking/BookingContext";
 import { useStartBooking } from "../booking/useStartBooking";
 import { supabase } from "../lib/supabase";
-import { claimGuestRides } from "../lib/claimRides";
+import { loadMyRides } from "../lib/myRides";
+import { billedTo } from "../lib/billing";
+import { fullNameOf } from "../lib/displayName";
 import { tripState, type TripState } from "../lib/tripStatus";
 import { formatTime, nowInAruba } from "../lib/datetime";
 import { findPlaceByName, selFromPlace } from "../data/places";
@@ -168,31 +170,16 @@ export default function MyTrips() {
     let alive = true;
     setLoading(true);
     setError(null);
-    // Claim first, read second, so a guest booking made under this address
-    // arrives in the same pass instead of on the next refresh.
-    void claimGuestRides()
-      .then(({ claimed: n }) => { if (alive) setClaimed(n); })
-      .catch(() => { /* claiming is a bonus; the read below still runs */ })
-      .then(() =>
-        supabase
-          .from("rides")
-          .select("*")
-          .eq("passenger_id", account.id)
-          .order("created_at", { ascending: false }),
-      )
-      .then((res) => {
-        if (!alive || !res) return;
-        // A failed read is reported as a failure — never as "no trips",
-        // which is the house fault this codebase keeps naming. Whatever was
-        // already on screen stays there, marked as not refreshed.
-        if (res.error) setError(res.error.message || "The request failed.");
-        else { setRides((res.data as Ride[]) ?? []); setSyncedAt(Date.now()); }
-        setLoading(false);
-      }, () => {
-        if (!alive) return;
-        setError("The request failed.");
-        setLoading(false);
-      });
+    // The same loader the profile's payment history reads (src/lib/myRides).
+    // A failed read is reported as a failure — never as "no trips".
+    // Whatever was already on screen stays there, marked as not refreshed.
+    void loadMyRides(account.id).then((res) => {
+      if (!alive) return;
+      if (res.claimed) setClaimed(res.claimed);
+      if (!res.ok) setError(res.error);
+      else { setRides(res.rides); setSyncedAt(Date.now()); }
+      setLoading(false);
+    });
     return () => { alive = false; };
   }, [account, reloadKey]);
 
@@ -288,7 +275,9 @@ export default function MyTrips() {
   const bookButton = booking && (
     <button type="button" className="btn-ghost tp-primary" onClick={() => startBooking()}>Book a transfer</button>
   );
-  const cardProps = { now, onCancelled: handleCancelled, onBookAgain: booking ? handleBookAgain : undefined };
+  // What the guest asked to have on their receipts (set on /profile).
+  const billing = useMemo(() => billedTo(account, fullNameOf(account)), [account]);
+  const cardProps = { now, billing, onCancelled: handleCancelled, onBookAgain: booking ? handleBookAgain : undefined };
 
   return (
     <>
