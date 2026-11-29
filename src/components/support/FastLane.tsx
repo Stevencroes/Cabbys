@@ -26,8 +26,8 @@ export default function FastLane({ role, bookingRef }: { role: SupportRole; book
         <>
           <p className="sp-fast-p">
             {driver
-              ? "Don't wait on this form — a guest standing at the kerb can't. WhatsApp us and a person picks it up."
-              : "Don't use this form — WhatsApp us. It goes to a person straight away, and this form is read later."}
+              ? "Don't wait on the form — a guest standing at the kerb can't. WhatsApp us and a person picks it up."
+              : "Don't use the form — WhatsApp us. It goes to a person straight away, and the form is read later."}
           </p>
           <a className="btn primary sp-fast-btn" href={wa} target="_blank" rel="noopener noreferrer">
             WhatsApp us<span className="sr-only"> (opens in a new tab)</span>
@@ -41,14 +41,15 @@ export default function FastLane({ role, bookingRef }: { role: SupportRole; book
           URGENT in the subject, and tell us where you are.
         </p>
       )}
+      {/* A way to the form in one tap. On a phone the quick answers sit
+          between this card and the form, and somebody with a refund to
+          chase should not have to scroll past six questions that are not
+          theirs to find out where to write. The email address that
+          closed this card moved to "Other ways to reach us", where it is
+          listed as what it is — not one more fast channel. */}
       <p className="sp-fast-or">
-        Not urgent? Use the form. It reaches the same people, with everything they need to help you.
+        Not urgent? <a href="#sp-write">Write to us</a>. It reaches the same people, with everything they need to help you.
       </p>
-      {wa && (
-        <p className="sp-fast-mail">
-          Or email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-        </p>
-      )}
     </aside>
   );
 }

@@ -85,17 +85,20 @@ export default function Footer({ closing = false }: { closing?: boolean }) {
 
             <div className="fcol">
               <h3>Reach us</h3>
+              {/* /support first: it is the page with all of it — WhatsApp
+                  for right now, the answers, the form that lands in the
+                  admin inbox with the booking attached. It stood third
+                  here as "Report a problem", while the nav's "Contact"
+                  went to this column instead of to it; one place, named
+                  one way, everywhere it is linked. */}
+              <a href="/support">Contact support</a>
+              {wa && <a href={wa} target="_blank" rel="noreferrer">WhatsApp</a>}
               {/* The address that actually receives mail. What stood here
                   was hello@cabbys.aw — a domain nobody owns yet, so every
                   message sent to it bounced. An address that silently
                   fails is worse than none: the guest believes they have
                   reached us and waits. */}
               <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-              {wa && <a href={wa} target="_blank" rel="noreferrer">WhatsApp</a>}
-              {/* The form that lands in the admin inbox, for a trip that
-                  went wrong — named for what the guest has, a problem,
-                  rather than for what we built, a form. */}
-              <a href="/support">Report a problem</a>
               {/* A place, not a destination. It was a link to the top of
                   the page, which is not where Oranjestad is. */}
               <span className="fplace">Oranjestad, Aruba</span>

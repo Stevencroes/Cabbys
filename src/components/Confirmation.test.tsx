@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
 import { BookingProvider } from "../booking/BookingContext";
 import Confirmation from "./Confirmation";
 import { confirmWindowLabel } from "../lib/policy";
@@ -18,6 +18,11 @@ const booking = {
   flightNumber: "AA1234",
   contactName: "Ada Lovelace",
 };
+
+function At() {
+  const { pathname, search } = useLocation();
+  return <p data-testid="at">{pathname + search}</p>;
+}
 
 describe("Confirmation", () => {
   it("renders the v3 tag with ref, route, derived pickup and USD fare", () => {
@@ -103,6 +108,24 @@ describe("Confirmation", () => {
     );
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }));
     expect(document.activeElement).toHaveTextContent(/your car is confirmed/i);
+  });
+
+  // No WhatsApp number in this environment (as in tests): the row used to
+  // offer no way to reach anybody. It offers /support, booking named.
+  it("offers Contact support, with the booking, when there is no WhatsApp to offer", () => {
+    render(
+      <MemoryRouter>
+        <BookingProvider>
+          <Routes>
+            <Route path="/" element={<Confirmation booking={booking} />} />
+            <Route path="/support" element={<At />} />
+          </Routes>
+        </BookingProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link", { name: /whatsapp us/i })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /contact support/i }));
+    expect(screen.getByTestId("at")).toHaveTextContent("/support?ref=CB-7KM4Q");
   });
 
   it("renders nothing without a booking", () => {

@@ -262,6 +262,11 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   transition:transform var(--dur-ui) var(--ease-ui);}
 .nlinks a:hover,.nlinks a:focus-visible{color:var(--nav-ink);}
 .nlinks a:hover::after,.nlinks a:focus-visible::after{transform:scaleX(1);}
+/* /support is the one rail link that is a page rather than an anchor, so
+   it is the one that can be "here": lit, with its underline drawn, in the
+   same two marks a hover already uses rather than a third. */
+.nlinks a[aria-current="page"]{color:var(--nav-ink);}
+.nlinks a[aria-current="page"]::after{transform:scaleX(1);}
 @media(prefers-reduced-motion:reduce){.nlinks a::after{transition:none;}}
 .nright{grid-column:3;justify-self:end;display:flex;align-items:center;gap:24px;}
 /* The CTA was a 46px silver block with a 3px corner and an uppercase
@@ -356,6 +361,7 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   border:none;border-radius:var(--r-pill);background:transparent;color:var(--silver);text-align:left;
   font-size:var(--t-meta);font-weight:600;letter-spacing:.14em;text-transform:uppercase;transition:.2s var(--ease);}
 .nav-sheet a:hover,.nav-sheet button:hover{background:var(--raised);color:var(--ink);}
+.nav-sheet a[aria-current="page"]{color:var(--ink);}
 .nav-sheet .sheet-cta{justify-content:center;margin-top:8px;background:var(--sheen);color:var(--on-sheen);}
 .nav-sheet .sheet-cta:hover{background:var(--sheen);color:var(--on-sheen);}
 /* 1100, not 1040: the rail carries five links since "How it works"
@@ -2909,22 +2915,85 @@ input.txt{border-radius:var(--r-sm);}
 
 .sp-layout{display:flex;flex-direction:column;gap:28px;}
 @media(min-width:900px){
-  /* the form gets the room; the lane is a narrow rail it can glance at */
-  .sp-layout{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:48px;align-items:start;}
-  .sp-layout .sp-fast{order:2;position:sticky;top:var(--nav-clear);}
-  .sp-layout .sp-col{order:1;}
+  /* The form gets the wide column; everything else is a rail beside it,
+     fast lane on top so it is above the fold on a desk as it is first on
+     a phone. Named areas rather than order: every part is a direct child
+     in reading order (fast, answers, booking, form, facts), and the form
+     spans the rail's rows. The last rail row takes the slack, so a long
+     form stretches that row and not the gaps between the rail's cards.
+     The lane is no longer sticky: with answers below it in the same
+     column, a pinned card would slide over them. */
+  .sp-layout{display:grid;grid-template-columns:minmax(0,1fr) 22rem;column-gap:56px;row-gap:28px;
+    grid-template-areas:"write fast" "write answers" "write book" "write reach";
+    grid-template-rows:auto auto auto 1fr;align-items:start;}
+  .sp-layout .sp-fast{grid-area:fast;}
+  .sp-layout .sp-qa{grid-area:answers;}
+  .sp-layout .sp-fact:not(.sp-reach){grid-area:book;}
+  .sp-layout .sp-reach{grid-area:reach;}
+  .sp-layout .sp-col{grid-area:write;}
 }
 .sp-col{min-width:0;}
-/* once the receipt is up the fast lane has gone (it would only repeat the
-   receipt's own "still waiting?" line), so the receipt takes a reading
-   measure rather than a stretched desk-wide card */
-@media(min-width:900px){.sp-layout.is-sent{grid-template-columns:minmax(0,46rem);}}
+/* once the receipt is up the rail has gone (see Support.tsx), so the
+   receipt takes a reading measure rather than a stretched desk-wide card */
+/* a driver's rail has no answers and no booking to find; without its own
+   areas the two empty rows would still each add a gap */
+@media(min-width:900px){.sp-layout.is-driver{grid-template-areas:"write fast" "write reach";grid-template-rows:auto 1fr;}}
+@media(min-width:900px){.sp-layout.is-sent{grid-template-columns:minmax(0,46rem);grid-template-areas:"write";grid-template-rows:auto;}}
+
+/* ── the page's section heads ──
+   "Write to us" sits a fixed step above the form's own "1 What's it
+   about?" legend (--t-head). At the fast lane's card-title size the
+   section head read smaller than the step inside it, and --t-display-sm
+   clamps down to 25.6px on a phone — under the legend again. A multiple
+   of the legend's rung cannot fall below it at any width. The jump from the fast lane lands on #sp-write, clear of the
+   fixed nav. */
+.sp-h2{font-family:var(--serif);font-weight:500;font-size:calc(var(--t-head) * 1.25);line-height:var(--lh-tight);color:var(--ink);margin:0;}
+/* in the rail, "Quick answers" is a peer of the fast lane's card title,
+   not of the form's head: at the display rung it out-shouted the WhatsApp
+   card above it, which is the one thing on the page that must win */
+.sp-qa .sp-h2{font-size:var(--t-title);line-height:var(--lh-snug);}
+.sp-write{scroll-margin-top:var(--nav-clear);}
+.sp-write-head{margin:0 0 26px;max-width:var(--measure-narrow);}
+.sp-write-p{margin:6px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);}
+/* on a phone the form follows the answers; a rule says where one ends */
+@media(max-width:899px){.sp-write{padding-top:28px;border-top:1px solid var(--line);}}
+
+/* ── quick answers ──
+   The landing FAQ's disclosure (.fitem/.fq/.fa), set compact: it sits
+   above the form on a phone and in a 22rem rail on a desk, where the FAQ's
+   20-24px serif questions and 22px row padding would make six rows the
+   height of the form. The question drops to Inter at body size — the
+   serif's floor is 20px (see .fq .qt) and below it Cormorant turns thin —
+   and the answer keeps the FAQ's colour and leading. */
+.sp-qa-list{margin-top:12px;}
+.sp-qa-q{margin:0;font:inherit;}
+.sp-qa .fq{padding:12px 0;gap:12px;}
+.sp-qa .fq .qt{font-family:var(--sans);font-size:var(--t-body);font-weight:500;line-height:var(--lh-snug);}
+.sp-qa .fq .qi{width:32px;height:32px;font-size:20px;}
+.sp-qa .fa p{margin:0 0 14px;line-height:var(--lh-body);}
+.sp-qa-more{display:flex;flex-wrap:wrap;gap:4px 18px;margin:-10px 0 8px;font-size:var(--t-meta);}
+.sp-qa-more a{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--ink);text-decoration:underline;text-underline-offset:3px;}
+@media(hover:hover) and (pointer:fine){.sp-qa-more a:hover{color:var(--highlight);}}
+
+/* ── plain facts: find your booking, other ways to reach us ──
+   No card. They are statements, not choices, and a third bordered box in
+   the rail would argue with the fast lane for the eye. */
+.sp-fact-h{font-size:var(--t-meta);font-weight:600;line-height:var(--lh-snug);color:var(--silver);margin:0 0 6px;}
+.sp-fact-p{margin:0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);}
+.sp-fact-p a,.sp-fact-dl a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;}
+.sp-fact-btn{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+@media(hover:hover) and (pointer:fine){.sp-fact-p a:hover,.sp-fact-dl a:hover,.sp-fact-btn:hover{color:var(--highlight);}}
+.sp-fact-dl{margin:0;display:grid;gap:10px;}
+.sp-fact-dl div{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:12px;align-items:baseline;}
+.sp-fact-dl dt{font-size:var(--t-meta);color:var(--muted);}
+.sp-fact-dl dd{margin:0;font-size:var(--t-body);color:var(--ink);}
+.sp-reach{padding-top:20px;border-top:1px solid var(--line);}
 
 /* ── the fast lane ── */
 .sp-fast{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);padding:22px 22px 20px;}
 .sp-fast-h{font-family:var(--serif);font-weight:500;font-size:var(--t-title);line-height:var(--lh-snug);color:var(--ink);margin:0 0 8px;}
 .sp-fast-p{margin:0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--silver);}
-.sp-fast-p a,.sp-fast-mail a,.sp-hint a,.sp-done a:not(.btn-ghost){color:var(--ink);text-decoration:underline;text-underline-offset:3px;}
+.sp-fast-p a,.sp-fast-or a,.sp-fast-mail a,.sp-hint a,.sp-done a:not(.btn-ghost){color:var(--ink);text-decoration:underline;text-underline-offset:3px;}
 .sp-fast-btn{display:flex;align-items:center;justify-content:center;width:100%;margin-top:16px;}
 .sp-fast-or{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);}
 .sp-fast-mail{margin:8px 0 0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);overflow-wrap:anywhere;}
