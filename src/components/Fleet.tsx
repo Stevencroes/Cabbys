@@ -3,7 +3,6 @@
 // "from" prices are bound to the app's own data (vehicles.ts + the quote
 // engine), never written into the markup.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SplitHeading } from "./motion";
 import { VEHICLES } from "../data/vehicles";
 import { loadPricing, type Pricing } from "../lib/pricing";
 import { quote, usd } from "../lib/quote";
@@ -22,6 +21,9 @@ const SAMPLE_TO = "palm-beach";
     of plate, and "12 guests · 12 bags" has to share one line with its
     fare (globals.css, the plate). Four columns start where four fit. */
 const PHONE = "(max-width:1119px)";
+
+/** How wide each car is drawn, for the photo's srcset — see the <img>. */
+const FLEET_SIZES = "(min-width:1120px) 290px, (min-width:900px) 35vw, (min-width:521px) 47vw, calc(92vw - 33px)";
 
 /** Four full-width cards stacked down a phone is four screens of scrolling
     to compare four things, and the section stops being a row you can read
@@ -134,12 +136,14 @@ export default function Fleet() {
 
   return (
     <section id="fleet">
-      <div className="fleet flow">
+      {/* One arrival, and it is the cars: the row staggers in when it is
+          reached. The band also faded up as a whole (.flow), the eyebrow
+          rose and the heading came in a word at a time — four entrances
+          for one section, the heading still assembling while the cards
+          were already moving under it. The heading is simply there now. */}
+      <div className="fleet">
         <div className="inner">
-          <div className="sec-head">
-            <div className="eyebrow rise">Our vehicles</div>
-            <SplitHeading className="sec" parts={[{ text: "Pick the one that " }, { text: "fits your group.", em: true }]} />
-          </div>
+          <h2 className="sec">Pick the one that <em>fits your group.</em></h2>
 
           <div className={`fgrid stagger${phone ? " frail" : ""}`} ref={railRef}>
             {VEHICLES.map((v) => {
@@ -149,7 +153,16 @@ export default function Fleet() {
               return (
                 <button type="button" className="fcard" key={v.id} onClick={() => startBooking({ vehicle: v.id })}>
                   <span className="fshot">
-                    <img src={v.photo} alt="" loading="lazy" decoding="async" />
+                    {/* sizes is the car's drawn width, not the card's: the
+                        image is 118% of the card (.fshot img). Four across
+                        from 1120px; under that the rail's 3.1, 2.3 and 1.28
+                        cards a screen (.fcard flex-basis), less the gutters. */}
+                    <img
+                      src={v.photo}
+                      srcSet={v.photoSrcSet}
+                      sizes={FLEET_SIZES}
+                      alt="" loading="lazy" decoding="async"
+                    />
                   </span>
                   <span className="fmeta">
                     <span className="fname">{v.name}</span>

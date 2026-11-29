@@ -13,7 +13,11 @@ export default function Closer() {
           step={0.045}
           parts={[{ text: "Your car is " }, { text: "already waiting.", em: true }]}
         />
-        <div className="ctag rise">Cabby's · Sent for you · Aruba</div>
+        {/* No tagline between the line and the button. "Cabby's · Sent for
+            you · Aruba" stood here in spaced capitals: the wordmark and the
+            slogan the footer carries a few lines down, and the island the
+            hero named first — three repeats said between the ask and the
+            button that answers it. */}
         <button type="button" className="cbtn rise" onClick={() => startBooking()}>
           Book your transfer
         </button>

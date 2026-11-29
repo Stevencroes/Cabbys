@@ -64,6 +64,56 @@ describe("Landing", () => {
   });
 });
 
+// The section heads. Each band opened with an uppercase eyebrow over its
+// serif heading, in two different styles, and every heading assembled a
+// word at a time on scroll; the closer put a spaced-capitals tagline
+// between its line and its button. The hero keeps its eyebrow — the one
+// that says what the business is — and the two bookend headlines, the
+// hero's and the closer's, keep their staged entrance.
+describe("Landing — one heading per section, nothing stacked over it", () => {
+  const page = () => render(
+    <MemoryRouter>
+      <BookingProvider>
+        <Landing />
+      </BookingProvider>
+    </MemoryRouter>,
+  );
+
+  it("labels the hero alone, and lets each section's heading open it", () => {
+    const { container } = page();
+    const eyebrows = [...container.querySelectorAll(".eyebrow")];
+    expect(eyebrows).toHaveLength(1);
+    expect(eyebrows[0].closest("#top")).not.toBeNull();
+    for (const id of ["how-it-works", "fleet", "faq"]) {
+      const h2s = container.querySelectorAll(`#${id} h2`);
+      expect(h2s, id).toHaveLength(1);
+      // read at once, not assembled word by word under the reader
+      expect(h2s[0].classList.contains("wsplit"), id).toBe(false);
+    }
+    expect(container.querySelector("#fleet h2")?.textContent).toBe("Pick the one that fits your group.");
+    expect(container.querySelector("#faq h2")?.textContent).toBe("A few things, already taken care of.");
+  });
+
+  it("asks for the booking in one name, and closes on the line and the button", () => {
+    const { container } = page();
+    const closer = container.querySelector(".closer")!;
+    expect(closer.querySelector(".ctag")).toBeNull();
+    expect(closer.textContent).not.toMatch(/sent for you/i);
+    // the route's button and the closer's say the same thing
+    const routeBtn = container.querySelector("#how-it-works .jbook")!;
+    const closerBtn = closer.querySelector("button")!;
+    expect(routeBtn.textContent?.trim()).toBe("Book your transfer");
+    expect(closerBtn.textContent?.trim()).toBe("Book your transfer");
+  });
+
+  it("does not stagger the FAQ's questions in, one after another", () => {
+    const { container } = page();
+    expect(container.querySelector("#faq .flist")?.classList.contains("stagger")).toBe(false);
+    // the band itself still arrives, once
+    expect(container.querySelector("#faq .faq")?.classList.contains("flow")).toBe(true);
+  });
+});
+
 // The pillars and the FAQ were written before the guest emails and the
 // booking rules, and promised a driver photo sent "the morning you
 // travel", a driver "at the gate" with a sign, sixty minutes of waiting,

@@ -25,6 +25,14 @@
 // read from the constant that decides it (src/lib/policy.ts), so
 // Landing.test's promise checks still hold the copy to the product.
 //
+// WHY IT HAS NO LABELS. The section carried an uppercase "How it works"
+// over its heading, "Your trip" at the start of the route, "Enjoy your
+// trip." at its end and "Why Cabby's" over the reasons: four labels
+// naming what the heading, the route and the reasons already show. The
+// nav link that lands here says "How it works", and a numbered route
+// under "From booking to drop-off" answers it. The pin and the dot stay;
+// they are where the line starts and stops.
+//
 // THE SHAPE. On a wide screen the four stops are a 2 x 2 map the route
 // snakes through — along the top, down the right, back along the bottom —
 // so it reads as a journey at a glance, where four stops in a row read as
@@ -34,7 +42,6 @@
 // straightens into a line down the page; there is no room for two columns
 // of labels at 390px, and a line down is the shape a thumb scrolls anyway.
 import type { ReactNode } from "react";
-import { SplitHeading } from "./motion";
 import { useStartBooking } from "../booking/useStartBooking";
 import { AIRPORT_FREE_WAIT_MINUTES, FREE_CANCEL_HOURS } from "../lib/policy";
 
@@ -118,21 +125,18 @@ export default function Journey() {
   return (
     <section className="journey-band" id={JOURNEY_ID}>
       <div className="wrap jwrap">
-        <div className="sec-head">
-          <div className="eyebrow rise">How it works</div>
-          <SplitHeading className="sec"
-            parts={[{ text: "From booking to drop-off, " }, { text: "no surprises.", em: true }]} />
-        </div>
+        {/* A plain heading, not a word-by-word reveal: this section does
+            not move at all (see above), and a heading that arrives a word
+            at a time was the one thing in it still being watched rather
+            than read. */}
+        <h2 className="sec">From booking to drop-off, <em>no surprises.</em></h2>
 
         <div className="jgrid">
           <div className="jmap">
             <svg className="jpath" width="480" height="440" viewBox="0 0 480 440" aria-hidden="true">
               <path d={ROUTE} />
             </svg>
-            <div className="jend-node jstart" aria-hidden="true">
-              <span className="jpin" />
-              <span className="jnode-label">Your trip</span>
-            </div>
+            <span className="jend-node jstart" aria-hidden="true"><span className="jpin" /></span>
             <ol className="jstops" aria-label="How it works, step by step">
               {STOPS.map((s, i) => (
                 <li key={s.key} className={`jstop jstop-${i + 1}`}>
@@ -147,14 +151,10 @@ export default function Journey() {
                 </li>
               ))}
             </ol>
-            <div className="jend-node jarrive" aria-hidden="true">
-              <span className="jdot" />
-              <em>Enjoy your trip.</em>
-            </div>
+            <span className="jend-node jarrive" aria-hidden="true"><span className="jdot" /></span>
           </div>
 
           <div className="jwhy">
-            <div className="jwhy-kick">Why Cabby's</div>
             <ul className="jreasons">
               {REASONS.map((r) => (
                 <li key={r.key}>
@@ -166,8 +166,11 @@ export default function Journey() {
                 </li>
               ))}
             </ul>
+            {/* "Book your transfer", as the closer says and as the booking
+                dialog it leads to is named. This said "Book your ride", so
+                one action went by two names on one page. */}
             <button type="button" className="jbook" onClick={() => startBooking()}>
-              Book your ride
+              Book your transfer
               <Mark size={18}><path d="M5 12h13M13 6.5 18.5 12 13 17.5" /></Mark>
             </button>
           </div>

@@ -67,12 +67,30 @@ describe("the route", () => {
   });
 
   // A ring that took a tap would be a control with nothing left to do.
-  it("draws the stops as marks, not buttons, so the only control is Book your ride", () => {
+  it("draws the stops as marks, not buttons, so the only control is Book your transfer", () => {
     mount();
     const buttons = screen.getAllByRole("button");
     expect(buttons).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: /book your ride/i }));
+    fireEvent.click(screen.getByRole("button", { name: /book your transfer/i }));
     expect(startBooking).toHaveBeenCalledOnce();
+  });
+
+  // Four labels named what the heading, the route and the reasons already
+  // showed: an uppercase "How it works" over the heading, "Your trip" and
+  // "Enjoy your trip." at the route's two ends, "Why Cabby's" over the
+  // reasons. The heading opens the section now, and it is the one thing
+  // in it that is not plain to read straight away.
+  it("opens on its heading, with no labels around the route", () => {
+    const { container } = mount();
+    const h2 = container.querySelector("h2")!;
+    expect(h2.textContent).toBe("From booking to drop-off, no surprises.");
+    // a heading, not a word-by-word reveal: this section does not move
+    expect(h2.classList.contains("wsplit")).toBe(false);
+    expect(container.querySelector(".eyebrow, .jwhy-kick, .jnode-label")).toBeNull();
+    expect(text()).not.toMatch(/your trip|why cabby/i);
+    // the route still starts and ends somewhere — the marks stay
+    expect(container.querySelector(".jpin")).not.toBeNull();
+    expect(container.querySelector(".jdot")).not.toBeNull();
   });
 
   it("keeps it short: one line a stop, three reasons", () => {

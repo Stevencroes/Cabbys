@@ -227,6 +227,15 @@
   /* ---------- layout ---------- */
   --maxw:1120px;
   --gutter:clamp(18px,4vw,48px);
+  /* The landing page's vertical rhythm, in two numbers. Each section used
+     to pick its own: the route 60-100px of padding, the fleet 50-84, the
+     FAQ 44-72, and three different gaps between a heading and what it
+     heads (34-52, 36, 40-64). Side by side the page breathed unevenly,
+     tightest at the FAQ, the section with the most to read. --band-pad is
+     the top and bottom of every section band; --head-gap is the space
+     between a section's heading and its content. */
+  --band-pad:clamp(64px,9vh,112px);
+  --head-gap:clamp(32px,4vw,52px);
   --ease:cubic-bezier(.22,.68,.24,1);
 
   /* ---------- motion ----------
