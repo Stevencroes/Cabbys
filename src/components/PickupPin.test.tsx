@@ -113,6 +113,19 @@ describe("sending", () => {
     }));
   });
 
+  // An empty box matched an empty column, and the button said "Saved" to
+  // somebody who had typed nothing.
+  it("never says Saved about an empty note", () => {
+    render(<PickupPin ride={ride()} now={WEEKS_EARLY} />);
+    expect(screen.queryByRole("button", { name: "Saved" })).toBeNull();
+    expect(screen.getByRole("button", { name: /send to driver/i })).toBeDisabled();
+  });
+
+  it("says Saved when the note on file is the one in the box", () => {
+    render(<PickupPin ride={ride({ pickup_note: "Blue gate" })} now={WEEKS_EARLY} />);
+    expect(screen.getByRole("button", { name: "Saved" })).toBeDisabled();
+  });
+
   it("shows the refusal rather than a quiet nothing", async () => {
     rpc.mockResolvedValue({ data: { ok: false, error: "already_cancelled" }, error: null });
     render(<PickupPin ride={ride()} now={WEEKS_EARLY} />);

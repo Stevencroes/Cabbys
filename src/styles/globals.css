@@ -2331,7 +2331,18 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    dimmed to say it again. */
 .tp-card{position:relative;background:var(--surface);border:1px solid var(--line);padding:22px 26px;box-shadow:var(--shadow-hard);}
 .tp-card.p-review{border-color:var(--alert-line);}
-.tp-head{margin:0 0 12px;}
+/* The status, and the countdown beside it. Wraps rather than squeezes:
+   a long status and "Today, in 4 h 25 min" share a phone's width. */
+.tp-head{margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;}
+/* The one clock that reads the same in every timezone, so it is set as a
+   value, not as a label: sentence case, tabular, quiet until it is the
+   trip the page leads with. */
+.tp-until{font-size:var(--t-meta);font-weight:500;color:var(--silver);font-variant-numeric:tabular-nums;letter-spacing:.01em;}
+.tp-card.is-lead .tp-until{color:var(--ink);}
+/* A driver on the trip right now: the card takes the live colour at its
+   edge, the same --signal the status badge already wears, and nothing
+   louder. */
+.tp-card.is-live{border-color:var(--signal-line);}
 .tp-status{display:inline-block;font-size:var(--t-meta);letter-spacing:.14em;text-transform:uppercase;font-weight:600;
   padding:5px 11px;border:1px solid var(--line);color:var(--silver);}
 /* A driver on the trip is a live state — the one place signal appears. */
@@ -2378,6 +2389,16 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 @media(max-width:480px){
   .tp-facts{grid-template-columns:minmax(0,1fr);gap:3px;}
   .tp-fact dd{margin-bottom:11px;}
+  /* The total and the reference are short, so on a phone they sit side by
+     side under the payment sentence instead of stacking three labels
+     deep. Each becomes one cell — label over value — rather than the
+     label-column rows the wide card uses. */
+  .tp-money{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;}
+  /* label over value, bottom-aligned, so the two values share a line
+     when "Booking reference" wraps and "Total" does not */
+  .tp-money .tp-fact{display:flex;flex-direction:column;justify-content:flex-end;}
+  .tp-money .tp-payfact{grid-column:1 / -1;}
+  .tp-money .tp-fact dt{padding:0 0 3px;}
 }
 /* ── the flight line, guest side ──────────────────────────────────────
    The driver's twin of this (driver.css, .drv-flight) is an operational
@@ -2518,6 +2539,47 @@ img.tp-driver-ava{object-fit:cover;}
 .tp-text:hover{color:var(--ink);}
 .tp-text:disabled{color:var(--soft);cursor:default;}
 .tp-error{margin-top:14px;}
+
+/* ── a folded card ──
+   The reference and the fare on one line, and the control that opens the
+   rest at its far end. The rule above it is the same hairline every other
+   block in a card draws, so a folded card reads as the top of a card,
+   not as a different object. */
+.tp-sum{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;
+  margin-top:16px;padding-top:10px;border-top:1px solid var(--line);}
+.tp-card:not(.folded) .tp-sum{justify-content:flex-end;}
+.tp-sum-facts{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px;}
+.tp-sum-ref{font-size:var(--t-meta);letter-spacing:.08em;color:var(--silver);font-variant-numeric:tabular-nums;}
+/* the fare set like the card's own total, one rung smaller */
+.tp-sum-total{font-family:var(--serif);font-size:var(--t-lead);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
+.tp-sum-pay{font-size:var(--t-meta);color:var(--ink);font-weight:500;}
+.tp-fold{display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);margin-left:auto;padding:0 2px;
+  background:none;border:0;cursor:pointer;color:var(--silver);
+  font-size:var(--t-meta);font-weight:600;letter-spacing:.12em;text-transform:uppercase;}
+.tp-fold:hover{color:var(--ink);}
+.tp-fold svg{transition:transform .3s var(--ease);}
+.tp-fold.open svg{transform:rotate(180deg);}
+@media(prefers-reduced-motion:reduce){.tp-fold svg{transition:none;}}
+/* Cabby's reason for cancelling, on the card: the review note's shape,
+   since it is the same kind of sentence — what happened, in our words. */
+.tp-reason{color:var(--ink);}
+
+/* Call and WhatsApp on the driver, while they are reachable. Beside the
+   name on a wide card; a full-width pair under it on a phone, where they
+   are the thumb's whole reason to be on the page. */
+.tp-driver{flex-wrap:wrap;}
+.tp-driver-acts{display:flex;gap:10px;margin-left:auto;align-self:center;}
+.tp-driver-acts .btn-ghost{min-width:7.5rem;}
+@media(max-width:520px){
+  .tp-driver-acts{flex-basis:100%;margin:6px 0 0;}
+  .tp-driver-acts .btn-ghost{flex:1 1 0;min-width:0;}
+}
+
+/* The way to a person, under an empty or failed list: a sentence with a
+   link in it, not a second button competing with the one that fixes it. */
+.tp-empty .tp-empty-alt{margin:1.3rem auto 0;font-size:var(--t-meta);}
+.tp-empty-alt a{color:var(--silver);text-decoration:underline;text-underline-offset:3px;}
+.tp-empty-alt a:hover{color:var(--ink);}
 
 /* How fresh the list is, when it might not be. */
 .tp-conn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 0 22px;padding:12px 16px;

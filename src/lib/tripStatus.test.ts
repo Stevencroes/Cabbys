@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   tripState, canCancel, showsDriver, canContactDriver, paymentState, vehicleName,
-  formatUsd, STATUS_LABEL, CLOSE_GRACE_HOURS, type TripRow,
+  formatUsd, STATUS_LABEL, CLOSE_GRACE_HOURS, paymentWords, untilPickup, PAYMENT_LABEL,
+  type TripRow,
 } from "./tripStatus";
 
 const H = 3_600_000;
@@ -161,5 +162,61 @@ describe("display", () => {
 
   it("labels dollars as dollars", () => {
     expect(formatUsd(64.4)).toBe("US$64");
+  });
+});
+
+// The payment tables are written for a trip still ahead. Behind the
+// guest, "Pay your driver, in cash at the end of the ride" was wrong on
+// every cancelled booking and every finished ride.
+describe("what the card says about money, by where the trip stands", () => {
+  it("keeps the ahead-of-time words for a trip still ahead", () => {
+    expect(paymentWords("with_driver", "upcoming").label).toBe("Pay your driver");
+    expect(paymentWords("with_driver", "upcoming").total).toBe("Total");
+  });
+
+  it("never asks for cash on a cancelled booking", () => {
+    const w = paymentWords("with_driver", "cancelled");
+    expect(w.label).toBe("Nothing to pay");
+    expect(w.detail).toMatch(/nothing was charged online/i);
+    expect(w.total).toBe("Quoted fare");
+  });
+
+  // Nothing records a cash fare, so neither "paid" nor "owed" is said.
+  it("says a finished cash ride was not paid online, and claims nothing more", () => {
+    const w = paymentWords("with_driver", "past");
+    expect(w.label).toBe("Not paid online");
+    expect(w.label).not.toMatch(/^paid/i);
+    expect(w.total).toBe("Fare");
+  });
+
+  it("leaves a card record as recorded, wherever the trip stands", () => {
+    for (const where of ["upcoming", "past", "cancelled", "review"] as const) {
+      expect(paymentWords("paid", where).label).toBe(PAYMENT_LABEL.paid);
+    }
+  });
+});
+
+describe("how long until the pickup", () => {
+  const at = (h: number) => new Date(NOW + h * H).toISOString();
+
+  it("counts minutes inside the hour", () => {
+    expect(untilPickup(at(35 / 60), NOW)).toBe("In 35 min");
+  });
+
+  it("counts hours and minutes later the same Aruba day", () => {
+    expect(untilPickup(at(4 + 25 / 60), NOW)).toBe("Today, in 4 h 25 min");
+    expect(untilPickup(at(5), NOW)).toBe("Today, in 5 h");
+  });
+
+  // NOW is noon in Aruba: 13 hours on is 1am on the island's next day,
+  // whatever the reader's own clock says.
+  it("counts days on the island's calendar, not the reader's", () => {
+    expect(untilPickup(at(13), NOW)).toBe("Tomorrow");
+    expect(untilPickup(at(3 * 24), NOW)).toBe("In 3 days");
+  });
+
+  it("says nothing once the pickup time has gone by, or when there is none", () => {
+    expect(untilPickup(at(-0.1), NOW)).toBeNull();
+    expect(untilPickup(null, NOW)).toBeNull();
   });
 });

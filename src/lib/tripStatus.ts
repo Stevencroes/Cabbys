@@ -26,6 +26,7 @@
 // is the one honest thing to say about it.
 import { VEHICLES } from "../data/vehicles";
 import { pickupInstant } from "./pickupPin";
+import { ARUBA_OFFSET_MINUTES } from "./datetime";
 
 export type TripStatus =
   | "received"
@@ -39,7 +40,7 @@ export type TripStatus =
   | "no_show"
   | "needs_review";
 
-/** Where a trip files. "review" is not a tab — it is shown above them. */
+/** Where a trip files: one of My Trips' categories. */
 export type Placement = "upcoming" | "past" | "cancelled" | "review";
 
 export const STATUS_LABEL: Record<TripStatus, string> = {
@@ -296,7 +297,70 @@ export const TOTAL_LABEL: Record<PaymentState, string> = {
   unknown: "Total",
 };
 
+/**
+ * What the card says about money, given where the trip now stands.
+ *
+ * The three tables above are written for a trip still AHEAD — "Pay your
+ * driver, in cash at the end of the ride" — and the card used to print
+ * them on every trip regardless. So a booking Cabby's had cancelled still
+ * told the guest to bring cash for it, and a ride finished last month
+ * still said they would pay at the end of it; the trip summary carried
+ * the same "Pay your driver" as its payment line. Behind the guest, a cash
+ * fare is a fare nothing online recorded, and that is all that can be
+ * said truthfully: not "paid", which no row says, and not "owed", which
+ * is a debt nobody claimed. Card states are records, and read the same
+ * whenever they are read.
+ */
+export interface PaymentWords { label: string; detail: string; total: string }
+
+export function paymentWords(pay: PaymentState, placement: Placement): PaymentWords {
+  if (pay === "with_driver" && placement === "cancelled") {
+    return { label: "Nothing to pay", detail: "Nothing was charged online.", total: "Quoted fare" };
+  }
+  if (pay === "with_driver" && placement === "past") {
+    return {
+      label: "Not paid online",
+      detail: "Cash fares are settled with the driver and aren't recorded here.",
+      total: "Fare",
+    };
+  }
+  return { label: PAYMENT_LABEL[pay], detail: PAYMENT_DETAIL[pay], total: TOTAL_LABEL[pay] };
+}
+
 // ── display helpers ────────────────────────────────────────────────────
+
+const MINUTE = 60_000;
+
+/**
+ * How long until the pickup, as a person says it — or null.
+ *
+ * The one line on the card that means the same thing wherever the guest
+ * is reading it. "4:45 PM Aruba time" asks somebody still in Amsterdam to
+ * do timezone arithmetic before a flight; "in 4 h 25 min" does not. Close
+ * in it counts down to the minute, because on the day the minutes are
+ * the question. Further out it counts days on the ISLAND's calendar,
+ * since the card's date is Aruba's date and "tomorrow" has to agree with
+ * it. Nothing once the pickup time has gone by: a driver running late
+ * is shown by the status, and a negative countdown would only look like
+ * a fault.
+ */
+export function untilPickup(pickupAt: string | null, now: number): string | null {
+  if (!pickupAt) return null;
+  const at = Date.parse(pickupAt);
+  if (Number.isNaN(at) || at <= now) return null;
+  const mins = Math.ceil((at - now) / MINUTE);
+  if (mins < 60) return `In ${mins} min`;
+  // Aruba's calendar day for each instant — the offset is a constant,
+  // since the island keeps no daylight saving.
+  const day = (ms: number) => Math.floor((ms + ARUBA_OFFSET_MINUTES * MINUTE) / (24 * 60 * MINUTE));
+  const days = day(at) - day(now);
+  if (days === 0) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `Today, in ${h} h${m ? ` ${m} min` : ""}`;
+  }
+  return days === 1 ? "Tomorrow" : `In ${days} days`;
+}
 
 /**
  * The vehicle, by its name.
