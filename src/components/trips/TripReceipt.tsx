@@ -12,12 +12,21 @@
 // (see .tp-receipt in globals.css), so "Save as PDF" in the print dialog
 // is the download — no library, and nothing on the page that is not
 // already on the card.
+//
+// "Billed to" is what the guest set under Billing details on /profile —
+// a company, a tax ID, an address their accounts desk needs on the
+// document. It is printed when there is any, and comes from nowhere else:
+// it is the guest's own words about themselves, never something Stripe
+// or this system recorded about the payment.
 import { useEffect, useRef } from "react";
+import type { BilledTo } from "../../lib/billing";
 
 export default function TripReceipt({
-  onClose, isReceipt, bookingRef, when, from, to, vehicle, driver, payment, totalLabel, total, issued,
+  onClose, isReceipt, bookingRef, when, from, to, vehicle, driver, payment, totalLabel, total, issued, billing = null,
 }: {
   onClose: () => void;
+  /** the guest's billing details, from /profile; null prints none */
+  billing?: BilledTo | null;
   isReceipt: boolean;
   bookingRef: string;
   when: string | null;
@@ -77,6 +86,18 @@ export default function TripReceipt({
         <p className="tp-receipt-note">
           Payment for this trip was not taken online, so this is a summary of the trip rather than a payment receipt.
         </p>
+      )}
+      {billing && (
+        <section className="tp-billed" aria-labelledby="tp-billed-h">
+          <h3 id="tp-billed-h" className="tp-billed-h">Billed to</h3>
+          <address className="tp-billed-a">
+            {billing.name && <span>{billing.name}</span>}
+            {billing.company && <span>{billing.company}</span>}
+            {billing.address.map((l, i) => <span key={i}>{l}</span>)}
+            {billing.email && <span>{billing.email}</span>}
+            {billing.taxId && <span>Tax ID: {billing.taxId}</span>}
+          </address>
+        </section>
       )}
       <dl className="tp-facts">
         <div className="tp-fact"><dt>Booking reference</dt><dd>{bookingRef}</dd></div>

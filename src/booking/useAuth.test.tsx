@@ -160,4 +160,26 @@ describe("useAuth — the account, and what it says when it can't", () => {
     // and never leaks a raw one
     expect(authMessage({ message: "AuthApiError: 500 boom" })).toBe("Something went wrong. Try again.");
   });
+
+  it("saves billing details into user_metadata, beside the name", async () => {
+    const { result } = renderHook(() => useAuth());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const billing = { name: "", company: "Croes BV", tax_id: "", email: "", address: null };
+    await result.current.updateProfile({ billing });
+    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ data: { billing } });
+  });
+
+  it("signs out of every device by naming the scope, not by trusting the default", async () => {
+    const { result } = renderHook(() => useAuth());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await result.current.signOutEverywhere();
+    expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "global" });
+  });
+
+  it("signs out of this device only — the library's default is global", async () => {
+    const { result } = renderHook(() => useAuth());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await result.current.signOut();
+    expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
 });

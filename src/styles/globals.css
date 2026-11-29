@@ -2596,8 +2596,11 @@ img.tp-driver-ava{object-fit:cover;}
 .tp-tab.t-review.on .tp-tab-n{background:var(--on-sheen-wash);color:var(--deep);}
 .tp-sec-note{font-size:var(--t-body);color:var(--muted);line-height:var(--lh-body);margin:0 0 16px;}
 
-/* ── receipt / trip summary ── */
-.tp-receipt{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;
+/* ── receipt / trip summary ──
+   margin:auto restated: the reset at the top of this file (*{margin:0})
+   took the browser's own centring off every <dialog>, and the receipt
+   opened pinned to the top-left corner of the screen. */
+.tp-receipt{margin:auto;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;
   background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);
   padding:28px;box-shadow:var(--shadow-hard-lg);}
 .tp-receipt::backdrop{background:var(--scrim);}
@@ -2611,7 +2614,7 @@ img.tp-driver-ava{object-fit:cover;}
 @media print{
   html.printing-receipt body *{visibility:hidden !important;}
   html.printing-receipt .tp-receipt,html.printing-receipt .tp-receipt *{visibility:visible !important;}
-  html.printing-receipt .tp-receipt{position:absolute;left:0;top:0;width:100%;max-height:none;overflow:visible;
+  html.printing-receipt .tp-receipt{position:absolute;left:0;top:0;margin:0;width:100%;max-height:none;overflow:visible;
     border:0;box-shadow:none;padding:0;background:#fff;}
   html.printing-receipt .tp-receipt *{color:#000 !important;background:transparent !important;border-color:#bbb !important;}
   html.printing-receipt .tp-receipt-actions{display:none !important;}
@@ -2660,37 +2663,213 @@ img.tp-driver-ava{object-fit:cover;}
 .acct-out:hover{color:var(--ink);}
 .acct-go{justify-content:center;text-decoration:none;}
 
-/* ============ PROFILE ============ */
-.pf-wrap{max-width:620px;}
-.pf-id{display:flex;align-items:center;gap:15px;min-width:0;margin:26px 0 30px;}
-.pf-av{flex:none;width:54px;height:54px;border-radius:50%;border:1px solid var(--line);
-  display:flex;align-items:center;justify-content:center;color:var(--silver);font-size:17px;font-weight:600;}
-.pf-idt{display:flex;flex-direction:column;gap:4px;min-width:0;}
-.pf-name{font-family:var(--serif);font-size:21px;font-weight:600;color:var(--ink);letter-spacing:.01em;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.pf-mail{font-size:var(--t-meta);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.pf-card{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);
-  padding:26px 26px 28px;margin-bottom:18px;}
-.pf-h{font-family:var(--serif);font-style:italic;font-weight:500;font-size:19px;color:var(--ink);margin:0 0 8px;}
-.pf-note{font-size:var(--t-body);line-height:1.65;color:var(--muted);margin:0 0 20px;max-width:52ch;}
-.pf-form{display:flex;flex-direction:column;gap:16px;align-items:stretch;}
-.pf-form .btn-ghost{align-self:flex-start;justify-content:center;}
-.pf-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
-  padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px;}
-.pf-rl{font-size:var(--t-meta);letter-spacing:var(--ls-label);text-transform:uppercase;color:var(--silver);font-weight:600;}
-.pf-rv{font-size:var(--t-meta);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
-.pf-saved{font-size:var(--t-meta);color:var(--signal-ink);margin:0;}
-.pf-out{align-self:flex-start;background:none;border:none;padding:8px 0;margin-top:6px;color:var(--muted);
-  font-size:var(--t-meta);letter-spacing:.14em;text-transform:uppercase;font-weight:600;transition:.2s var(--ease);}
-.pf-out:hover{color:var(--ink);}
-@media(max-width:560px){
-  .pf-card{padding:22px 18px 24px;}
-  .pf-name{font-size:21px;}
-  .pf-form .btn-ghost{align-self:stretch;}
-  /* an address is an identity — let it wrap rather than lose its end */
-  .pf-row{flex-direction:column;align-items:flex-start;gap:6px;}
-  .pf-rv{white-space:normal;overflow-wrap:anywhere;}
+/* ============ PROFILE — /profile (src/pages/Profile.tsx) ============
+   An account settings page in /support's voice: one serif heading, Inter
+   for everything else, hairline rows, sentence-case pills, the sheen on
+   the one action in hand. The first rebuild was a single panel of three
+   fields and the owner found it "too empty"; this is the fuller page —
+   five sections of read-only rows — without going back to the many
+   headed boxes he turned down on /support.
+
+   Desk: a pinned index on the left (heading, who is signed in, the five
+   sections) and the sections on the right, each a title, one line, and a
+   surface panel of rows. Under 960 the index goes — five short sections
+   are a scroll, not a place that needs a map — and under 640 the panels
+   lose their box for a hairline, as .sp-panel does, so the fields keep
+   the width a phone has to give. */
+.pf-grid{display:grid;gap:36px;}
+.pf-grid > *{min-width:0;}
+@media(min-width:960px){
+  .pf-grid{grid-template-columns:minmax(14rem,17rem) minmax(0,46rem);column-gap:clamp(56px,7vw,112px);
+    align-items:start;justify-content:start;}
+  .pf-side{position:sticky;top:var(--nav-clear);}
+  /* signed out there is no body: one column, the prompt under the heading */
+  .pf-grid.is-out{grid-template-columns:minmax(0,1fr);row-gap:28px;}
 }
+
+/* ── the side: heading, who, where ── */
+/* .sp-title's 56px "Your profile" is wider than this column; the page is
+   a tool, not /support's welcome, so the heading steps down a rung */
+.sp-title.pf-title{font-size:clamp(2.25rem,4vw,2.875rem);}
+.pf-who{margin:14px 0 0;display:flex;flex-direction:column;gap:2px;}
+.pf-who-n{font-size:var(--t-lead);font-weight:600;line-height:var(--lh-snug);color:var(--ink);overflow-wrap:anywhere;}
+.pf-who-e{font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--muted);overflow-wrap:anywhere;}
+.pf-index{display:none;}
+@media(min-width:960px){
+  .pf-index{display:block;margin-top:40px;}
+  .pf-index ul{list-style:none;margin:0;padding:0;border-left:1px solid var(--line);}
+  /* the rule under the list is the track; the current section owns a
+     2px stretch of it, in the highlight every focus ring already is */
+  .pf-index-a{display:flex;align-items:center;min-height:var(--tap);margin-left:-1px;padding:0 0 0 18px;
+    border-left:2px solid transparent;font-size:var(--t-body);font-weight:500;color:var(--muted);text-decoration:none;
+    transition:color var(--dur-ui) var(--ease-ui),border-color var(--dur-ui) var(--ease-ui);}
+  .pf-index-a.on{color:var(--ink);border-left-color:var(--highlight);}
+  .pf-index-a:focus-visible{outline:2px solid var(--highlight);outline-offset:2px;border-radius:var(--r-xs);}
+}
+@media(hover:hover) and (pointer:fine){.pf-index-a:not(.on):hover{color:var(--silver);}}
+
+/* signed out: the line, and the way in */
+.pf-signedout-p{margin:0 0 20px;font-size:var(--t-body);line-height:var(--lh-body);color:var(--silver);}
+
+/* ── sections ── */
+.pf-body{display:grid;gap:clamp(48px,6vw,64px);min-width:0;}
+.pf-sec{min-width:0;scroll-margin-top:var(--nav-clear);}
+.pf-sec-head{margin-bottom:16px;}
+.pf-sec-h{margin:0;font-size:var(--t-lead);font-weight:600;line-height:var(--lh-snug);color:var(--ink);}
+.pf-sec-h:focus{outline:none;}  /* focused by the index, not tabbed to */
+.pf-sec-d{margin:4px 0 0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);max-width:56ch;}
+
+/* The panel: the booking card's surface on anything wider than a phone,
+   a hairline on a phone (see the header). */
+.pf-panel{margin:0;min-width:0;border-top:1px solid var(--line);}
+@media(min-width:640px){
+  .pf-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:8px 32px 28px;}
+  .pf-panel.pf-rows{padding-bottom:8px;}
+}
+
+/* resolving: the first panel's outline, so nothing jumps when it fills */
+.pf-panel-sk{padding-top:28px;}
+.pf-sk{display:block;border-radius:var(--r-xs);background:var(--raised);}
+.pf-sk-h{width:40%;height:20px;margin-bottom:24px;}
+.pf-sk-f{height:var(--tap);margin-bottom:20px;}
+@media(prefers-reduced-motion:no-preference){.pf-sk{animation:pulse 1.4s ease-in-out infinite;}}
+
+/* ── rows: a label, a value, its Edit ── */
+.pf-row{display:grid;grid-template-columns:minmax(0,1fr);row-gap:4px;padding:18px 0;border-bottom:1px solid var(--line);}
+.pf-rows > .pf-row:last-child{border-bottom:0;}
+@media(min-width:640px){
+  .pf-row{grid-template-columns:10.5rem minmax(0,1fr);column-gap:24px;align-items:baseline;padding:20px 0;}
+  /* open, the label becomes the form's title and the fields take the
+     row's whole width rather than a column beside a word */
+  .pf-row.is-open{grid-template-columns:minmax(0,1fr);row-gap:0;}
+}
+.pf-row-k{font-size:var(--t-meta);font-weight:500;line-height:var(--lh-snug);color:var(--silver);}
+.pf-row.is-open .pf-row-k{font-size:var(--t-body);font-weight:600;color:var(--ink);}
+.pf-row-v{margin:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;align-items:baseline;}
+.pf-row.is-open .pf-row-v{display:block;}
+.pf-row-val{min-width:0;}
+.pf-v{display:block;font-size:var(--t-body);line-height:var(--lh-snug);color:var(--ink);overflow-wrap:anywhere;}
+.pf-v.is-none{color:var(--muted);}
+.pf-v-hint{display:block;margin-top:3px;font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--muted);}
+.pf-v-hint-solo{margin-top:0;}
+.pf-v-hint a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--silver-deep);text-underline-offset:3px;}
+@media(hover:hover) and (pointer:fine){.pf-v-hint a:hover{text-decoration-color:currentColor;}}
+.pf-addr{font-style:normal;}
+.pf-addr span{display:block;}
+.pf-dots{letter-spacing:.12em;color:var(--silver);}
+/* a 44px target without a 44px line */
+.sp-link.pf-edit{min-height:0;padding:12px 0;margin:-12px 0;font-size:var(--t-meta);white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+/* another row is open: its Edit steps back rather than vanishing, so the
+   page does not reflow under the form being typed into */
+.sp-link.pf-edit:disabled{color:var(--soft);text-decoration-color:transparent;cursor:default;}
+.pf-saved{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;font-size:var(--t-meta);font-weight:500;color:var(--signal-ink);}
+.pf-saved svg{display:block;}
+
+/* ── a row, open ── */
+.pf-form{margin-top:14px;}
+@media(prefers-reduced-motion:no-preference){.pf-form{animation:sp-more-in 260ms var(--ease-reveal) both;}}
+.pf-form .fld{margin-bottom:18px;max-width:32rem;}
+.pf-form .frow{max-width:32rem;gap:0 14px;}
+.pf-form .frow .fld{max-width:none;}
+.pf-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-top:4px;}
+.btn.pf-btn{flex:none;min-width:10rem;padding:0 28px;border-radius:var(--r-pill);text-transform:none;letter-spacing:.01em;
+  font-size:var(--t-body);
+  /* .btn's `transition:.3s` (all) faded the label in grey for a third of
+     a second each time the form went dirty; only the press is animated */
+  transition:transform var(--dur-press) var(--ease-ui),box-shadow var(--dur-ui) var(--ease-ui);}
+/* Nothing to save is not the same as busy saving: .btn.primary:disabled
+   is a half-faded sheen with a wait cursor, which on an untouched form
+   read as stuck. At rest the button steps back to a raised outline. */
+.btn.pf-btn:disabled:not([aria-busy]){background:var(--raised);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);
+  opacity:1;cursor:default;}
+@media(max-width:520px){.btn.pf-btn{width:100%;}.pf-acts{justify-content:center;}}
+.pf-fail{margin:0 0 16px;}
+.sp-link.pf-quiet{color:var(--muted);text-decoration-color:var(--line);}
+@media(hover:hover) and (pointer:fine){.sp-link.pf-quiet:hover{color:var(--ink);}}
+.pf-pwbox{position:relative;}
+.pf-pwbox input{padding-right:76px;}
+/* the whole height of the field is the target, not a word in it */
+.pf-show{position:absolute;top:0;right:0;bottom:0;padding:0 16px;background:none;border:0;cursor:pointer;
+  font:inherit;font-size:var(--t-meta);font-weight:500;color:var(--silver);border-radius:0 var(--r-sm) var(--r-sm) 0;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+@media(hover:hover) and (pointer:fine){.pf-show:hover{color:var(--ink);}}
+.pf-confirm-h{margin:0;font-size:var(--t-body);font-weight:600;line-height:var(--lh-snug);color:var(--ink);}
+.pf-confirm-d{margin:6px 0 18px;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);max-width:52ch;}
+
+/* ── payments ── */
+.pf-sub-h{margin:20px 0 6px;font-size:var(--t-body);font-weight:600;line-height:var(--lh-snug);color:var(--ink);}
+.pf-sub-h-2{margin-top:28px;}
+@media(max-width:639px){.pf-panel > .pf-sub-h:first-child{margin-top:22px;}}
+.pf-methods{list-style:none;margin:0;padding:0;}
+.pf-method{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:18px;align-items:start;padding:12px 0 4px;}
+.pf-method-t{min-width:0;padding-top:2px;}
+.pf-method-ic{font-size:var(--t-lead);font-weight:500;line-height:1;}
+.pf-method-n{display:block;font-size:var(--t-body);font-weight:600;line-height:var(--lh-snug);color:var(--ink);}
+.pf-method-d{display:block;margin-top:4px;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);max-width:52ch;}
+
+/* the history: one line a payment, the whole line the control, like
+   /support's ways — on a phone the target is the row, not a word in it */
+.pf-hist{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line);}
+.pf-hist li{border-bottom:1px solid var(--line);}
+.pf-hist-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:20px;
+  width:100%;min-height:68px;padding:14px 0;background:none;border:0;font:inherit;text-align:left;color:var(--ink);
+  text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  transition:transform var(--dur-press) var(--ease-ui);}
+.pf-hist-row:active{transform:scale(.985);}
+.pf-hist-row:focus-visible{outline:2px solid var(--highlight);outline-offset:4px;border-radius:var(--r-xs);}
+.pf-hist-main{min-width:0;display:flex;flex-direction:column;gap:3px;}
+.pf-hist-route{font-size:var(--t-body);font-weight:500;line-height:var(--lh-snug);color:var(--ink);overflow-wrap:anywhere;}
+.pf-hist-to{color:var(--silver-deep);}
+.pf-hist-meta{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--muted);}
+.pf-hist-ref{font-variant-numeric:tabular-nums;letter-spacing:.04em;}
+.pf-hist-money{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;}
+.pf-hist-amt{font-size:var(--t-body);font-weight:600;line-height:var(--lh-tight);font-variant-numeric:tabular-nums;color:var(--ink);}
+/* the word carries the state; the colour only repeats it */
+.pf-hist-st{font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--muted);white-space:nowrap;}
+.pf-hist-st.pay-paid{color:var(--signal-ink);}
+.pf-hist-st.pay-pending{color:var(--silver);}
+.pf-hist-st.pay-failed{color:var(--alert-ink);}
+.pf-hist-go{display:flex;align-items:center;gap:6px;font-size:var(--t-meta);font-weight:500;color:var(--silver);}
+.pf-hist-chev{display:grid;place-items:center;color:var(--silver-deep);transition:transform var(--dur-ui) var(--ease-ui);}
+.pf-hist-chev svg{transform:scaleX(-1);}  /* the set has a left chevron only */
+@media(hover:hover) and (pointer:fine){
+  .pf-hist-row:hover .pf-hist-go{color:var(--ink);}
+  .pf-hist-row:hover .pf-hist-chev{transform:translateX(2px);color:var(--ink);}
+}
+/* a phone keeps the chevron and lets the word go — it is still read out */
+@media(max-width:520px){
+  .pf-hist-row{column-gap:14px;}
+  .pf-hist-go-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;}
+}
+.pf-hist-all{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin:8px 0 0;}
+.pf-hist-count{font-size:var(--t-meta);color:var(--muted);}
+.pf-hist-stale{margin:8px 0 0;font-size:var(--t-meta);color:var(--alert-ink);}
+.pf-hist-stale .sp-link{min-height:0;padding:12px 0;margin:-12px 0;}
+.pf-hist-note{padding:10px 0 2px;}
+.pf-hist-note-h{margin:0;font-size:var(--t-body);font-weight:600;line-height:var(--lh-snug);color:var(--ink);}
+.pf-hist-note-p{margin:4px 0 2px;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);max-width:52ch;}
+.pf-hist-sk-row{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1px solid var(--line);}
+.pf-sk-a{width:55%;height:14px;}
+.pf-sk-b{width:14%;height:14px;}
+
+/* ── account: the ways on, sign out, and leaving ── */
+.pf-panel .pf-ways{border-top:0;}
+.pf-way{min-height:76px;}
+.pf-way-go svg{transform:scaleX(-1);}  /* the set has a left chevron only */
+@media(hover:hover) and (pointer:fine){.sp-way:hover .pf-way-go{transform:translateX(2px);}}
+.sp-link.pf-out{margin-top:8px;color:var(--muted);text-decoration-color:var(--line);}
+@media(hover:hover) and (pointer:fine){.sp-link.pf-out:hover{color:var(--ink);}}
+.pf-leave{margin-top:16px;padding-top:22px;border-top:1px solid var(--line);}
+.pf-leave-h{margin:0;font-size:var(--t-body);font-weight:600;line-height:var(--lh-snug);color:var(--ink);}
+.pf-leave-d{margin:4px 0 0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);max-width:52ch;}
+
+/* ── "Billed to" on the receipt (TripReceipt), in the receipt's own
+   voice: the uppercase silver label its facts already use ── */
+.tp-billed{margin:14px 0 18px;padding:14px 0 0;border-top:1px solid var(--line);}
+.tp-billed-h{margin:0 0 6px;font-size:var(--t-meta);letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--silver);}
+.tp-billed-a{display:flex;flex-direction:column;gap:2px;font-style:normal;font-size:var(--t-body);line-height:var(--lh-snug);
+  color:var(--ink);overflow-wrap:anywhere;}
 /* auth failures: field problems under their control, everything else in one
    line above the button, where the eye already is when the tap does nothing */
 input.txt.invalid{border-color:var(--alert);}

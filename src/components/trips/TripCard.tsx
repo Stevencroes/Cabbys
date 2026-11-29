@@ -28,7 +28,7 @@
 //   · Never state what is not recorded. No cancellation time (there is no
 //     column), no payment the webhook did not write, no refund that
 //     nothing in this project can perform.
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { cancelRide } from "../../lib/rides";
 import {
@@ -48,6 +48,7 @@ import { supportHref, type SupportTopic } from "../../lib/supportRequest";
 import TripFlight from "../TripFlight";
 import PickupPin from "../PickupPin";
 import TripReceipt from "./TripReceipt";
+import type { BilledTo } from "../../lib/billing";
 
 export interface Ride extends TripRow {
   id: string;
@@ -210,11 +211,45 @@ function ContactPanel({
 /** Closer than this, an upcoming trip is never folded. */
 const SOON_MS = 24 * 3_600_000;
 
+/** The fare in dollars, as every price on the site is shown. Stored in florins. */
+export function fareUsdOf(ride: Ride): number {
+  return Number(ride.fare_total ?? ride.price ?? 0) / AWG_PER_USD;
+}
+
+/**
+ * Everything the receipt says about a ride, worked out in one place so the
+ * trip card and the profile's payment history print the same document for
+ * the same trip. Offered only on a COMPLETED trip (see the card's actions):
+ * a "Trip summary" saying payment was not taken online would be false for
+ * a card hold still waiting on a ride ahead.
+ */
+export function receiptFor(ride: Ride, now: number): Omit<ComponentProps<typeof TripReceipt>, "onClose" | "billing"> {
+  const state = tripState(ride, now);
+  const pay = paymentState(ride);
+  const money = paymentWords(pay, state.placement);
+  const fare = fareUsdOf(ride);
+  return {
+    isReceipt: pay === "paid",
+    bookingRef: ride.booking_ref ?? refFromRideId(ride.id),
+    when: arubaLabel(state.pickupAt),
+    from: ride.pickup_location,
+    to: ride.dropoff_location,
+    vehicle: vehicleName(ride),
+    driver: ride.driver_name ?? null,
+    payment: money.label,
+    totalLabel: money.total,
+    total: fare > 0 ? formatUsd(fare) : null,
+    issued: `${formatDate(todayInAruba(now))} · ${formatTime(nowInAruba(now))}`,
+  };
+}
+
 export default function TripCard({
-  ride, now, onCancelled, onBookAgain, lead = false,
+  ride, now, onCancelled, onBookAgain, lead = false, billing = null,
 }: {
   ride: Ride;
   now: number;
+  /** what the guest set on /profile to appear on their receipts */
+  billing?: BilledTo | null;
   onCancelled: (id: string) => void;
   /** repeats the same route; absent where booking is not available */
   onBookAgain?: (ride: Ride) => void;
@@ -232,7 +267,7 @@ export default function TripCard({
   const state = tripState(ride, now);
   const { status, placement, active, pickupAt } = state;
   const pay = paymentState(ride);
-  const fare = Number(ride.fare_total ?? ride.price ?? 0) / AWG_PER_USD;
+  const fare = fareUsdOf(ride);
   const vehicle = vehicleName(ride);
   const bookingRef = ride.booking_ref ?? refFromRideId(ride.id);
   const when = arubaLabel(pickupAt);
@@ -583,20 +618,7 @@ export default function TripCard({
       )}
 
       {receipt && (
-        <TripReceipt
-          onClose={() => setReceipt(false)}
-          isReceipt={pay === "paid"}
-          bookingRef={bookingRef}
-          when={when}
-          from={ride.pickup_location}
-          to={ride.dropoff_location}
-          vehicle={vehicle}
-          driver={ride.driver_name ?? null}
-          payment={money.label}
-          totalLabel={money.total}
-          total={fare > 0 ? formatUsd(fare) : null}
-          issued={`${formatDate(todayInAruba(now))} · ${formatTime(nowInAruba(now))}`}
-        />
+        <TripReceipt onClose={() => setReceipt(false)} billing={billing} {...receiptFor(ride, now)} />
       )}
     </article>
   );

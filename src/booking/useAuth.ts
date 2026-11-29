@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { User } from "@supabase/supabase-js";
+import type { Billing } from "../lib/billing";
 
 /** Supabase's own floor is 6. We ask for 8, and check before submitting. */
 export const PASSWORD_MIN = 8;
@@ -114,11 +115,28 @@ export function useAuth() {
     updatePassword: (password: string) => supabase.auth.updateUser({ password }),
     /**
      * The profile page's save. `data` merges into user_metadata, which the
-     * account holder owns and can write — fine for a name and a number,
-     * and never the place for anything the server has to trust.
+     * account holder owns and can write — fine for a name, a number and
+     * what goes on their own receipts, and never the place for anything
+     * the server has to trust.
+     *
+     * The merge is one level deep: `billing` replaces the stored object
+     * whole, so callers send all of it, never one field.
      */
-    updateProfile: (fields: { full_name?: string; phone?: string }) =>
+    updateProfile: (fields: { full_name?: string; phone?: string; billing?: Billing }) =>
       supabase.auth.updateUser({ data: fields }),
-    signOut: () => supabase.auth.signOut(),
+    /**
+     * Ends this device's session only. The library's default scope is
+     * "global", so a plain signOut() on a hotel-lobby computer also signed
+     * the guest out on their own phone — and made "Sign out of all
+     * devices" below a duplicate of the ordinary button.
+     */
+    signOut: () => supabase.auth.signOut({ scope: "local" }),
+    /**
+     * Ends every session this account has, here included — a phone left
+     * in a taxi, a hotel lobby computer. The scope is named, not left to
+     * the library's default, so neither button changes meaning if that
+     * default does.
+     */
+    signOutEverywhere: () => supabase.auth.signOut({ scope: "global" }),
   };
 }
