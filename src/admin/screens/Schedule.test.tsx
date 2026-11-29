@@ -95,6 +95,23 @@ describe("the schedule", () => {
     expect(screen.getByText(sunday ? "Yesterday" : "Tomorrow")).toBeInTheDocument();
   });
 
+  // The day lives in the address, so the dashboard's week chart can open
+  // one, and a link that is not a date still opens a working screen.
+  it("opens on the day named in the address", () => {
+    const later = addDays(today, 3);
+    state.board = makeBoard({ rides: [makeRide({ scheduledAt: at(later, 14) })] });
+    render(<MemoryRouter initialEntries={[`/admin/schedule?day=${later}`]}><Schedule /></MemoryRouter>);
+    expect(screen.getByText("14:00")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Back to today" })).toBeInTheDocument();
+  });
+
+  it("opens on today when the address does not name a date", () => {
+    state.board = makeBoard({ rides: [makeRide({ scheduledAt: at(today, 9) })] });
+    render(<MemoryRouter initialEntries={["/admin/schedule?day=next-tuesday"]}><Schedule /></MemoryRouter>);
+    expect(screen.getByText("Today")).toBeInTheDocument();
+    expect(screen.getByText("09:00")).toBeInTheDocument();
+  });
+
   // A ride with no date belongs to no day, so it would appear on none of
   // them — invisible on the one screen whose job is to notice what is
   // not covered. It is filed under today, under its own heading, rather

@@ -25,8 +25,8 @@
 // this database is six columns on a driver, with no availability of its
 // own beyond whether that driver is on duty. What a real fleet would
 // take is written down in the report this work came with.
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   addDays, arubaDayOf, formatDateShort, todayInAruba, weekDays, weekdayShort, weekRangeLabel,
 } from "../../lib/datetime";
@@ -47,8 +47,15 @@ function hourOf(iso: string | null): number | null {
 
 export default function Schedule() {
   const { rides, ridesError, drivers, loading, refresh } = useBoard();
-  const [day, setDay] = useState(() => todayInAruba());
+  // The day lives in the address, so the dashboard's week chart can open
+  // one ("?day=2026-11-30"), and Back from a ride lands on the day it was
+  // opened from rather than snapping to today. Anything that is not a
+  // date is today, so a mangled link still opens a working screen.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("day");
   const today = todayInAruba();
+  const day = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : today;
+  const setDay = (d: string) => setParams(d === today ? {} : { day: d }, { replace: true });
 
   const clash = useMemo(() => collisions(rides), [rides]);
   const suspended = useMemo(

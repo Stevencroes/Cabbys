@@ -31,7 +31,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import RouteMap from "../../components/booking/RouteMap";
-import { jobDate, jobTime, relativeWhen } from "../../driver/JobCard";
+import { jobDate, jobTime, relativeWhen, shortAirport } from "../../driver/JobCard";
 import { findPlaceByName, selFromCustom, selFromPlace, AREAS, type PlaceSel } from "../../data/places";
 import { formatFlightNumber } from "../../lib/flight";
 import { normalizePhone } from "../../lib/contact";
@@ -550,11 +550,16 @@ export default function RideView() {
   );
 }
 
-/** "Airport → Ritz-Carlton" — the headline form, short enough to be a
-    title. The exact names are spelled out in the facts below it. */
+/** "The Ritz-Carlton Aruba → Airport" — the headline form. The exact
+    names are spelled out in the facts below it.
+
+    The airport is "Airport" here as it is on every list on the board
+    (shortAirport), and nothing else is cut. It used to cut each end at
+    24 characters, which made the commonest ride on the island read
+    "… → Queen Beatrix Internatio…" in the one place it is the title; a
+    title that is too long wraps, it does not lose the end of a word. */
 function shortRoute(r: AdminRide): string {
-  const trim = (s: string) => (s.length > 26 ? `${s.slice(0, 24)}…` : s || "—");
-  return `${trim(r.pickup)} → ${trim(r.dropoff)}`;
+  return `${shortAirport(r.pickup) || "—"} → ${shortAirport(r.dropoff) || "—"}`;
 }
 
 function Screenframe({ children }: { children: React.ReactNode }) {

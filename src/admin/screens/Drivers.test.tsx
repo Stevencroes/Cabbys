@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import type { Board } from "../BoardContext";
@@ -81,8 +81,41 @@ describe("the driver directory", () => {
   it("calls a driver on hold what they are, rather than merely offline", () => {
     state.board = makeBoard({ drivers: [makeDriver({ status: "suspended" })] });
     renderList();
-    expect(screen.getByText("On hold")).toBeInTheDocument();
-    expect(screen.getByText(/can't take new work/i)).toBeInTheDocument();
+    // in the row, not the "On hold" count above the table
+    const row = screen.getByText("Ana Croes").closest("tr") as HTMLElement;
+    expect(within(row).getByText("On hold")).toBeInTheDocument();
+    expect(within(row).getByText(/can't take new work/i)).toBeInTheDocument();
+  });
+
+  // The fleet's make-up moved here from the dashboard's donut: four
+  // readings over the rows they count, with the one that wants a
+  // decision marked in words as well as colour.
+  it("counts the fleet over the table, and says who is waiting on a decision", () => {
+    state.board = makeBoard({
+      drivers: [
+        makeDriver({ id: "d1", isOnline: true }),
+        makeDriver({ id: "d2", fullName: "Luis Wever" }),
+        makeDriver({ id: "d3", fullName: "Rudy Tromp", status: "pending" }),
+        makeDriver({ id: "d4", fullName: "Jair Maduro", status: "suspended" }),
+      ],
+    });
+    renderList();
+    const fig = (label: string) => screen.getAllByText(label).find((e) => e.closest(".adm-fig"))!.closest(".adm-fig") as HTMLElement;
+    expect(within(fig("Approved")).getByText("2")).toBeInTheDocument();
+    expect(within(fig("Approved")).getByText("of 4 on the books")).toBeInTheDocument();
+    expect(within(fig("On duty now")).getByText("1")).toBeInTheDocument();
+    expect(fig("Waiting for review")).toHaveClass("alarm");
+    expect(within(fig("Waiting for review")).getByText(/outside the portal until approved/)).toBeInTheDocument();
+  });
+
+  // The counts are of the fleet, not of the search: a search that
+  // matches nobody keeps them in place rather than collapsing the page.
+  it("keeps the fleet counts when a search matches nobody", () => {
+    state.board = makeBoard({ drivers: [makeDriver()] });
+    renderList();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+    expect(screen.getByText("Nobody matches that.")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for review")).toBeInTheDocument();
   });
 
   // A drivers row with no user_id is a record of a person, not an

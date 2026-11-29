@@ -21,6 +21,11 @@
 //    been run the select succeeds and returns zero rows, and an operator
 //    told "no drivers yet" would go and re-create people who are
 //    already there.
+//  · The fleet in four numbers sits above the table: who can work, who
+//    is working, who is waiting on a decision and who is on hold. It was
+//    a donut on the dashboard until November 2026, where it was a
+//    picture of a directory fact on the one screen that is not about
+//    drivers; here it sits over the rows it counts.
 //  · Waiting sorts first. It is the only row on this screen with a
 //    deadline on it: a driver who applied yesterday is sitting outside
 //    the portal looking at "Application received" until somebody acts.
@@ -32,7 +37,8 @@ import { jobTime, shortAirport } from "../../driver/JobCard";
 import { useBoard } from "../BoardContext";
 import { currentRide } from "../lib/attention";
 import { isLive, type AdminRide } from "../lib/admin";
-import { Chip, Empty, Head, Search, Skeleton, Unreadable, type Tone } from "../ui";
+import { fleetMix } from "../lib/stats";
+import { Chip, Empty, Figures, Head, Search, Skeleton, Unreadable, type Tone } from "../ui";
 
 const ORDER: Record<DriverStatus, number> = { pending: 0, approved: 1, suspended: 2 };
 
@@ -68,7 +74,7 @@ export default function Drivers() {
       .filter((d) => !q || [d.fullName, d.phone, d.plate, vehicleLabel(d)].some((v) => (v ?? "").toLowerCase().includes(q)));
   }, [drivers, query]);
 
-  const waiting = drivers.filter((d) => d.status === "pending").length;
+  const fleet = fleetMix(drivers, rides);
 
   return (
     <div className="adm-view">
@@ -76,11 +82,7 @@ export default function Drivers() {
         <Head
           kick="Drivers"
           title={<>Who can <em>drive.</em></>}
-          lead={
-            loading
-              ? undefined
-              : `${drivers.length} driver${drivers.length === 1 ? "" : "s"}${waiting > 0 ? ` · ${waiting} waiting on approval` : ""}. Open one for their car, their paperwork, their work and their money.`
-          }
+          lead="Open a driver for their car, their paperwork, their work and their money."
           action={
             <Search label="Search drivers" placeholder="Name, number, plate" value={query} onChange={setQuery} />
           }
@@ -100,9 +102,24 @@ export default function Drivers() {
             line="No drivers yet."
             hint="A driver appears here as soon as they have a row in the drivers table. They sign in at /drive with the account Cabby's set up for them."
           />
-        ) : shown.length === 0 ? (
-          <Empty line="Nobody matches that." hint={`No driver's name, number or plate contains "${query.trim()}".`} />
         ) : (
+          <>
+          <Figures
+            items={[
+              { label: "Approved", value: String(fleet.approved), note: `of ${drivers.length} on the books` },
+              { label: "On duty now", value: String(fleet.onDuty), note: "online, or on a ride" },
+              {
+                label: "Waiting for review",
+                value: String(fleet.pending),
+                alarm: fleet.pending > 0,
+                note: fleet.pending > 0 ? "outside the portal until approved" : "nobody waiting",
+              },
+              { label: "On hold", value: String(fleet.suspended), note: "can't take new work" },
+            ]}
+          />
+          {shown.length === 0 ? (
+            <Empty line="Nobody matches that." hint={`No driver's name, number or plate contains "${query.trim()}".`} />
+          ) : (
           <div className="adm-tablewrap">
             <div className="adm-scroll">
               <table className="adm-table">
@@ -188,6 +205,8 @@ export default function Drivers() {
               </table>
             </div>
           </div>
+          )}
+          </>
         )}
       </div>
     </div>

@@ -38,6 +38,19 @@ beforeEach(() => {
 });
 
 describe("the ride command view", () => {
+  // The route is the page's title. It used to cut each end at 24
+  // characters — "… → Queen Beatrix Internatio…" on the commonest ride
+  // on the island. The airport is "Airport", as on every list; nothing
+  // else is cut.
+  it("titles the ride with its whole route, the airport named as on every list", () => {
+    state.board = makeBoard({
+      rides: [makeRide({ pickup: "Bucuti & Tara Beach Resort Eagle Beach", dropoff: "Queen Beatrix International Airport" })],
+      drivers: [makeDriver()],
+    });
+    renderRide();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bucuti & Tara Beach Resort Eagle Beach → Airport");
+  });
+
   // The whole design of the screen: a control the database would refuse
   // is absent, with the reason in its place, rather than sitting there
   // greyed out teaching an operator that buttons mean nothing.

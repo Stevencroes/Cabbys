@@ -1,12 +1,19 @@
 // The board's charts, drawn by hand.
 //
 // Inline SVG and plain React, not a chart library, and on purpose: the
-// board needs five shapes (a tile, a donut, a ring, columns and a line),
-// package.json carries no charting dependency, and the libraries that
-// would draw these bring their own type, their own colours and their own
-// tooltip — a second design language arriving in a bundle, which is the
-// one thing a screen on this board may never do. Everything below reads
-// the board's own tokens, so the charts change when the board does.
+// board needs two shapes (a stat tile and columns), package.json carries
+// no charting dependency, and the libraries that would draw these bring
+// their own type, their own colours and their own tooltip — a second
+// design language arriving in a bundle, which is the one thing a screen
+// on this board may never do. Everything below reads the board's own
+// tokens, so the charts change when the board does.
+//
+// There were five shapes. The donut, the ring and the line went in
+// November 2026 with the charts that used them, when the owner asked for
+// the dashboard's graphs "to a minimum" (see the note at the top of
+// screens/Dashboard.tsx). A shape with no chart left to draw is code
+// nobody reads until it is wrong; git has them if a screen ever wants
+// one back.
 //
 // The rules every chart here keeps, each one a fault it is written
 // against:
@@ -21,28 +28,24 @@
 //    blue (--c-3) is under 3:1 against a white card, so it is legible only
 //    as a fill with its number written next to it in ink, never as type.
 //  · THE TOOLTIP ENHANCES, IT NEVER GATES. Every chart has a table view one
-//    click away, and the donut's legend carries every number. Nothing on
-//    this board is readable only by hovering.
-//  · MARKS ARE THIN. Columns cap at 24px with a 4px rounded end and a
-//    square foot on the baseline; lines are 2px; gridlines are solid
-//    hairlines. A dashboard of thick saturated blocks reads as a toy.
+//    click away. Nothing on this board is readable only by hovering.
+//  · MARKS ARE THIN. Columns cap at 14px with a rounded end and a square
+//    foot on the baseline; gridlines are solid hairlines. A dashboard of
+//    thick saturated blocks reads as a toy.
 //
-// Colour follows the house rule, not a categorical wheel: only two
-// colours on this board carry meaning — signal is live, alert is wrong —
-// and the charts keep it. Harbour blue (--c-1) is the series itself, its
-// lighter step (--c-3) is "booked, not yet driven", teal is a car on the
-// road and clay is a ride nobody is driving. The tokens and the validator
-// run behind them are in admin.css, under THE PAPER LAYER.
+// Colour is by role, never by rank: blue (--c-1) is the series itself,
+// its lighter step (--c-3) a period still filling, and red (--c-4) a
+// ride nobody is driving. The tokens and the validator run behind them
+// are in admin.css, under THE PAPER LAYER.
 import {
-  useId, useLayoutEffect, useRef, useState,
-  type KeyboardEvent, type PointerEvent, type ReactNode,
+  useId, useLayoutEffect, useRef, useState, type ReactNode,
 } from "react";
 import { usd } from "./lib/money";
 
 /* ── shared pieces ───────────────────────────────────────────────────── */
 
-/** The five chart colours, by role. Each maps to a --c-* token. */
-export type Tone = "c1" | "c2" | "c3" | "c4" | "amber" | "purple" | "other";
+/** The chart colours, by role. Each maps to a --c-* token. */
+export type Tone = "c1" | "c2" | "c3" | "c4" | "other";
 
 /**
  * The width a chart actually has, so it can be drawn at that width.
@@ -280,7 +283,7 @@ export function Tile({ label, value, icon, note, delta, alarm, wait, fail }: {
   );
 }
 
-function DeltaLine({ d }: { d: Delta }) {
+export function DeltaLine({ d }: { d: Delta }) {
   if (d.change === null) {
     return <div className="adm-delta">Nothing to compare — {d.against} earned nothing</div>;
   }
@@ -299,155 +302,28 @@ function DeltaLine({ d }: { d: Delta }) {
   );
 }
 
-/* ── the donut ───────────────────────────────────────────────────────── */
-
-export interface Slice {
-  key: string;
-  label: string;
-  value: number;
-  tone: Tone;
-}
-
 /**
- * Part to whole, for five parts or fewer, with every number in the
- * legend beside it.
+ * The number a chart card leads with, above the chart that explains it.
  *
- * A donut rather than a stacked bar because the question is "how is
- * today made up", read at a glance, and the parts are few and far
- * apart. The legend is what makes it a reading rather than a picture:
- * each row has the mark, the word, the count and the share, so the ring
- * is never the only place a number lives. Hovering a slice puts its
- * figure in the middle; moving off puts the total back.
+ * A chart says how the weeks went; it does not say how much, and an
+ * operator reads the card for how much first. So each chart card opens
+ * with its figure — the week ahead's ride count, the last seven days'
+ * takings — and the shape underneath answers the question the figure
+ * raises. One figure per card: two would be a tile row inside a card.
  */
-export function Donut({ slices, total, totalLabel, note, label }: {
-  slices: Slice[];
-  total: number;
-  totalLabel: string;
-  /** the grey line under the total, as the reference has under "4.890" */
+export function Lead({ value, note, alarm, children }: {
+  value: string;
   note?: string;
-  /** what the whole donut is, for a screen reader */
-  label: string;
+  /** a figure that is a problem when it is not zero; the note says why */
+  alarm?: boolean;
+  /** a delta line, when the figure has something to be compared with */
+  children?: ReactNode;
 }) {
-  const [hot, setHot] = useState<string | null>(null);
-  const size = 140;
-  // the reference's ring is thick — about a third of its radius
-  const stroke = 22;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const drawn = slices.filter((s) => s.value > 0);
-  // A 2px gap in the card's colour between touching slices, and none
-  // when one slice is the whole ring — a gap there would be a crack.
-  const gap = drawn.length > 1 ? 2 : 0;
-  let at = 0;
-  const active = slices.find((s) => s.key === hot) ?? null;
-
   return (
-    <div className="adm-donutwrap">
-    <div className="adm-donuthead">
-      <b>{total} {totalLabel}</b>
-      {note && <span>{note}</span>}
-    </div>
-    <div className="adm-donut">
-      <div className="adm-donutfig">
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label}>
-          <circle cx={size / 2} cy={size / 2} r={r} className="track" strokeWidth={stroke} fill="none" />
-          <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
-            {drawn.map((s) => {
-              const len = (s.value / total) * c;
-              const dash = Math.max(len - gap, 0.75);
-              const el = (
-                <circle
-                  key={s.key}
-                  cx={size / 2}
-                  cy={size / 2}
-                  r={r}
-                  fill="none"
-                  strokeWidth={hot === s.key ? stroke + 4 : stroke}
-                  className={`seg t-${s.tone}${hot && hot !== s.key ? " dim" : ""}`}
-                  strokeDasharray={`${dash} ${c - dash}`}
-                  strokeDashoffset={-at}
-                  onPointerEnter={() => setHot(s.key)}
-                  onPointerLeave={() => setHot(null)}
-                />
-              );
-              at += len;
-              return el;
-            })}
-          </g>
-        </svg>
-        {/* empty, as the reference's is, until a slice is pointed at —
-            the total already leads the card */}
-        {active && (
-          <div className="adm-donutc" aria-hidden="true">
-            <b>{active.value}</b>
-            <span>{active.label}</span>
-          </div>
-        )}
-      </div>
-      <ul className="adm-legend">
-        {slices.map((s) => (
-          <li
-            key={s.key}
-            className={hot === s.key ? "on" : ""}
-            onPointerEnter={() => setHot(s.key)}
-            onPointerLeave={() => setHot(null)}
-          >
-            <i className={`adm-sw t-${s.tone}`} aria-hidden="true" />
-            <span className="pc">{total ? Math.round((s.value / total) * 100) : 0}%</span>
-            <span className="lb">{s.label}</span>
-            <b className="vl">{s.value}</b>
-          </li>
-        ))}
-      </ul>
-    </div>
-    </div>
-  );
-}
-
-/* ── the ring ────────────────────────────────────────────────────────── */
-
-/**
- * One ratio against its whole: "5 of 8 driven". A meter, drawn round.
- * The unfilled track is a lighter step of the same ground, so the whole
- * circle reads as one instrument and the fill reads as how far along it
- * is. The fraction is said in words beside it, never left to the arc.
- */
-export function Ring({ value, of, tone = "c1", label, figure, note }: {
-  value: number;
-  of: number;
-  tone?: Tone;
-  /** optional — inside a titled Card the title already says it */
-  label?: string;
-  figure: string;
-  note?: string;
-}) {
-  const size = 64;
-  const stroke = 7;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const share = of > 0 ? Math.min(1, value / of) : 0;
-  const pct = Math.round(share * 100);
-  return (
-    <div className="adm-ring">
-      <div className="adm-ringfig">
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-          <circle cx={size / 2} cy={size / 2} r={r} className={`track t-${tone}`} strokeWidth={stroke} fill="none" />
-          {share > 0 && (
-            <circle
-              cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke}
-              className={`seg t-${tone}`} strokeLinecap="round"
-              strokeDasharray={`${share * c} ${c}`}
-              transform={`rotate(-90 ${size / 2} ${size / 2})`}
-            />
-          )}
-        </svg>
-        <span className="pc">{pct}%</span>
-      </div>
-      <div className="adm-ringt">
-        {label && <div className="k">{label}</div>}
-        <div className="v">{figure}</div>
-        {note && <div className="n">{note}</div>}
-      </div>
+    <div className={`adm-lead${alarm ? " alarm" : ""}`}>
+      <b>{value}</b>
+      {note && <span className="n">{note}</span>}
+      {children}
     </div>
   );
 }
@@ -479,7 +355,7 @@ export interface Column {
  * exist to replace.
  */
 export function Columns({
-  columns, format, tick = format, integer, height = 200, selected, onSelect, describe, track,
+  columns, format, tick = format, integer, height = 200, selected, onSelect, onOpen, describe, track,
 }: {
   columns: Column[];
   format: (n: number) => string;
@@ -489,6 +365,10 @@ export function Columns({
   height?: number;
   selected?: string | null;
   onSelect?: (key: string) => void;
+  /** each column is a way INTO its period (the dashboard's week opens a
+      day on the schedule) — a plain button, never a pressed toggle, so a
+      screen reader is not told it picked something that stays picked */
+  onOpen?: (key: string) => void;
   /** the sentence a screen reader hears for one column */
   describe: (c: Column) => string;
   /** the reference's pale full-height track behind each column */
@@ -555,7 +435,7 @@ export function Columns({
           );
         })}
       </svg>
-      <div className="adm-hits" role={onSelect ? "group" : "list"}>
+      <div className="adm-hits" role={onSelect || onOpen ? "group" : "list"}>
         {columns.map((c, i) => {
           const common = {
             className: "adm-hit",
@@ -568,6 +448,8 @@ export function Columns({
           };
           return onSelect ? (
             <button key={c.key} {...common} type="button" aria-pressed={selected === c.key} onClick={() => onSelect(c.key)} />
+          ) : onOpen ? (
+            <button key={c.key} {...common} type="button" onClick={() => onOpen(c.key)} />
           ) : (
             <span key={c.key} {...common} role="listitem" tabIndex={0} />
           );
@@ -600,163 +482,6 @@ function Tip({ x, y, width, children }: { x: number; y: number; width: number; c
   );
 }
 
-/* ── the line ────────────────────────────────────────────────────────── */
-
-/**
- * A smooth path through every point that never overshoots them.
- *
- * The reference draws its line as a curve, and the owner asked for that
- * look. A plain Catmull-Rom or Bézier smoothing would bulge past a peak
- * and under a trough — a day with 2 rides drawn dipping toward 1 — which
- * is a chart inventing data. Monotone cubic interpolation (Fritsch and
- * Carlson) keeps the curve inside each pair of neighbouring values, so it
- * is smooth without saying anything the numbers do not.
- */
-function smoothPath(pts: [number, number][]): string {
-  const n = pts.length;
-  if (n < 3) return pts.map(([px, py], i) => `${i ? "L" : "M"}${px},${py}`).join("");
-  const dx: number[] = [];
-  const m: number[] = [];
-  for (let i = 0; i < n - 1; i++) {
-    dx.push(pts[i + 1][0] - pts[i][0]);
-    m.push((pts[i + 1][1] - pts[i][1]) / dx[i]);
-  }
-  const t: number[] = [m[0]];
-  for (let i = 1; i < n - 1; i++) t.push(m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2);
-  t.push(m[n - 2]);
-  for (let i = 0; i < n - 1; i++) {
-    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
-    const a = t[i] / m[i];
-    const b = t[i + 1] / m[i];
-    const h = a * a + b * b;
-    if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
-  }
-  let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 0; i < n - 1; i++) {
-    const [x0, y0] = pts[i];
-    const [x1, y1] = pts[i + 1];
-    const h = dx[i] / 3;
-    d += `C${x0 + h},${y0 + t[i] * h} ${x1 - h},${y1 - t[i + 1] * h} ${x1},${y1}`;
-  }
-  return d;
-}
-
-export interface Point {
-  key: string;
-  tick: string;
-  label: string;
-  value: number;
-}
-
-/**
- * One series over time, as a 2px line over a 10% wash.
- *
- * The crosshair finds the day: a hairline tracks the pointer and snaps
- * to the nearest point, so the reader aims at a date rather than at a
- * 2px line. Arrow keys walk the same crosshair for a keyboard. The last
- * point carries its own value at the end of the line — the one label
- * worth writing on a trend, because it is the one being asked about.
- */
-export function Line({ points, format, integer, height = 200, label }: {
-  points: Point[];
-  format: (n: number) => string;
-  integer?: boolean;
-  height?: number;
-  label: string;
-}) {
-  const [ref, width] = useWidth<HTMLDivElement>();
-  const [hot, setHot] = useState<number | null>(null);
-  const gradient = useId().replace(/:/g, "");
-
-  const ticks = niceScale(Math.max(...points.map((p) => p.value), 0), { integer });
-  const top = ticks[ticks.length - 1];
-  const left = Math.max(...ticks.map((t) => textWidth(format(t)))) + 12;
-  // room past the last point for its own value, written beside the dot
-  // rather than over the line it ends
-  const right = Math.max(...ticks.map((t) => textWidth(format(t)))) + 14;
-  const bottom = 30;
-  const plotTop = 22;
-  const plotH = height - bottom - plotTop;
-  const plotW = Math.max(width - left - right, 40);
-  const step = points.length > 1 ? plotW / (points.length - 1) : 0;
-  const x = (i: number) => left + step * i;
-  const y = (v: number) => plotTop + plotH - (v / top) * plotH;
-  const line = smoothPath(points.map((p, i) => [x(i), y(p.value)]));
-  const area = points.length ? `${line}L${x(points.length - 1)},${y(0)}L${x(0)},${y(0)}Z` : "";
-  const widest = Math.max(...points.map((p) => textWidth(p.tick)), 1);
-  const every = Math.max(1, Math.ceil((widest + 14) / Math.max(step, 1)));
-  const last = points.length - 1;
-
-  const nearest = (clientX: number, el: HTMLElement) => {
-    const at = clientX - el.getBoundingClientRect().left - left;
-    return Math.min(last, Math.max(0, Math.round(at / Math.max(step, 1))));
-  };
-  const onMove = (e: PointerEvent<HTMLDivElement>) => setHot(nearest(e.clientX, e.currentTarget));
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "ArrowRight") { e.preventDefault(); setHot((h) => Math.min(last, (h ?? -1) + 1)); }
-    if (e.key === "ArrowLeft") { e.preventDefault(); setHot((h) => Math.max(0, (h ?? last + 1) - 1)); }
-    if (e.key === "Escape") setHot(null);
-  };
-
-  return (
-    <div className="adm-ch" ref={ref} style={{ height }}>
-      <svg width={width} height={height} aria-hidden="true">
-        <defs>
-          <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" className="wash-a" />
-            <stop offset="1" className="wash-b" />
-          </linearGradient>
-        </defs>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={left} x2={width - right} y1={y(t)} y2={y(t)} className={t === 0 ? "base" : "grid"} />
-            <text x={left - 10} y={y(t)} dy="0.35em" textAnchor="end" className="tk">{format(t)}</text>
-          </g>
-        ))}
-        {points.map((p, i) =>
-          (i % every === 0 && last - i >= every) || i === last ? (
-            <text key={p.key} x={x(i)} y={height - 8} textAnchor="middle" className="tk">{p.tick}</text>
-          ) : null,
-        )}
-        <path d={area} fill={`url(#${gradient})`} />
-        <path d={line} className="ln" />
-        {hot !== null && (
-          <line x1={x(hot)} x2={x(hot)} y1={plotTop} y2={y(0)} className="xh" />
-        )}
-        {last >= 0 && (
-          <>
-            <circle cx={x(last)} cy={y(points[last].value)} r={4} className="dot" />
-            <text x={x(last) + 9} y={y(points[last].value)} dy="0.35em" className="vl">
-              {format(points[last].value)}
-            </text>
-          </>
-        )}
-        {hot !== null && hot !== last && <circle cx={x(hot)} cy={y(points[hot].value)} r={4} className="dot" />}
-      </svg>
-      <div
-        className="adm-scrub"
-        style={{ left, width: plotW, top: plotTop - 4, height: plotH + 8 }}
-        tabIndex={0}
-        role="img"
-        aria-label={`${label}. Use the arrow keys to read a day.`}
-        onPointerMove={onMove}
-        onPointerLeave={() => setHot(null)}
-        onKeyDown={onKey}
-        onBlur={() => setHot(null)}
-      />
-      {hot !== null && points[hot] && (
-        <Tip x={x(hot)} y={y(points[hot].value)} width={width}>
-          <span className="tl">{points[hot].label}</span>
-          <span className="tr"><i className="t-purple" aria-hidden="true" /><b>{format(points[hot].value)}</b></span>
-        </Tip>
-      )}
-      {hot !== null && points[hot] && (
-        <span className="adm-sr" aria-live="polite">{points[hot].label}: {format(points[hot].value)}</span>
-      )}
-    </div>
-  );
-}
-
 /* ── icons for the tiles ─────────────────────────────────────────────── */
 /* Drawn, not typed, for the reason the gate's marks are drawn: an emoji
    is the one thing guaranteed to arrive in somebody else's colours. */
@@ -770,5 +495,5 @@ export const Icons = {
   car: icon(<><path d="M5 16V11.5L7 7h10l2 4.5V16" /><path d="M3.5 16h17" /><circle cx="7.5" cy="16.5" r="1.6" /><circle cx="16.5" cy="16.5" r="1.6" /></>),
   nobody: icon(<><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5" /><path d="M4 4l16 16" /></>),
   money: icon(<><rect x="3.5" y="6.5" width="17" height="11" rx="2" /><circle cx="12" cy="12" r="2.6" /></>),
-  trend: icon(<><path d="M4 16.5l5-5 3.5 3.5L20 7.5" /><path d="M15 7.5h5v5" /></>),
+  person: icon(<><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5" /></>),
 };

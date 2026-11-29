@@ -27,27 +27,45 @@
 // itself. A revenue number that counts tonight's bookings is the number
 // that makes a company feel richer than it is.
 //
-// THE CARDS AND CHARTS (October 2026, at the owner's direction: a card
-// grid with graphs, after a light analytics dashboard he pointed at).
-// The old figure strip became four tiles and two donuts — today and the
-// fleet, at a glance — and the history charts sit BELOW the four
-// questions above, never between them: a chart is how the week went,
-// and "what needs you" is still the first list on the screen when there
-// is anything in it. Every figure is drawn from a read the board already
-// makes (the upcoming rides, the drivers, and the same four-month
-// history Earnings reads); src/admin/lib/stats.ts does the arithmetic
-// and says what each one deliberately is NOT.
+// THE CARDS AND CHARTS. October 2026 the board took a card grid with
+// graphs, after a light analytics dashboard the owner pointed at: four
+// tiles, two donuts, two rings and three history charts. November 2026,
+// the same owner: "the dashboard feels too cluttered with so many
+// graphs. I like the graphs, but maybe keep them to a minimum." Seven
+// drawn figures had been sharing one screen with the two lists it exists
+// for, and four of them were restating each other — the today donut and
+// the "driven today" ring were the "Rides today" tile drawn twice more,
+// and the fleet donut was a three-number directory fact. So:
+//
+//   · FOUR READINGS, one row: rides today, rides with no driver, who is
+//     on duty, and what today has earned. The on-duty ring became the
+//     third tile; the donuts' and the other ring's numbers are the first
+//     tile's note.
+//   · TWO CHARTS, and each one leads with its own number. The week ahead
+//     is the operational one — which day needs a driver — and each of its
+//     columns opens that day on the schedule. Earned per week is the
+//     business one, and carries the like-for-like 7-day comparison the
+//     old fourth tile showed, so the trend and the shape sit together.
+//   · The fleet's make-up moved to Drivers, where the operator reading it
+//     can act on it. The 30-day rides-per-day line was dropped: the
+//     weekly chart shows the season, and Earnings' fortnight carries each
+//     day's ride count in its tooltip and its table.
+//
+// Every figure is drawn from a read the board already makes (the
+// upcoming rides, the drivers, and the same four-month history Earnings
+// reads); src/admin/lib/stats.ts does the arithmetic and says what each
+// one deliberately is NOT.
 //
 // The absent-when-empty rule above is for the two ALERT lists, and it
 // stays theirs. The charts are instruments with a fixed place in a grid,
-// so a quiet one says "nothing dated today" in its own card rather than
+// so a quiet one says "nothing booked" in its own card rather than
 // vanishing — a grid that closes up around a missing card moves every
 // other card under the operator's pointer, which is the reason the rail
 // does not reflow either. And a chart whose read FAILED says that, in
 // its own card, while the rest of the board stays up: a missing history
 // is not a reason to hide who is waiting at arrivals.
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { jobTime, relativeWhen, shortAirport } from "../../driver/JobCard";
 import {
   addDays, arubaDayOf, dayOfMonth, formatDateShort, monthShort, todayInAruba, weekdayLong, weekdayShort,
@@ -59,11 +77,9 @@ import {
   type AdminRide, type RideList,
 } from "../lib/admin";
 import { total } from "../lib/ledger";
-import {
-  aheadByDay, coveredFrom, dailyRides, fleetMix, todayMix, trailing, weeklyMoney,
-} from "../lib/stats";
+import { aheadByDay, coveredFrom, fleetMix, todayMix, trailing, weeklyMoney } from "../lib/stats";
 import AttentionList from "../AttentionList";
-import { Card, Columns, Donut, Icons, Line, MiniTable, Ring, Tile, countTick, usdTick } from "../charts";
+import { Card, Columns, DeltaLine, Icons, Lead, MiniTable, Tile, countTick, usdTick } from "../charts";
 import { Chip, Head, Skeleton, Unreadable, rideState } from "../ui";
 
 /** How much of what is coming is worth putting on the front page. Past
@@ -74,13 +90,16 @@ const NEXT_UP = 8;
 /** Twelve weeks: a quarter, which is long enough to see a season turn
     and short enough to sit well inside the four months history reads. */
 const WEEKS = 12;
-/** A month of days for the line — the shape of a month, a day apiece. */
-const DAYS = 30;
+
+/** The two charts share a row and a height, so neither card ends in a
+    stretch of white the other one does not have. */
+const CHART_H = 220;
 
 /** "6 Oct" — a tick, short enough for twelve of them across a card. */
 const dayTick = (iso: string) => `${dayOfMonth(iso)} ${monthShort(iso)}`;
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const { rides, ridesError, loading, refresh, attention, drivers, driversError } = useBoard();
   // The history read is this screen's own, like Earnings' — see the note
   // in BoardContext on why the shared board does not carry it. Null is
@@ -103,6 +122,10 @@ export default function Dashboard() {
   const mix = todayMix(rides, today);
   const fleet = fleetMix(drivers, rides);
   const week = aheadByDay(rides, today, 7);
+  const weekRides = week.reduce((n, d) => n + d.covered + d.open, 0);
+  const weekOpen = week.reduce((n, d) => n + d.open, 0);
+  // what is left of today once the driven and the called-off are out
+  const toGo = mix.all - mix.driven - mix.cancelled;
 
   // Everything still to happen, soonest first — today's remainder and
   // then tomorrow's, because at 9pm "what is next" is tomorrow morning.
@@ -116,7 +139,6 @@ export default function Dashboard() {
   const all = pastReady ? mergeRides(rides, history.rides) : [];
   const from = pastReady ? coveredFrom(history.rides, HISTORY_ROW_LIMIT, addDays(today, -HISTORY_DAYS)) : today;
   const weeks = pastReady ? weeklyMoney(all, today, WEEKS, from) : [];
-  const days = pastReady ? dailyRides(all, today, DAYS, from) : [];
   const trend = pastReady ? trailing(all, today, 7, from) : null;
   const pastFail = history?.error
     ? { what: "ride history", detail: history.error, onRetry: retryHistory }
@@ -154,13 +176,18 @@ export default function Dashboard() {
         <Skeleton rows={5} />
       ) : (
         <div className="adm-dash">
-          {/* the readings */}
-          <div className="adm-tiles span-6">
+          {/* the four readings — the same four in the same place every
+              morning, so a number that changed is the thing that moved */}
+          <div className="adm-tiles span-12">
             <Tile
               label="Rides today"
               value={String(todays.length)}
               icon={Icons.car}
-              note={`${mix.driven} driven · ${mix.all - mix.driven - mix.cancelled} still to go`}
+              note={
+                todays.length === 0
+                  ? "nothing dated today"
+                  : `${mix.driven} driven · ${toGo} still to go${mix.cancelled ? ` · ${mix.cancelled} cancelled` : ""}`
+              }
             />
             <Tile
               label="Need a driver"
@@ -169,41 +196,21 @@ export default function Dashboard() {
               alarm={open.length > 0}
               note={open.length > 0 ? "nobody is driving these" : "every booked ride has a driver"}
             />
-            <Tile label="Earned today" value={usd(money.grossUsd)} icon={Icons.money} note="completed rides only" />
             <Tile
-              label="Earned, last 7 days"
-              value={trend ? usd(trend.current.grossUsd) : ""}
-              icon={Icons.trend}
-              wait={!history}
-              fail={pastFail ? "Couldn't read the history — see below" : null}
-              // Withheld, not guessed, when the read did not reach the
-              // whole week before: half a week would always look worse.
-              delta={trend?.comparable ? { change: trend.change, against: "the 7 before" } : null}
-              note={`${trend?.current.rides ?? 0} rides, to yesterday`}
+              label="On duty now"
+              value={`${fleet.onDuty}`}
+              icon={Icons.person}
+              // A failed driver read is said, never shown as "0 on duty" —
+              // an operator told nobody is working would start ringing round.
+              fail={driversError ? "Couldn't read the drivers" : null}
+              note={
+                fleet.approved === 0
+                  ? "no approved drivers yet"
+                  : `of ${fleet.approved} approved driver${fleet.approved === 1 ? "" : "s"}`
+              }
             />
+            <Tile label="Earned today" value={usd(money.grossUsd)} icon={Icons.money} note="completed rides only" />
           </div>
-
-          {/* how today is made up — beside the tiles, where the reference
-              puts its donuts */}
-          <Card
-            title="Today, by state"
-            className="span-6"
-            empty={mix.all === 0 ? { line: "Nothing dated today.", hint: "A booking for today lands here the moment it is made." } : null}
-          >
-            <Donut
-              label={`Today's ${mix.all} rides by state`}
-              total={mix.all}
-              totalLabel={mix.all === 1 ? "ride" : "rides"}
-              note="dated today, by where each one has got to"
-              slices={[
-                { key: "driven", label: "Driven", value: mix.driven, tone: "c1" },
-                { key: "live", label: "On the road", value: mix.live, tone: "c2" },
-                { key: "booked", label: "Booked", value: mix.booked, tone: "c3" },
-                { key: "open", label: "Need a driver", value: mix.open, tone: "c4" },
-                { key: "cancelled", label: "Cancelled", value: mix.cancelled, tone: "other" },
-              ]}
-            />
-          </Card>
 
           {/* 1 — what needs a person. Absent when nothing does. */}
           {attention.length > 0 && (
@@ -229,64 +236,11 @@ export default function Dashboard() {
             </Card>
           )}
 
-          {/* the fleet, and two rings: who could drive, and how far along
-              today is — the reference's row of progress cards */}
-          <Card
-            title="The fleet"
-            className="span-6"
-            fail={driversError ? { what: "drivers", detail: driversError, onRetry: () => void refresh() } : null}
-            empty={drivers.length === 0 ? { line: "No drivers on the books yet.", hint: "A driver appears here the moment they apply." } : null}
-          >
-            <Donut
-              label={`${drivers.length} drivers by status`}
-              total={drivers.length}
-              totalLabel={drivers.length === 1 ? "driver" : "drivers"}
-              note="on the books, by whether they can work"
-              // Amber leads this one, the reference's amber donut. Not its
-              // three ambers: on white the paler two fail the validator
-              // (see the chart note in admin.css), so the other two
-              // slices take periwinkle and red, which pass beside it.
-              slices={[
-                { key: "approved", label: "Approved", value: fleet.approved, tone: "amber" },
-                { key: "pending", label: "Waiting for review", value: fleet.pending, tone: "c3" },
-                { key: "suspended", label: "On hold", value: fleet.suspended, tone: "c4" },
-              ]}
-            />
-          </Card>
-
-          <div className="adm-rings span-6">
-            <Card
-              title="Driven today"
-              empty={mix.all - mix.cancelled === 0 ? { line: "Nothing to drive today." } : null}
-            >
-              <Ring
-                value={mix.driven}
-                of={mix.all - mix.cancelled}
-                tone="purple"
-                figure={`${mix.driven} of ${mix.all - mix.cancelled}`}
-                note="cancellations aside"
-              />
-            </Card>
-            <Card
-              title="On duty now"
-              fail={driversError ? { what: "drivers", detail: driversError } : null}
-              empty={fleet.approved === 0 && !driversError ? { line: "No approved drivers yet." } : null}
-            >
-              <Ring
-                value={fleet.onDuty}
-                of={fleet.approved}
-                tone="c2"
-                figure={`${fleet.onDuty} of ${fleet.approved}`}
-                note="approved, online or driving"
-              />
-            </Card>
-          </div>
-
           {/* 3 — what is next. The one list that is always here, because
               "nothing is booked" is itself the answer an operator came for. */}
           <Card
             title="Coming up"
-            className="span-7"
+            className="span-12"
             aside={<Link className="adm-more" to="/admin/schedule">The whole schedule →</Link>}
             empty={ahead.length === 0
               ? { line: "Nothing else booked.", hint: "Every ride from today on is either finished, cancelled or already under way." }
@@ -297,64 +251,54 @@ export default function Dashboard() {
             </div>
           </Card>
 
-          <div className="adm-stack span-5">
-            <Card
-              title="The next seven days"
-              sub="Rides still to drive, by whether anyone is driving them"
-              empty={week.every((d) => d.covered + d.open === 0) ? { line: "Nothing booked for the week ahead." } : null}
-              table={() => (
-                <MiniTable
-                  head={["Day", "With a driver", "Need a driver"]}
-                  rows={week.map((d) => [formatDateShort(d.day), d.covered, d.open])}
-                />
-              )}
-            >
-              <Columns
-                height={180}
-                integer
-                format={countTick}
-                columns={week.map((d, i) => ({
-                  key: d.day,
-                  tick: i === 0 ? "Today" : weekdayShort(d.day),
-                  label: formatDateShort(d.day),
-                  segments: [
-                    { name: "with a driver", value: d.covered, tone: "c1" as const },
-                    { name: "need a driver", value: d.open, tone: "c4" as const },
-                  ],
-                }))}
-                describe={(c) => `${c.label}: ${c.segments[0].value} with a driver, ${c.segments[1].value} needing one`}
+          {/* 4 — the two charts, side by side, below everything that wants
+              a person: the week ahead, and how the weeks behind went. */}
+          <Card
+            title="The next seven days"
+            sub="Rides still to drive — pick a day to open it"
+            className="span-5"
+            empty={weekRides === 0 ? { line: "Nothing booked for the week ahead.", hint: "A booking for the coming week appears here the moment it is made." } : null}
+            minHeight={CHART_H}
+            table={() => (
+              <MiniTable
+                head={["Day", "With a driver", "Need a driver"]}
+                rows={week.map((d) => [formatDateShort(d.day), d.covered, d.open])}
               />
-              <Legend items={[["c1", "With a driver"], ["c4", "Need a driver"]]} />
-            </Card>
+            )}
+          >
+            <Lead
+              value={`${weekRides} ride${weekRides === 1 ? "" : "s"}`}
+              note={weekOpen > 0 ? `${weekOpen} still need a driver` : "every one has a driver"}
+              alarm={weekOpen > 0}
+            />
+            <Columns
+              height={CHART_H}
+              integer
+              format={countTick}
+              // A column is a door to its day, not a toggle: the schedule
+              // is where a day is read and a gap is filled.
+              onOpen={(d) => navigate(`/admin/schedule?day=${d}`)}
+              columns={week.map((d, i) => ({
+                key: d.day,
+                tick: i === 0 ? "Today" : weekdayShort(d.day),
+                label: formatDateShort(d.day),
+                segments: [
+                  { name: "with a driver", value: d.covered, tone: "c1" as const },
+                  { name: "need a driver", value: d.open, tone: "c4" as const },
+                ],
+              }))}
+              describe={(c) => `${c.label}: ${c.segments[0].value} with a driver, ${c.segments[1].value} needing one. Open the day.`}
+            />
+            <Legend items={[["c1", "With a driver"], ["c4", "Need a driver"]]} />
+          </Card>
 
-            <Card
-              title="Rides per day"
-              sub={`The last ${DAYS} days, to yesterday · cancellations aside`}
-              wait={!history}
-              minHeight={240}
-              fail={pastFail}
-              empty={pastReady && days.every((d) => d.rides === 0) ? { line: `No rides in the last ${DAYS} days.` } : null}
-              table={() => (
-                <MiniTable head={["Day", "Rides"]} rows={days.map((d) => [formatDateShort(d.day), d.rides])} />
-              )}
-            >
-              <Line
-                height={240}
-                integer
-                format={countTick}
-                label={`Rides per day over the last ${days.length} days`}
-                points={days.map((d) => ({ key: d.day, tick: dayTick(d.day), label: formatDateShort(d.day), value: d.rides }))}
-              />
-            </Card>
-          </div>
-
-          {/* 4 — how the weeks went. Below everything that wants a person. */}
           <Card
             title="Earned per week"
-            sub="Completed rides, Monday to Sunday — the current week is still filling"
-            className="span-12"
+            sub="Completed rides, Monday to Sunday — this week is still filling"
+            className="span-7"
+            aside={<Link className="adm-more" to="/admin/earnings">Earnings →</Link>}
             wait={!history}
-            minHeight={240}
+            minHeight={CHART_H + 64}
             fail={pastFail}
             empty={pastReady && weeks.every((w) => w.grossUsd === 0) ? { line: `Nothing driven in the last ${WEEKS} weeks.` } : null}
             table={() => (
@@ -364,8 +308,18 @@ export default function Dashboard() {
               />
             )}
           >
+            {trend && (
+              <Lead
+                value={usd(trend.current.grossUsd)}
+                note={`the last 7 days, to yesterday · ${trend.current.rides} ride${trend.current.rides === 1 ? "" : "s"}`}
+              >
+                {/* Withheld, not guessed, when the read did not reach the
+                    whole week before: half a week would always look worse. */}
+                {trend.comparable && <DeltaLine d={{ change: trend.change, against: "the 7 before" }} />}
+              </Lead>
+            )}
             <Columns
-              height={240}
+              height={CHART_H}
               track
               format={usdTick}
               columns={weeks.map((w) => ({
@@ -384,7 +338,6 @@ export default function Dashboard() {
               </p>
             )}
           </Card>
-
         </div>
       )}
     </Frame>
