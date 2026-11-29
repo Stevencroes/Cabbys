@@ -46,8 +46,7 @@ describe("the route", () => {
     const list = screen.getByRole("list", { name: /how it works, step by step/i });
     const stops = within(list).getAllByRole("listitem");
     expect(stops).toHaveLength(4);
-    // the map draws stop 4 left of stop 3; the DOM, and the number on each
-    // ring, keep the order a reader follows
+    // the DOM, and the number on each ring, keep the order a reader follows
     expect(stops.map((li) => li.querySelector(".jnum")?.textContent)).toEqual(["1", "2", "3", "4"]);
     expect(stops.map((li) => within(li).getByRole("heading").textContent))
       .toEqual(["Book online", "Get confirmed", "Meet your driver", "Ride and pay"]);
@@ -88,9 +87,23 @@ describe("the route", () => {
     expect(h2.classList.contains("wsplit")).toBe(false);
     expect(container.querySelector(".eyebrow, .jwhy-kick, .jnode-label")).toBeNull();
     expect(text()).not.toMatch(/your trip|why cabby/i);
-    // the route still starts and ends somewhere — the marks stay
-    expect(container.querySelector(".jpin")).not.toBeNull();
-    expect(container.querySelector(".jdot")).not.toBeNull();
+  });
+
+  // The owner found the section "off": the 2 x 2 snake read 1, 2 then 4, 3,
+  // and its reasons sat beside it as a second list aligned another way.
+  // Now one row of stops in reading order, the reasons under it, and the
+  // one button beside the heading.
+  it("lays the stops out in reading order, the reasons under them, the button by the heading", () => {
+    const { container } = mount();
+    const head = container.querySelector(".jhead")!;
+    expect(within(head as HTMLElement).getByRole("heading", { level: 2 })).toBeInTheDocument();
+    expect(within(head as HTMLElement).getByRole("button", { name: /book your transfer/i })).toBeInTheDocument();
+    const stops = container.querySelector(".jstops")!;
+    const reasons = container.querySelector(".jreasons")!;
+    // DOM order is reading order: the stops, then the reasons
+    expect(stops.compareDocumentPosition(reasons) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // no snake left: no per-position classes, no drawn route, no end marks
+    expect(container.querySelector(".jstop-3, .jpath, .jpin, .jdot, .jmap")).toBeNull();
   });
 
   it("keeps it short: one line a stop, three reasons", () => {
