@@ -2020,7 +2020,7 @@ html:has(body.drive-route){color-scheme:light;}
    in Inter it reads as a mistake, so it is the quieter ink instead. */
 .sp-paper .lg-title{font-weight:700;font-size:var(--t-page);letter-spacing:var(--ls-page);line-height:var(--lh-snug);}
 .sp-paper .sp-head .lg-title em{font-style:normal;color:var(--muted);}
-.sp-paper .sp-step-h,.sp-paper .sp-fast-h,.sp-paper .sp-done-h{font-weight:600;letter-spacing:var(--ls-page);}
+.sp-paper .sp-step-h,.sp-paper .sp-fast-h,.sp-paper .sp-done-h,.sp-paper .sp-h2{font-weight:600;letter-spacing:var(--ls-page);}
 .sp-paper .vopt .vn{font-weight:500;font-size:var(--t-body);}
 
 /* sentence case: the strings are written that way, only globals.css

@@ -12,6 +12,7 @@ import { refFromRideId } from "../lib/bookingRef";
 import { downloadIcs } from "../lib/ics";
 import { whatsappEnabled, whatsappLink } from "../lib/whatsapp";
 import { askAboutTrip } from "../lib/support";
+import { supportHref } from "../lib/supportRequest";
 import { SITE_DOMAIN } from "../lib/site";
 import { VEHICLES } from "../data/vehicles";
 import type { ConfirmedBooking } from "../booking/types";
@@ -184,8 +185,16 @@ export default function Confirmation({ booking, onDone }: ConfirmationProps) {
         <div className="conf-acts">
           <button type="button" className="prim" onClick={handleDone}>Done</button>
           <button type="button" className="gh" onClick={handleCalendar}>Add to calendar</button>
-          {whatsappEnabled && waHref && (
+          {whatsappEnabled && waHref ? (
             <a className="gh" href={waHref} target="_blank" rel="noreferrer">WhatsApp us</a>
+          ) : (
+            // With no WhatsApp number configured this row offered no way
+            // to reach anybody at all, on the one screen where a guest
+            // has just noticed the wrong date. /support with the booking
+            // already named — the same page every trip's help panel opens.
+            <button type="button" className="gh" onClick={() => { handleDone(); navigate(supportHref({ ref: bookingRef })); }}>
+              Contact support
+            </button>
           )}
           <button type="button" className="gh" onClick={() => { handleDone(); navigate("/trips"); }}>My trips</button>
         </div>

@@ -2,50 +2,11 @@ import { useState } from "react";
 import { SplitHeading } from "./motion";
 import { whatsappLink } from "../lib/whatsapp";
 import { askAnything, SUPPORT_EMAIL } from "../lib/support";
-import { MAX_SEAT_AGE } from "../lib/childSeats";
-import { FREE_CANCEL_HOURS, AIRPORT_FREE_WAIT_MINUTES } from "../lib/policy";
-import { CHILD_SEAT_USD, usd } from "../lib/quote";
-import { MIN_NOTICE_HOURS, durationLabel } from "../lib/derivedTime";
+import { FAQ_ITEMS } from "../lib/faq";
 
-/* Short on purpose. The owner's word, 2 Oct 2026: "keep it minimal —
-   a lot of typing". This had grown to ten answers of three to five
-   sentences, each saying everything that was true. Now it is the six
-   questions a guest actually asks, one or two sentences each — six at
-   the owner's word, 5 Oct 2026. "Do I need an account?" was the one cut:
-   the cancel answer already names My trips, and the booking flow never
-   asks for one, so no guest meets the worry it answered. The detail
-   still lives where it is used: waiting at an address, short notice, the
-   ride home and changes are all handled in the booking flow, in the
-   emails and on WhatsApp.
-
-   Every number reads its constant, and nothing here may promise what the
-   product does not do. Landing.test pins both. */
-const ITEMS = [
-  {
-    q: "What if my flight is delayed?",
-    a: `Your driver goes by when you actually land and waits up to ${AIRPORT_FREE_WAIT_MINUTES} minutes, free. A late flight never costs extra.`,
-  },
-  {
-    q: "How do I find my driver?",
-    a: "They wait in the arrivals hall with a sign with your name. We email you their name, car and plate once they're assigned.",
-  },
-  {
-    q: "How do I pay?",
-    a: "In cash to your driver, in US dollars or florins. Tips are up to you.",
-  },
-  {
-    q: "Can I cancel?",
-    a: `Yes, for free, in My trips or by messaging us. Please let us know at least ${FREE_CANCEL_HOURS} hours ahead.`,
-  },
-  {
-    q: "Are child seats available?",
-    a: `Yes, for children up to ${MAX_SEAT_AGE}: ${usd(CHILD_SEAT_USD)} per seat each way. Add them when you book.`,
-  },
-  {
-    q: "How far ahead should I book?",
-    a: `At least ${durationLabel(MIN_NOTICE_HOURS * 60)} before pickup.`,
-  },
-];
+/* The answers themselves live in lib/faq.ts, which /support reads too —
+   see the note there for why there is one copy and why it is six. */
+const ITEMS = FAQ_ITEMS;
 
 export default function Faq() {
   // One at a time: opening a question closes whichever was open, so the
@@ -116,8 +77,12 @@ export default function Faq() {
             <a href={`mailto:${SUPPORT_EMAIL}`}>email us</a> — a person answers.
             {/* "not a form" was true until /support existed. The form is
                 read by the same person, and for a trip that has already
-                gone wrong it is the one that keeps the booking attached. */}
-            {" "}Something gone wrong with a trip? <a href="/support">Tell us what happened</a>.
+                gone wrong it is the one that keeps the booking attached.
+                Named "Contact support" like the nav and the footer: this
+                said "Tell us what happened", the footer "Report a
+                problem", for the one page — three names for one place
+                reads as three places. */}
+            {" "}Something gone wrong with a trip? <a href="/support">Contact support</a>.
           </p>
         </div>
       </div>

@@ -109,6 +109,24 @@ describe("Nav", () => {
     expect(screen.getByRole("button", { name: /close menu/i })).toHaveAttribute("aria-expanded", "true");
   });
 
+  // The owner: "under Contact put 'Contact support' and open the /support
+  // page". Contact used to land on the footer's email column (/#contact).
+  it("opens /support from Contact, in the rail and in the phone sheet", () => {
+    renderNav();
+    const rail = screen.getByRole("link", { name: /^contact$/i });
+    expect(rail).toHaveAttribute("href", "/support");
+    fireEvent.click(screen.getByRole("button", { name: /open menu/i }));
+    const sheet = within(screen.getByRole("dialog", { name: /menu/i }));
+    expect(sheet.getByRole("link", { name: /^contact support$/i })).toHaveAttribute("href", "/support");
+    expect(document.querySelector('a[href="/#contact"]')).toBeNull();
+  });
+
+  it("marks Contact as the current page on /support, and nothing else", () => {
+    render(<MemoryRouter initialEntries={["/support"]}><Nav onSignIn={vi.fn()} /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: /^contact$/i })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /^faq$/i })).not.toHaveAttribute("aria-current");
+  });
+
   it("closes on Escape and hands focus back to the trigger", () => {
     renderNav();
     const burger = screen.getByRole("button", { name: /open menu/i });

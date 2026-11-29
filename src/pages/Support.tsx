@@ -1,18 +1,30 @@
-// ── /support — "Something went wrong? Tell us." ──────────────────────────
+// ── /support — Contact support ───────────────────────────────────────────
 //
-// For guests and for drivers, signed in or not. The page is two lanes,
-// and the order they appear in is the design:
+// The one place with everything, and the page the nav's "Contact", the
+// footer's "Contact support" and every trip's help panel open. For guests
+// and for drivers, signed in or not. The order is the design, because
+// three different people arrive here and each has to find their part
+// without reading the others':
 //
 //   1. the fast lane (FastLane.tsx) — WhatsApp, for whoever is standing
-//      somewhere waiting right now. On a phone it comes FIRST, above the
-//      form, because that is exactly who opens this page on a phone.
-//   2. the form (SupportForm.tsx) — for everything that can wait for a
-//      reply: lost property, a refund, a complaint, a broken page.
+//      somewhere waiting right now. On a phone it comes FIRST, because
+//      that is exactly who opens this page on a phone; on a desk it heads
+//      the right-hand rail, above the fold. It carries a one-tap jump to
+//      the form, so nobody with a refund to chase scrolls for it.
+//   2. quick answers (QuickAnswers.tsx) — the FAQ's own answers, for the
+//      question the site has already answered. Guests only: a driver
+//      asking about earnings has no use for "how do I pay?".
+//   3. find your booking — My trips when signed in, the confirmation email
+//      when not. Guests only, for the same reason.
+//   4. the form (SupportForm.tsx) — for everything that can wait for a
+//      reply: lost property, a refund, a complaint, a broken page. On a
+//      desk it has the wide column to itself.
+//   5. the email address and where Cabby's is, as plain facts, last.
 //
 // Arriving from a trip, the link carries the booking and the topic
 // (/support?ref=CB-7KM4Q&topic=complaint, built by supportHref()), so the
 // guest starts on step 2 with the booking already named. A driver arrives
-// with ?role=driver and sees a driver's topics.
+// with ?role=driver and sees a driver's topics on the portal's paper.
 //
 // Signed in, the reply fields are filled from the account — blanks only,
 // and still editable. An anonymous booking session is a receipt, not an
@@ -24,6 +36,8 @@ import Nav from "../components/Nav";
 import Footer from "../components/Footer";
 import FastLane from "../components/support/FastLane";
 import SupportForm from "../components/support/SupportForm";
+import QuickAnswers from "../components/support/QuickAnswers";
+import { FindBooking, ReachUs } from "../components/support/ContactFacts";
 import { useAuthModal } from "../components/auth/AuthModal";
 import { useAuth } from "../booking/useAuth";
 import { fullNameOf, phoneOf } from "../lib/displayName";
@@ -52,7 +66,7 @@ export default function Support() {
 
   useEffect(() => {
     const before = document.title;
-    document.title = "Report a problem · Cabby's";
+    document.title = "Contact support · Cabby's";
     return () => { document.title = before; };
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, []);
@@ -72,31 +86,54 @@ export default function Support() {
     return () => document.body.classList.remove("drive-route");
   }, [paper]);
 
+  // The guest-only parts follow the topic list the form is showing, not
+  // the arrival: a guest who taps "Show driver topics" is a driver, and
+  // the passenger FAQ beside a driver's topics is noise for them.
+  const guest = role === "guest";
+  const signedIn = !!account;
+
   const body = (
     <main className="tp-main sp-main">
       <div className="wrap sp-wrap">
         <header className="sp-head">
-          <p className="lg-kick">Cabby&rsquo;s · Help</p>
-          <h1 className="lg-title">Something went wrong?<br /><em>Tell us.</em></h1>
+          <p className="lg-kick">Contact support</p>
+          <h1 className="lg-title">How can we help?</h1>
           <p className="sp-sub">
             A person at Cabby&rsquo;s reads every message and answers you directly
             {query.ref ? <> — this one is about booking <b>{query.ref}</b>.</> : "."}
           </p>
         </header>
 
-        <div className={`sp-layout${sent ? " is-sent" : ""}`}>
+        {/* One grid, every part a direct child, so the phone reads them in
+            source order and the desk can put the form in the wide column
+            and the rest down the rail beside it (.sp-layout). Once the
+            receipt is up, everything else goes: the receipt says what
+            happens next, and the fast lane would only repeat its "still
+            waiting?" line. */}
+        <div className={`sp-layout${sent ? " is-sent" : ""}${guest ? "" : " is-driver"}`}>
           {!sent && <FastLane role={role} bookingRef={query.ref} />}
-          <div className="sp-col">
+          {!sent && guest && <QuickAnswers signedIn={signedIn} />}
+          {!sent && guest && <FindBooking signedIn={signedIn} onSignIn={openAuth} />}
+          <section className="sp-col sp-write" id="sp-write" aria-labelledby={sent ? undefined : "sp-write-h"}>
+            {!sent && (
+              <div className="sp-write-head">
+                <h2 id="sp-write-h" className="sp-h2">Write to us</h2>
+                <p className="sp-write-p">
+                  For anything that can wait for a reply. Pick what it&rsquo;s about and we&rsquo;ll ask only what we need.
+                </p>
+              </div>
+            )}
             <SupportForm
               role={query.role}
               topic={query.topic}
               bookingRef={query.ref}
               known={known}
-              signedIn={!!account}
+              signedIn={signedIn}
               onRoleChange={setRole}
               onSentChange={setSent}
             />
-          </div>
+          </section>
+          {!sent && <ReachUs />}
         </div>
       </div>
     </main>
