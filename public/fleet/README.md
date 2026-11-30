@@ -50,6 +50,13 @@ case-sensitive.
   wide (118% of a ~295px tablet card), so 3× wants ~1050px; 1100 covers it.
   As PNG a set like this is ~2MB of cars on the landing page; as WebP the
   four are 96–121KB.
+- **And a 720px copy beside it, `<name>-720.webp`.** The landing cards list
+  both in a `srcset` (`photoSrcSet` in `src/data/vehicles.ts`), so a desktop
+  or a 2× phone fetches the 720 (52–63KB) and only a 3× phone the 1100. The
+  current four were scaled down from the 1100s in Chrome (canvas,
+  high-quality smoothing, WebP 0.88) — no encoder on this machine wrote
+  WebP; any tool that keeps the alpha will do. A replacement needs both
+  sizes, or the cards ask for a 720 that 404s on every desktop.
 
 A missing or renamed file is not fatal: `VehiclePhoto` collapses the slot and
 the row falls back to its text-only layout.

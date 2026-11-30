@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within, cleanup } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
@@ -70,7 +70,9 @@ const RIDES = [
   ride("ahead", 6, { status: "confirmed" }),
 ];
 
-const renderPage = () => render(<MemoryRouter><Profile /></MemoryRouter>);
+/** The page opens on one section; ?section= picks which, as the index does. */
+const renderPage = (at = "personal") =>
+  render(<MemoryRouter initialEntries={[`/profile?section=${at}`]}><Profile /></MemoryRouter>);
 const section = (name: RegExp) => screen.getByRole("region", { name });
 const edit = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const nameField = () => screen.getByRole("textbox", { name: /^name$/i });
@@ -100,8 +102,6 @@ describe("Profile", () => {
     renderPage();
     expect(screen.getByRole("heading", { level: 1, name: /your profile/i })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    for (const h of [/personal details/i, /billing details/i, /payments/i, /security/i, /^account$/i])
-      expect(screen.getByRole("heading", { level: 2, name: h })).toBeInTheDocument();
     const personal = section(/personal details/i);
     expect(within(personal).getByText("Greta Croes")).toBeInTheDocument();
     expect(within(personal).getByText("+2971234567")).toBeInTheDocument();
@@ -109,12 +109,63 @@ describe("Profile", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("indexes its sections", () => {
+  it("indexes its sections, each by its own address", () => {
     renderPage();
     const index = screen.getByRole("navigation", { name: /profile sections/i });
     const links = within(index).getAllByRole("link").map((a) => a.textContent);
     expect(links).toEqual(["Personal", "Billing", "Payments", "Security", "Account"]);
-    expect(within(index).getByRole("link", { name: "Billing" })).toHaveAttribute("href", "#pf-billing");
+    expect(within(index).getByRole("link", { name: "Personal" })).toHaveAttribute("href", "/profile");
+    expect(within(index).getByRole("link", { name: "Billing" })).toHaveAttribute("href", "/profile?section=billing");
+    expect(within(index).getByRole("link", { name: "Personal" })).toHaveAttribute("aria-current", "page");
+  });
+
+  // The owner: the chosen section only, not all five "just laying there".
+  it("shows only the chosen section, and moves to the one picked", async () => {
+    renderPage();
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
+    expect(screen.queryByRole("heading", { level: 2, name: /billing details/i })).toBeNull();
+    const index = screen.getByRole("navigation", { name: /profile sections/i });
+    fireEvent.click(within(index).getByRole("link", { name: "Billing" }));
+    const h = screen.getByRole("heading", { level: 2, name: /billing details/i });
+    expect(screen.queryByRole("heading", { level: 2, name: /personal details/i })).toBeNull();
+    expect(within(index).getByRole("link", { name: "Billing" })).toHaveAttribute("aria-current", "page");
+    // the keyboard follows the switch, so it is not left on a stale link
+    await waitFor(() => expect(h).toHaveFocus());
+  });
+
+  it("opens on the section the address names, and on Personal for one it doesn't know", () => {
+    renderPage("security");
+    expect(screen.getByRole("heading", { level: 2, name: /security/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
+    cleanup();
+    renderPage("nonsense");
+    expect(screen.getByRole("heading", { level: 2, name: /personal details/i })).toBeInTheDocument();
+  });
+
+  it("asks before a switch throws away a half-typed change", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderPage();
+    edit(/edit name/i);
+    fireEvent.change(nameField(), { target: { value: "Greta C" } });
+    const index = screen.getByRole("navigation", { name: /profile sections/i });
+    fireEvent.click(within(index).getByRole("link", { name: "Billing" }));
+    expect(confirm).toHaveBeenCalled();
+    expect(nameField()).toHaveValue("Greta C");
+    confirm.mockReturnValue(true);
+    fireEvent.click(within(index).getByRole("link", { name: "Billing" }));
+    expect(screen.getByRole("heading", { level: 2, name: /billing details/i })).toBeInTheDocument();
+    confirm.mockRestore();
+  });
+
+  it("switches without asking when nothing was typed", () => {
+    const confirm = vi.spyOn(window, "confirm");
+    renderPage();
+    edit(/edit name/i);
+    const index = screen.getByRole("navigation", { name: /profile sections/i });
+    fireEvent.click(within(index).getByRole("link", { name: "Payments" }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { level: 2, name: /payments/i })).toBeInTheDocument();
+    confirm.mockRestore();
   });
 
   // ── personal details ──
@@ -201,7 +252,6 @@ describe("Profile", () => {
     edit(/edit name/i);
     fireEvent.change(nameField(), { target: { value: "Greta C" } });
     expect(screen.getByRole("button", { name: /edit whatsapp/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /edit company/i })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
     expect(screen.getByRole("button", { name: /edit whatsapp/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /edit name/i })).toHaveFocus();
@@ -239,7 +289,7 @@ describe("Profile", () => {
   // ── billing ──
 
   it("shows the billing name and email following the account until changed", () => {
-    renderPage();
+    renderPage("billing");
     const billing = section(/billing details/i);
     expect(within(billing).getByText("Greta Croes")).toBeInTheDocument();
     expect(within(billing).getByText("Your profile name")).toBeInTheDocument();
@@ -248,7 +298,7 @@ describe("Profile", () => {
   });
 
   it("asks autofill for billing values, field by field", () => {
-    renderPage();
+    renderPage("billing");
     edit(/edit billing name/i);
     expect(screen.getByRole("textbox", { name: /billing name/i })).toHaveAttribute("autocomplete", "billing name");
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
@@ -267,7 +317,7 @@ describe("Profile", () => {
 
   it("saves one billing detail as the whole billing object", async () => {
     current = BILLED;
-    renderPage();
+    renderPage("billing");
     edit(/edit company/i);
     fireEvent.change(screen.getByRole("textbox", { name: /company/i }), { target: { value: "  Croes  Reizen BV " } });
     save();
@@ -282,7 +332,7 @@ describe("Profile", () => {
   });
 
   it("stores the profile's own name as 'follow the profile', not a copy of it", async () => {
-    renderPage();
+    renderPage("billing");
     edit(/edit billing name/i);
     const f = screen.getByRole("textbox", { name: /billing name/i });
     expect(f).toHaveValue("Greta Croes");
@@ -298,7 +348,7 @@ describe("Profile", () => {
   });
 
   it("holds a tax ID to a length, not to one country's format", async () => {
-    renderPage();
+    renderPage("billing");
     edit(/edit tax or vat id/i);
     const f = screen.getByRole("textbox", { name: /tax or vat id/i });
     fireEvent.change(f, { target: { value: "X".repeat(41) } });
@@ -314,7 +364,7 @@ describe("Profile", () => {
   });
 
   it("asks for the street, city and country once any of the address is given — but never a postal code", async () => {
-    renderPage();
+    renderPage("billing");
     edit(/edit billing address/i);
     fireEvent.change(screen.getByLabelText(/town or city/i), { target: { value: "Oranjestad" } });
     fireEvent.click(screen.getByRole("button", { name: /save address/i }));
@@ -341,7 +391,7 @@ describe("Profile", () => {
 
   it("removes an address in one step", async () => {
     current = BILLED;
-    renderPage();
+    renderPage("billing");
     edit(/edit billing address/i);
     fireEvent.click(screen.getByRole("button", { name: /remove address/i }));
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({
@@ -350,7 +400,7 @@ describe("Profile", () => {
   });
 
   it("refuses a billing email that isn't one, and says why under it", () => {
-    renderPage();
+    renderPage("billing");
     edit(/edit billing email/i);
     const f = screen.getByRole("textbox", { name: /billing email/i });
     fireEvent.change(f, { target: { value: "accounts@" } });
@@ -363,7 +413,7 @@ describe("Profile", () => {
 
   it("says a billing save failed, and does not show it as saved", async () => {
     updateProfile.mockResolvedValue({ error: { status: 429, message: "rate limit" } });
-    renderPage();
+    renderPage("billing");
     edit(/edit company/i);
     fireEvent.change(screen.getByRole("textbox", { name: /company/i }), { target: { value: "Croes BV" } });
     save();
@@ -375,7 +425,7 @@ describe("Profile", () => {
   // ── payments ──
 
   it("says how you pay without offering a card it cannot keep", () => {
-    renderPage();
+    renderPage("payments");
     const pay = section(/payments/i);
     expect(within(pay).getByRole("heading", { level: 3, name: /how you pay/i })).toBeInTheDocument();
     // no key in tests, so the cash wording the booking flow uses
@@ -386,7 +436,7 @@ describe("Profile", () => {
 
   it("lists the rides that involved money, in the trips page's words", async () => {
     loadMyRides.mockResolvedValue({ ok: true, rides: RIDES, claimed: 0 });
-    renderPage();
+    renderPage("payments");
     const list = await screen.findByRole("list", { name: /recent payments/i });
     const rows = within(list).getAllByRole("listitem");
     // newest first; the cash ride still ahead is not a payment
@@ -411,7 +461,7 @@ describe("Profile", () => {
   it("opens the receipt with the billing details on it", async () => {
     current = BILLED;
     loadMyRides.mockResolvedValue({ ok: true, rides: RIDES, claimed: 0 });
-    renderPage();
+    renderPage("payments");
     const list = await screen.findByRole("list", { name: /recent payments/i });
     fireEvent.click(within(list).getByRole("button", { name: /CB-CARDPAID/ }));
     const dlg = await screen.findByRole("dialog", { name: /^receipt$/i });
@@ -428,7 +478,7 @@ describe("Profile", () => {
   it("keeps at most five, and hands the rest to My trips", async () => {
     const many = Array.from({ length: 8 }, (_, i) => ride(`p${i}`, -(i + 1), { status: "completed", payment_status: "paid" }));
     loadMyRides.mockResolvedValue({ ok: true, rides: many, claimed: 0 });
-    renderPage();
+    renderPage("payments");
     const list = await screen.findByRole("list", { name: /recent payments/i });
     expect(within(list).getAllByRole("listitem")).toHaveLength(5);
     expect(screen.getByText("8 payments in all")).toBeInTheDocument();
@@ -436,7 +486,7 @@ describe("Profile", () => {
 
   it("says a failed load failed — never 'No payments yet' — and tries again", async () => {
     loadMyRides.mockResolvedValueOnce({ ok: false, error: "boom", claimed: 0 });
-    renderPage();
+    renderPage("payments");
     expect(await screen.findByText(/couldn.t load your payments/i)).toBeInTheDocument();
     expect(screen.queryByText(/no payments yet/i)).toBeNull();
     loadMyRides.mockResolvedValueOnce({ ok: true, rides: RIDES, claimed: 0 });
@@ -447,7 +497,7 @@ describe("Profile", () => {
 
   it("says when there is nothing yet, and offers the way to book", async () => {
     loadMyRides.mockResolvedValue({ ok: true, rides: [ride("ahead", 6)], claimed: 0 });
-    renderPage();
+    renderPage("payments");
     expect(await screen.findByText(/no payments yet/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /book a transfer/i }));
     expect(startBooking).toHaveBeenCalled();
@@ -456,7 +506,7 @@ describe("Profile", () => {
   // ── security ──
 
   it("shows the email without offering to edit it, and says how it gets changed", () => {
-    renderPage();
+    renderPage("security");
     const sec = section(/security/i);
     expect(within(sec).getByText("greta@example.com")).toBeInTheDocument();
     expect(within(sec).queryByRole("button", { name: /edit email/i })).toBeNull();
@@ -464,7 +514,7 @@ describe("Profile", () => {
   });
 
   it("opens the password fields only when asked, with the cursor in them", async () => {
-    renderPage();
+    renderPage("security");
     expect(screen.queryByLabelText(/^new password$/i)).toBeNull();
     openPassword();
     await waitFor(() => expect(newPw()).toHaveFocus());
@@ -474,7 +524,7 @@ describe("Profile", () => {
   });
 
   it("shows and hides both password fields together", () => {
-    renderPage();
+    renderPage("security");
     openPassword();
     expect(newPw()).toHaveAttribute("type", "password");
     fireEvent.click(screen.getByRole("button", { name: /show password/i }));
@@ -484,7 +534,7 @@ describe("Profile", () => {
   });
 
   it("refuses a password under the minimum, under that field", () => {
-    renderPage();
+    renderPage("security");
     openPassword();
     fireEvent.change(newPw(), { target: { value: "short" } });
     changePw();
@@ -494,7 +544,7 @@ describe("Profile", () => {
   });
 
   it("will not change a password to one that was typed twice differently", () => {
-    renderPage();
+    renderPage("security");
     openPassword();
     fireEvent.change(newPw(), { target: { value: "longenough1" } });
     fireEvent.change(repeatPw(), { target: { value: "longenough2" } });
@@ -506,7 +556,7 @@ describe("Profile", () => {
   });
 
   it("closes the fields and says so once the change lands", async () => {
-    renderPage();
+    renderPage("security");
     openPassword();
     fireEvent.change(newPw(), { target: { value: "longenough1" } });
     fireEvent.change(repeatPw(), { target: { value: "longenough1" } });
@@ -522,7 +572,7 @@ describe("Profile", () => {
     updatePassword.mockResolvedValue({
       error: { code: "same_password", message: "New password should be different from the old password." },
     });
-    renderPage();
+    renderPage("security");
     openPassword();
     fireEvent.change(newPw(), { target: { value: "longenough1" } });
     fireEvent.change(repeatPw(), { target: { value: "longenough1" } });
@@ -536,7 +586,7 @@ describe("Profile", () => {
   });
 
   it("Cancel closes the fields and forgets what was typed", () => {
-    renderPage();
+    renderPage("security");
     openPassword();
     fireEvent.change(newPw(), { target: { value: "longenough1" } });
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
@@ -546,7 +596,7 @@ describe("Profile", () => {
   });
 
   it("signs out of every device only after asking, with focus on the way back", async () => {
-    renderPage();
+    renderPage("security");
     edit(/sign out of all devices/i);
     await waitFor(() => expect(screen.getByRole("button", { name: /^cancel$/i })).toHaveFocus());
     expect(signOutEverywhere).not.toHaveBeenCalled();
@@ -557,7 +607,7 @@ describe("Profile", () => {
 
   it("says so when signing out everywhere did not happen", async () => {
     signOutEverywhere.mockResolvedValue({ error: { message: "Failed to fetch" } });
-    renderPage();
+    renderPage("security");
     edit(/sign out of all devices/i);
     fireEvent.click(screen.getByRole("button", { name: /sign out everywhere/i }));
     expect(await failLine()).toHaveTextContent(/still signed in.*no connection/i);
@@ -566,7 +616,7 @@ describe("Profile", () => {
   // ── account ──
 
   it("leads on to trips and support, and signs out", () => {
-    renderPage();
+    renderPage("account");
     const more = screen.getByRole("navigation", { name: /your account/i });
     expect(within(more).getByRole("link", { name: /my trips/i })).toHaveAttribute("href", "/trips");
     expect(within(more).getByRole("link", { name: /contact support/i })).toHaveAttribute("href", "/support");
@@ -575,7 +625,7 @@ describe("Profile", () => {
   });
 
   it("asks support to delete the account rather than pretending to do it", () => {
-    renderPage();
+    renderPage("account");
     const acct = section(/^account$/i);
     expect(within(acct).queryByRole("button", { name: /delete/i })).toBeNull();
     expect(within(acct).getByRole("link", { name: /ask to delete my account/i }))

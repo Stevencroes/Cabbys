@@ -54,7 +54,7 @@ input,select,textarea{font-family:inherit;font-size:max(16px,var(--t-body));}
 .wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--gutter);}
 .eyebrow{font-weight:600;font-size:var(--t-micro);letter-spacing:var(--ls-micro);text-transform:uppercase;}
 .band{padding:clamp(46px,6.3vh,72px) 0;position:relative;}
-h2.sec{font-family:var(--serif);font-weight:300;font-size:var(--t-display-md);line-height:var(--lh-display);letter-spacing:var(--ls-display);margin:14px 0 0;}
+h2.sec{font-family:var(--serif);font-weight:300;font-size:var(--t-display-md);line-height:var(--lh-display);letter-spacing:var(--ls-display);margin:0;text-wrap:balance;}
 h2.sec em{font-style:italic;}
 /* Was 15.5px/1.8 at 54ch. A lede is the first thing read after a headline
    and the sentence most likely to decide whether the rest is read at all;
@@ -236,12 +236,21 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
    The weight is 700, not 500, and that is the same owner's other half of
    it: at 500 a 16px Cormorant is hairline strokes on a photograph and the
    mark read faint, but size was already ruled out — so it gets heavier,
-   not bigger. Every wordmark below (footer, sign-in, receipt) matches. */
-.brand{font-family:var(--serif);font-weight:700;letter-spacing:.28em;text-transform:uppercase;font-size:var(--t-body);
-  padding-left:.28em;text-decoration:none;color:var(--nav-ink);white-space:nowrap;
+   not bigger. Every wordmark below (footer, sign-in, receipt) matches.
+   Then the links went to sentence case at 14px, and the owner found the
+   mark hard to read: Cormorant's capitals are short for their size, so a
+   16px mark had ~10px letters, spaced .28em apart into separate marks.
+   It is now 20px with .2em — a size between the 16 that read faint and
+   the 26 that shouted, letters close enough to read as one word, and
+   still the bar's lead over its 14px links. */
+.brand{font-family:var(--serif);font-weight:700;letter-spacing:.2em;text-transform:uppercase;font-size:1.25rem;
+  padding-left:.2em;text-decoration:none;color:var(--nav-ink);white-space:nowrap;
   display:inline-flex;align-items:center;min-height:var(--tap);}
 .brand .ap{color:var(--silver);}
-.nlinks{grid-column:2;display:flex;gap:30px;align-items:center;}
+/* The gap is small because each link carries its own padding: that padding
+   is the oval's room (see .nl-oval), and 30px of bare gap became 6px plus
+   14px a side, the same 34px between words. */
+.nlinks{grid-column:2;position:relative;display:flex;gap:6px;align-items:center;}
 /* The underline is drawn, not switched on. text-decoration has no
    transformable box, so it can only appear — and an underline that appears
    is a state change where the eye expects a gesture. A pseudo-element
@@ -255,19 +264,31 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
    costs size, not legibility. Never lower than this. Over the hero, with
    no ground behind it, it sits on the moonlight (.hero-photo::before):
    5.1:1 against its brightest pixel, the top centre the links sit under. */
-.nlinks a{position:relative;font-family:var(--sans);font-weight:400;font-size:var(--t-micro);letter-spacing:var(--ls-micro);text-transform:uppercase;
+/* Sentence case, by the owner's word ("only the first letter a capital"),
+   which takes these off the micro rung: --t-micro is for uppercase
+   letterspaced labels only, and a 12px lowercase word is below the 14px
+   floor for words a person reads. At --t-meta in Inter they still sit a
+   clear step under the 16px bold serif wordmark. */
+.nlinks a{position:relative;z-index:1;display:inline-flex;align-items:center;height:34px;padding:0 14px;
+  border-radius:var(--r-pill);font-family:var(--sans);font-weight:400;font-size:var(--t-meta);letter-spacing:.01em;
   text-decoration:none;color:var(--nav-dim);white-space:nowrap;transition:color var(--dur-ui) var(--ease-ui);}
-.nlinks a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px;
-  background:var(--nav-underline);transform:scaleX(0);transform-origin:left center;
-  transition:transform var(--dur-ui) var(--ease-ui);}
 .nlinks a:hover,.nlinks a:focus-visible{color:var(--nav-ink);}
-.nlinks a:hover::after,.nlinks a:focus-visible::after{transform:scaleX(1);}
-/* /support is the one rail link that is a page rather than an anchor, so
-   it is the one that can be "here": lit, with its underline drawn, in the
-   same two marks a hover already uses rather than a third. */
-.nlinks a[aria-current="page"]{color:var(--nav-ink);}
-.nlinks a[aria-current="page"]::after{transform:scaleX(1);}
-@media(prefers-reduced-motion:reduce){.nlinks a::after{transition:none;}}
+/* colour only, no weight: a bolder word is a wider word, and the pill is
+   measured from these links — it would twitch a few px at every section */
+.nlinks a[aria-current="location"]{color:var(--on-sheen);}
+/* The oval: the section on screen, marked on the bar (Nav.tsx). One mark
+   that slides between links rather than a fill on each, so moving down the
+   page reads as one thing travelling. In Book now's own silver, by the
+   owner's choice, with --on-sheen for the word on it, as every silver
+   surface takes. It replaces the hover underline, which drew a second,
+   different mark under the same words. */
+.nl-oval{position:absolute;left:0;top:50%;height:34px;width:var(--w,0px);
+  transform:translate(var(--x,0px),-50%);border-radius:var(--r-pill);
+  background:var(--sheen);
+  opacity:0;pointer-events:none;
+  transition:transform 420ms var(--ease-reveal),width 420ms var(--ease-reveal),opacity var(--dur-ui) var(--ease-ui);}
+.nl-oval.on{opacity:1;}
+@media(prefers-reduced-motion:reduce){.nl-oval{transition:opacity var(--dur-ui) var(--ease-ui);}}
 .nright{grid-column:3;justify-self:end;display:flex;align-items:center;gap:24px;}
 /* The CTA was a 46px silver block with a 3px corner and an uppercase
    label: the heaviest thing in a bar whose other words are 12px, and it
@@ -296,7 +317,7 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
 @media(prefers-reduced-motion:reduce){.nbtn{transition:none;}.nbtn:hover{transform:none;}}
 /* steps down with the links: it is an uppercase label in the same bar.
    The box is --tap tall; as a bare line of 12px text it was a 15px target. */
-.nsign{font-size:var(--t-micro);letter-spacing:var(--ls-micro);text-transform:uppercase;font-weight:500;color:var(--nav-dim);
+.nsign{font-size:var(--t-meta);letter-spacing:.01em;font-weight:500;color:var(--nav-dim);
   text-decoration:none;display:inline-flex;align-items:center;min-height:var(--tap);background:none;border:none;
   transition:color var(--dur-ui) var(--ease-ui);}
 .nsign:hover{color:var(--nav-ink);}
@@ -329,7 +350,7 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .nmenu a,.nmenu button{display:flex;align-items:center;width:100%;min-height:40px;padding:0 12px;
   border:none;border-radius:var(--r-xs);background:transparent;color:var(--silver);text-align:left;
-  text-decoration:none;font-size:var(--t-meta);font-weight:600;letter-spacing:.13em;text-transform:uppercase;
+  text-decoration:none;font-size:var(--t-meta);font-weight:500;letter-spacing:.01em;
   transition:.2s var(--ease);}
 .nmenu a:hover,.nmenu button:hover{background:var(--raised);color:var(--ink);}
 .nmenu .nm-out{color:var(--muted);}
@@ -359,7 +380,7 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-hard-lg);}
 .nav-sheet a,.nav-sheet button{display:flex;align-items:center;width:100%;min-height:var(--tap);padding:0 18px;
   border:none;border-radius:var(--r-pill);background:transparent;color:var(--silver);text-align:left;
-  font-size:var(--t-meta);font-weight:600;letter-spacing:.14em;text-transform:uppercase;transition:.2s var(--ease);}
+  font-size:var(--t-body);font-weight:500;letter-spacing:.01em;transition:.2s var(--ease);}
 .nav-sheet a:hover,.nav-sheet button:hover{background:var(--raised);color:var(--ink);}
 .nav-sheet a[aria-current="page"]{color:var(--ink);}
 .nav-sheet .sheet-cta{justify-content:center;margin-top:8px;background:var(--sheen);color:var(--on-sheen);}
@@ -434,24 +455,122 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   body::after{display:none;}
   .par{will-change:auto;transform:none!important;}
 }
-@media(max-width:660px){.nsign{display:none;}.nright{gap:16px;}}
-/* At phone widths the sheet carries the account and the CTA; the bar is
-   brand + burger. The pill was a second filled thing on a phone screen
-   whose hero already opens on the booking card, and it crowded the
-   wordmark down to 16px of tracking-starved caps at 320. The sheet's own
-   Book now (.sheet-cta) is the way in from the bar. */
-@media(max-width:560px){.nacct-wrap,.nbtn{display:none;}}
-/* The wordmark holds 16px at every width — under 380 it used to drop to
-   14px; it gives up tracking instead, never size. */
+/* The signed-out account mark: a phone's stand-in for "Sign in", sized
+   and outlined like the avatar it becomes once signed in. */
+.nsign-ic{display:none;position:relative;flex:none;width:32px;height:32px;border-radius:50%;padding:0;
+  align-items:center;justify-content:center;background:transparent;color:var(--nav-dim);
+  border:1px solid rgba(201,211,223,.24);transition:color var(--dur-ui) var(--ease-ui),border-color var(--dur-ui) var(--ease-ui);}
+.nsign-ic::before{content:"";position:absolute;inset:-7px;border-radius:50%;}  /* 46px target */
+.nsign-ic:hover{color:var(--nav-ink);border-color:var(--nav-underline);}
+.nsign-ic:focus-visible{border-radius:50%;}
+.nb-short{display:none;}
+/* Under 660 the words go: "Sign in" becomes the account mark, and the
+   order on the right becomes Book, account, menu — the owner asked for the
+   profile next to the menu, and the one filled thing leads. */
+@media(max-width:660px){
+  .nsign{display:none;}
+  .nsign-ic{display:flex;}
+  .nright{gap:10px;}
+  .nright > .nbtn{order:-1;}
+  .nburger{margin-right:-4px;}
+}
+/* On a phone the CTA is "Book" — the verb is the instruction, and the
+   short form keeps wordmark, Book, account and menu on one line at 320px.
+   Its accessible name stays "Book now". Smaller, so it sits inside the
+   phone pill one radius in. It was hidden on phones once, when the bar
+   was a solid band and the button crowded the wordmark; the pill and the
+   shorter label make room for it. */
 @media(max-width:560px){
-  .nright{gap:14px;}
-  .brand{font-size:var(--t-body);letter-spacing:.22em;padding-left:.22em;}
+  .nb-full{display:none;}
+  .nb-short{display:inline;}
+  .nbtn{height:34px;padding:0 15px;}
+  .navatar{width:32px;height:32px;}
+  .brand{font-size:var(--t-lead);letter-spacing:.18em;padding-left:.18em;}
 }
 @media(max-width:380px){
-  .nright{gap:10px;}
-  .brand{letter-spacing:.16em;padding-left:.16em;}
+  .nright{gap:6px;}
+  .brand{font-size:var(--t-body);letter-spacing:.14em;padding-left:.14em;}
 }
 @media(min-width:1100px){.nav-sheet,.nav-scrim{display:none;}}
+
+/* ── the pill ───────────────────────────────────────────────────────────
+   The owner's design: on a desk the bar is a small floating pill from the
+   first frame, centred and as wide as its contents. While the page is
+   being scrolled it tucks up out of view so it never sits over what
+   someone is reading; it comes back when they pause or return to the top
+   (Nav.tsx decides when, .tuck below is how). The full-width band (.nav)
+   is clear and lets clicks through — only the pill is a surface.
+
+   Width is the measured contents (--pill-content, set by Nav.tsx) plus
+   the gaps and the pill's own padding here; the grid keeps 1fr auto 1fr
+   so the links sit on the centre line.
+
+   On a phone (under 901px) it is the same pill, by the owner's word, but
+   spanning the screen less a 12px margin rather than shrinking to its
+   contents, and opaque with no blur: a full-width backdrop-filter on every
+   scroll frame is what the phone bar was kept free of (see the two blocks
+   above), and the phone pill does not need it. Its top clears the notch. */
+@media all{
+  .nav-inner{
+    --pill-padl:22px;--pill-padr:6px;--pill-gap:28px;
+    transition:max-width 420ms var(--ease-reveal),height var(--dur-slow-ui) var(--ease-ui),
+      margin-top var(--dur-slow-ui) var(--ease-ui),padding var(--dur-slow-ui) var(--ease-ui),
+      background-color var(--dur-slow-ui) var(--ease-ui),border-color var(--dur-slow-ui) var(--ease-ui),
+      box-shadow var(--dur-slow-ui) var(--ease-ui),
+      transform 380ms var(--ease-reveal),opacity 240ms var(--ease-ui);
+    border:1px solid transparent;border-radius:var(--r-pill);}
+  /* the band is clear and full width; without this its empty 62px would
+     swallow every click on the page's top edge */
+  .nav.pill{height:var(--nav-total-tight);background-color:transparent;border-bottom-color:transparent;
+    backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);pointer-events:none;}
+  .nav.pill .nav-inner,.nav.pill .nav-sheet,.nav.pill .nav-scrim{pointer-events:auto;}
+  /* Tucked: up and out while the page scrolls. Leaving goes faster than
+     returning (opacity 240ms against the 380ms slide), so it clears the
+     text quickly and comes back unhurried. A keyboard inside it holds it
+     in place — focus must never be on something that is not there. */
+  /* past the notch too: the pill sits below --safe-top, so it travels
+     that far as well or a sliver of it stays on screen on an iPhone */
+  .nav.pill.tuck .nav-inner{transform:translateY(calc(-100% - 24px - var(--safe-top)));opacity:0;pointer-events:none;}
+  .nav.pill.tuck .nav-inner:focus-within{transform:none;opacity:1;pointer-events:auto;}
+  .nav.pill .nav-inner{
+    max-width:calc(var(--pill-content, 760px) + var(--pill-gaps, 2) * var(--pill-gap) + var(--pill-padl) + var(--pill-padr) + 2px);
+    height:50px;margin-top:8px;padding:0 var(--pill-padr) 0 var(--pill-padl);column-gap:var(--pill-gap);
+    background-color:var(--nav-pill);border-color:var(--nav-rule);box-shadow:var(--shadow-hard);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+  /* measured at their natural width, so a squeezed track can never be
+     measured back into a narrower pill (Sign in wrapped onto two lines) */
+  .nav-inner > .nright{width:max-content;}
+  .nsign{white-space:nowrap;}
+  /* the CTA nests in the pill's right end, one radius inside the other */
+  .nav.pill .nbtn{height:38px;}
+  /* the account menu hangs from the pill's edge, not the old bar's */
+  .nav.pill .nmenu{top:calc(100% + 14px);}
+  /* same rule as the band's: blur on an ancestor traps the fixed sheet */
+  body.locked .nav.pill .nav-inner{backdrop-filter:none;-webkit-backdrop-filter:none;}
+}
+@media(max-width:900px){
+  .nav.pill,.nav.pill.on-hero{height:var(--nav-total-tight-sm);}
+  .nav.pill .nav-inner{max-width:none;height:52px;margin:8px 12px 0;padding:0 6px 0 18px;column-gap:12px;
+    /* opaque: with no blur behind it, even 4% of a silver button showed
+       through as ghost text */
+    background-color:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none;}
+  /* the sheet opens under the pill, not under the old band */
+  .nav.pill .nav-sheet{top:calc(var(--safe-top) + 72px);left:12px;right:12px;}
+}
+@media(prefers-reduced-motion:reduce){.nav-inner{transition:none;}}
+
+/* ── over the booking card: the bar steps back ────────────────────────
+   At the top of the landing page the pill and the booking card were two
+   glass panels of equal weight; the owner found the hierarchy off. While
+   the hero is under the bar (.on-hero, Nav.tsx) the pill drops its shadow
+   and most of its ground, so the card is the heavier panel. Book now keeps
+   its silver throughout: it was an outline here for a while, and the
+   owner asked for the colour back. */
+@media(min-width:901px){
+  .nav.pill.on-hero .nav-inner{background-color:rgba(2,11,20,.34);box-shadow:none;}
+}
+.nbtn{transition:transform var(--dur-ui) var(--ease-ui),box-shadow var(--dur-ui) var(--ease-ui),
+  color var(--dur-ui) var(--ease-ui);}
 
 /* ── date + time pickers (Phase 1) ── */
 .dtf-label{display:block;font-weight:600;font-size:var(--t-meta);letter-spacing:var(--ls-label);text-transform:uppercase;
@@ -1386,103 +1505,70 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 }
 
 /* ============ HOW — one bordered grid, shared rules ============ */
-/* ============ SECTION HEAD — shared by the route and the fleet ============ */
-/* An eyebrow and a serif headline, and nothing else. The head used to carry
-   a ghost link to the right of the headline in both sections; both said
-   "book", which the page already asks for in the nav, the hero and the
-   closer. The heading is stronger on its own. */
-.sec-head .eyebrow{color:var(--silver);font-size:var(--t-meta);font-weight:500;letter-spacing:.26em;}
-.sec-head .sec{margin:14px 0 0;}
+/* ============ SECTION HEADINGS ============ */
+/* A serif headline and nothing over it. Each section used to open with an
+   uppercase eyebrow as well ("How it works", "Our vehicles", "Good to
+   know") — and in two different styles: 14px at .26em over the route and
+   the fleet, 12px at .14em over the FAQ, so the one label the page repeats
+   was set two ways. The headings and what sits under them already say
+   what each section is; the hero keeps its eyebrow, the one place it says
+   something nothing else does. h2.sec (top of the file) lost the 14px
+   top margin it kept for the eyebrow, since the heading now opens its
+   section. */
 
 /* ============ HOW IT WORKS + WHY — the route (Journey.tsx) ============ */
-/* A still map of the trip beside the three reasons to book. Nothing in it
-   moves: every earlier version tied the words or a car to the scroll, and
-   the owner asked for the motion to go with everything still visible (see
-   the head of Journey.tsx). No box anywhere either — the first route put
-   its words in a card and the owner found it heavy; the dotted line, the
-   rings and the type carry the section alone.
+/* Heading with its one button; the four stops as a row joined by a dotted
+   line; a hairline; the three reasons as a row. Nothing moves (see the head
+   of Journey.tsx) and nothing is boxed — the line, the rings and the type
+   carry it. It was a 2 x 2 snaking map with the reasons in a column beside
+   it: two lists aligned two ways, the second row reading 4 then 3.
 
    --ground, not --deep: the fleet below is --deep, so ground keeps the
    page alternating. */
-.journey-band{background:var(--ground);position:relative;padding-block:clamp(60px,8vh,100px);}
-/* One gap between the parts — heading, then the map and reasons — so they
-   read as evenly spaced. */
-.jwrap{display:flex;flex-direction:column;gap:clamp(40px,5vw,64px);}
-.journey-band h2.sec{text-wrap:balance;}
-/* map | reasons, at every width above a phone. The map is a fixed 480px
-   here (see .jmap), so the reasons take the rest, and the two are centred on each other vertically: the reasons
-   are shorter, and top-aligned they left a hole under themselves. */
-.jgrid{display:grid;grid-template-columns:480px minmax(0,1fr);column-gap:clamp(56px,7vw,112px);align-items:center;}
-
-/* ---- the map ----
-   A fixed 480 x 440, because the route is an SVG path drawn at exactly
-   that size (ROUTE in Journey.tsx): at 1:1 its dots stay round and evenly
-   spaced, where a path stretched to a fluid box gets dots of two lengths.
-   Every position below is a point on that path, in the same pixels. */
-.jmap{position:relative;width:480px;height:440px;}
-.jpath{position:absolute;inset:0;overflow:visible;}
-/* Dots in --soft, as the road always was — decoration, so the colour that
-   fails as text is the right one for it. A zero dash with round caps is a
-   2px dot every 8px. */
-.jpath path{fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-dasharray:0 8;}
-
-/* The two ends: a pin where the route starts, a dot where it ends, each
-   with its words to the right. Placed so the mark's centre is the path's
-   first and last point (16,12) and (16,420). */
-.jend-node{position:absolute;left:16px;display:flex;align-items:center;gap:14px;transform:translate(-5px,-50%);}
-.jstart{top:12px;}
-.jarrive{top:420px;transform:translate(-7px,-50%);}
-.jpin{flex:none;width:10px;height:10px;border-radius:50%;background:var(--silver-deep);}
-.jnode-label{font-size:var(--t-micro);font-weight:600;letter-spacing:var(--ls-micro);text-transform:uppercase;
-  color:var(--silver);line-height:var(--lh-tight);}
-.jdot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 6px rgba(215,217,216,.08);}
-.jarrive em{font-family:var(--serif);font-size:var(--t-lead);font-style:italic;color:var(--highlight);}
+.journey-band{background:var(--ground);position:relative;padding-block:var(--band-pad);}
+.jwrap{display:flex;flex-direction:column;gap:var(--head-gap);}
+.jhead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px 48px;flex-wrap:wrap;}
+.jhead .sec{margin:0;}
 
 /* ---- the stops ----
-   Each ring is centred on its point on the route (--x, --y) and its words
-   hang under it, centred, 196px wide — the widest that keeps two columns
-   of them clear of each other and of the rails. Two short lines at most
-   at that width, which is what keeps row one's words clear of row two's
-   rings. In the DOM they are 1-4; the map places 3 right and 4 left, the
-   snake turning back, and the number on each ring says the order. */
-.jstops{list-style:none;margin:0;padding:0;}
-.jstop{position:absolute;left:var(--x);top:var(--y);width:196px;margin:-32px 0 0 -98px;
-  display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;}
-.jstop-1{--x:136px;--y:96px;}
-.jstop-2{--x:344px;--y:96px;}
-.jstop-3{--x:344px;--y:272px;}
-.jstop-4{--x:136px;--y:272px;}
-/* --surface, opaque: the ring sits ON the route and hides the dots under
-   it, so the line visibly arrives at each stop rather than running
-   through it. Not a button any more — with nothing to bring into view,
-   a ring that took a tap would be a control that does nothing. */
+   Four equal columns. The line runs through the rings' centres from the
+   first ring to the last — drawn by the list itself, so it ends at rings
+   rather than at the edges of the band. Dots in --soft, as the road always
+   was: decoration, so the colour that fails as text is the right one. */
+.jstops{position:relative;list-style:none;margin:0;padding:0;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:clamp(24px,3vw,48px);}
+.jstops::before{content:"";position:absolute;top:31px;height:2px;
+  left:32px;right:calc((100% - 3 * clamp(24px,3vw,48px)) / 4 - 32px);
+  background:radial-gradient(circle,var(--soft) 1px,transparent 1.4px) left center/8px 2px repeat-x;}
+.jstop{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:20px;}
+/* --surface, opaque: the ring sits ON the line and hides the dots under it,
+   so the line visibly arrives at each stop rather than running through it. */
 .jring{position:relative;flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;
   border:1px solid var(--line);background:var(--surface);color:var(--highlight);}
 /* The step number, on the ring's shoulder. --raised and --ink rather than
-   --sheen: four silver badges would compete with Book your ride, the one
-   silver thing the section asks you to press. */
+   --sheen: four silver badges would compete with the one silver button. */
 .jnum{position:absolute;top:-3px;right:-5px;display:grid;place-items:center;min-width:24px;height:24px;padding:0 6px;
   border-radius:var(--r-pill);border:1px solid var(--line);background:var(--raised);color:var(--ink);
   font-size:var(--t-micro);font-weight:600;line-height:1;font-variant-numeric:tabular-nums;}
-.jlabel{display:flex;flex-direction:column;gap:4px;}
-.jstop h3{font-family:var(--serif);font-weight:500;font-size:var(--t-title);line-height:var(--lh-snug);
-  letter-spacing:var(--ls-display);color:var(--ink);margin:0;}
-.jline{font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);}
+.jlabel{display:flex;flex-direction:column;gap:6px;max-width:26ch;}
+/* Inter, not the serif: the serif is for the one headline a section has. */
+.jstop h3{font-weight:600;font-size:var(--t-lead);line-height:var(--lh-snug);color:var(--ink);margin:0;}
+.jline{font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);}
 
-/* ---- why ---- */
-.jwhy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:28px;}
-.jwhy-kick{font-size:var(--t-micro);font-weight:600;letter-spacing:var(--ls-micro);text-transform:uppercase;color:var(--silver);
-  line-height:var(--lh-tight);}
-.jreasons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:26px;}
-.jreasons li{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:18px;align-items:start;}
-/* a filled disc, not a ring: the rings are the stops on the map, and a
-   reason drawn the same way read as a fifth stop that had wandered off */
-.jreason-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--raised);color:var(--highlight);}
-.jreasons strong{display:block;font-weight:600;font-size:var(--t-lead);line-height:var(--lh-snug);color:var(--ink);margin:2px 0 4px;}
-.jreason-body{display:block;font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);max-width:42ch;}
+/* ---- why ----
+   A row under a hairline, the same three columns' rhythm as a quiet
+   footnote to the steps: smaller than them, never competing. A filled disc,
+   not a ring: the rings are the stops, and a reason drawn the same way read
+   as a fifth stop. */
+.jreasons{list-style:none;margin:0;padding:clamp(32px,4vw,44px) 0 0;border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(24px,3vw,48px);row-gap:24px;}
+.jreasons li{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:16px;align-items:start;}
+.jreason-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--raised);color:var(--highlight);}
+.jreasons strong{display:block;font-weight:600;font-size:var(--t-body);line-height:var(--lh-snug);color:var(--ink);margin:1px 0 4px;}
+.jreason-body{display:block;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);max-width:36ch;}
 
 /* ---- the one place the section asks for anything ---- */
-.jbook{display:inline-flex;align-items:center;gap:10px;min-height:var(--tap);margin-top:6px;padding:0 22px 0 26px;
+.jbook{flex:none;display:inline-flex;align-items:center;gap:10px;min-height:var(--tap);padding:0 22px 0 26px;
   border-radius:var(--r-pill);background:var(--sheen);color:var(--on-sheen);font-size:var(--t-meta);font-weight:600;letter-spacing:.02em;
   transition:transform var(--dur-ui) var(--ease-ui),box-shadow var(--dur-ui) var(--ease-ui);}
 .jbook:hover{transform:scale(1.025);box-shadow:var(--shadow-hard);}
@@ -1492,35 +1578,28 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .jbook svg{transition:transform var(--dur-ui) var(--ease-ui);}
 .jbook:hover svg{transform:translateX(3px);}
 
-/* Under 880px a 480px map and a readable column of reasons no longer fit
-   side by side. Rather than stack the map over the reasons — which at
-   1000px left the map alone on the left of an empty band, the reasons a
-   screen further down — the map straightens into a line down the page,
-   rings on the left and words beside them, and that narrower route keeps
-   the reasons beside it. Only on a phone (below) do the two stack. The
-   SVG goes; the line is a column of the same dots, drawn by the map itself
-   from the start pin's centre to the end dot's. */
-@media(max-width:879px){
-  .jgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:48px;}
-  .jmap{width:auto;height:auto;display:flex;flex-direction:column;gap:28px;}
-  .jpath{display:none;}
-  .jmap::before{content:"";position:absolute;left:23px;top:12px;bottom:12px;width:2px;
-    background:radial-gradient(circle,var(--soft) 1px,transparent 1.4px) center top/2px 8px repeat-y;}
-  .jend-node{position:relative;left:auto;top:auto;transform:none;min-height:24px;padding-left:19px;}
-  .jarrive{padding-left:17px;transform:none;}
-  .jstops{display:flex;flex-direction:column;gap:28px;}
-  .jstop{position:relative;left:auto;top:auto;width:auto;margin:0;flex-direction:row;align-items:flex-start;
-    gap:18px;text-align:left;}
-  .jring{width:48px;height:48px;}
-  .jring svg{width:20px;height:20px;}
-  .jnum{top:-6px;right:-8px;}
-  .jlabel{padding-top:3px;}
+/* Under 960 four columns of words get too narrow: two by two, still read
+   left to right, top to bottom, and no line (it would have to snake). */
+@media(max-width:959px){
+  .jstops{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:40px;}
+  .jstops::before{display:none;}
+  .jreasons{grid-template-columns:minmax(0,1fr);}
 }
-/* A phone: the reasons go under the route, and the button takes the width
-   a thumb expects. */
+/* A phone: the stops become a line down the page, rings on the left and
+   words beside them, the dots drawn down through the rings' centres; the
+   button moves under everything and takes the width a thumb expects. */
 @media(max-width:600px){
-  .jgrid{grid-template-columns:minmax(0,1fr);row-gap:48px;}
-  .jbook{width:100%;justify-content:center;}
+  .jhead{display:contents;}
+  /* .jhead is display:contents here, so the button is a flex item of
+     .jwrap for layout — but selectors still see the DOM, hence .jhead */
+  .jhead .jbook{order:9;width:100%;justify-content:center;}
+  .jstops{grid-template-columns:minmax(0,1fr);row-gap:28px;}
+  .jstops::before{display:block;top:32px;bottom:32px;left:31px;right:auto;width:2px;height:auto;
+    background:radial-gradient(circle,var(--soft) 1px,transparent 1.4px) center top/2px 8px repeat-y;}
+  .jstop{flex-direction:row;gap:18px;}
+  .jring{width:64px;height:64px;}
+  .jlabel{padding-top:8px;}
+  .jstop h3{font-size:var(--t-body);}
 }
 @media(prefers-reduced-motion:reduce){
   .jbook,.jbook svg{transition:none;}
@@ -1530,8 +1609,8 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 
 /* ============ §11 — VEHICLE CARDS ============ */
 .fleet{background:var(--deep);border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
-.fleet .inner{max-width:var(--maxw);margin:0 auto;padding:clamp(50px,6.6vh,84px) var(--gutter);}
-.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:clamp(34px,4.4vw,52px);}
+.fleet .inner{max-width:var(--maxw);margin:0 auto;padding:var(--band-pad) var(--gutter);}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:var(--head-gap);}
 /* the photograph is the card; the name and the fare ride a band across its
    foot, the way an automotive product card carries its plate */
 /* The lift is 2px, not 4. A product card is a heavy object photographed on
@@ -1768,20 +1847,23 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    between them — it needs no class or prop to know, and switches itself
    off the day the first verified review arrives. */
 #fleet + #faq .faq{border-top:0;}
-.faq .inner{max-width:var(--maxw);margin:0 auto;padding:clamp(44px,5.8vh,72px) clamp(16px,3vw,40px);}
-.flist{margin-top:36px;}
+/* --gutter, as every other band. This was clamp(16px,3vw,40px), so the
+   FAQ's heading and rules sat 8px left of the route's and the fleet's at
+   1440 and 768 and 2px at 375 — the one column on the page that did not
+   line up with the nav's wordmark. */
+.faq .inner{max-width:var(--maxw);margin:0 auto;padding:var(--band-pad) var(--gutter);}
+.flist{margin-top:var(--head-gap);}
 .fitem{border-bottom:1px solid var(--line);}
 .fitem:first-child{border-top:1px solid var(--line);}
 .fq{width:100%;background:none;border:none;color:var(--ink);text-align:left;padding:22px 0;min-height:var(--tap);
   display:flex;justify-content:space-between;align-items:center;gap:20px;}
-/* Cormorant is a Garamond, and a Garamond's x-height is small: at the old
-   16.5px floor the question read about the size of 13px Inter sitting
-   right under it, which is why the questions looked thinner than the
-   answers they opened. The floor is 20px so the serif lands at a real
-   reading size, and the weight goes to 500 — Cormorant at 400 is a
-   display weight, too fine to carry a line of running text on this
-   ground. */
-.fq .qt{font-family:var(--serif);font-size:clamp(1.25rem,1.6vw,1.5rem);font-weight:500;line-height:var(--lh-snug);}
+/* Inter, not the serif. The questions were Cormorant at 20-24px — six
+   more display lines under the section's own serif headline, and a
+   Garamond's small x-height needed that size to read at all, so each
+   question stood taller than the answer it opened. Inter at --t-lead is
+   legible at its size, sits one clear step above the 16px answer, and
+   matches the hairline rows on /support, where this list is linked from. */
+.fq .qt{font-size:var(--t-lead);font-weight:500;line-height:var(--lh-snug);}
 .fq .qi{font-size:22px;color:var(--silver);flex:none;
   transition:transform var(--dur-slow-ui) var(--ease-ui),color var(--dur-ui) var(--ease-ui);
   width:var(--tap);height:var(--tap);display:flex;align-items:center;justify-content:center;}
@@ -1837,26 +1919,22 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    CTA and the sitemap read as one closing block rather than two bands
    with a colour change running between them. */
 .closer{position:relative;color:var(--ink);text-align:center;
-  padding:clamp(60px,8vh,82px) 0 clamp(56px,7.4vh,78px);border-top:1px solid var(--line);}
+  padding:var(--band-pad) 0;border-top:1px solid var(--line);}
 .closer h2{font-family:var(--serif);font-weight:300;font-size:clamp(28px,3.9vw,54px);line-height:1.03;
   letter-spacing:-.02em;margin:0;position:relative;z-index:var(--z-content);}
 /* italic carries the stress on its own; in silver the line read as two
    phrases in two colours, so the em takes the heading's ink */
 .closer h2 em{font-style:italic;color:inherit;}
-.closer .ctag{margin-top:16px;font-weight:600;font-size:var(--t-micro);letter-spacing:.24em;text-transform:uppercase;color:var(--muted);position:relative;z-index:var(--z-content);}
 /* ── the closing band arrives in the hero's order ──────────────────────
-   Headline, then the mark under it, then the button. The three are
-   separate `.rise` elements so the observer reaches each on its own, but
-   they sit inside ~200px of one another and therefore intersect within a
-   frame or two — the delays are what actually sequences them, not the
-   observer. The offsets clear the headline's last word (5 words at 45ms
-   plus the 560ms reveal) rather than landing under it. */
-.closer .ctag{transition-delay:300ms;}
-.closer .cbtn{transition-delay:380ms;}
-@media(prefers-reduced-motion:reduce){
-  .closer .ctag,.closer .cbtn{transition-delay:0ms;}
-}
-.closer .cbtn{margin-top:30px;padding:0 30px;position:relative;z-index:var(--z-content);}
+   Headline, then the button. They are separate `.rise` elements so the
+   observer reaches each on its own, but they sit close enough to
+   intersect within a frame or two — the delay is what actually sequences
+   them, not the observer. It clears most of the headline (5 words at 45ms
+   plus the 560ms reveal) rather than landing under it. The tagline that
+   rode between them is gone (Closer.tsx). */
+.closer .cbtn{transition-delay:300ms;}
+@media(prefers-reduced-motion:reduce){.closer .cbtn{transition-delay:0ms;}}
+.closer .cbtn{margin-top:32px;padding:0 30px;position:relative;z-index:var(--z-content);}
 /* Shape, type, transition, hover and active all live with .qbtn further up
    — the two CTAs are deliberately one rule. Nothing here may set
    `transition`, radius or type: this selector is the same weight as the
@@ -1890,7 +1968,12 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .fbrand .ap{color:var(--silver);}
 .ftop p{margin:14px 0 0;font-size:var(--t-body);max-width:30ch;line-height:1.6;font-weight:400;}
 .fcols{display:flex;gap:50px;flex-wrap:wrap;}
-.fcol h3{font-weight:600;font-size:var(--t-meta);letter-spacing:.2em;text-transform:uppercase;color:var(--silver);margin:0 0 13px;}
+/* Sentence case, Inter 500 in ink: the column heads were 14px capitals at
+   .2em, heavier than the wordmark beside them and the loudest type in the
+   footer, on a footer that also closes /support and /profile, which set
+   every label in sentence case. Ink against the links' --muted is the
+   hierarchy now, not tracking. */
+.fcol h3{font-weight:500;font-size:var(--t-meta);color:var(--ink);margin:0 0 13px;}
 /* the nav's mark, repeated: a rule that grows from the left rather than a
    colour that changes. align-self keeps the box the width of the words and
    not the width of the column, so the underline ends where the text does. */
@@ -1911,13 +1994,16 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .fcol .flink{background:none;border:0;padding:0;cursor:pointer;text-align:left;font-family:inherit;}
 .fcol .fplace{display:flex;align-items:center;min-height:44px;font-size:var(--t-meta);color:var(--muted);}
 .fbot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:22px;}
-.fbot span{font-size:var(--t-meta);letter-spacing:.18em;text-transform:uppercase;}
+/* The small print as written, not in capitals: "CABBYSTRANSFER.COM" is an
+   address set in a case nobody types, and at .18em the line ran onto two
+   at 375px. */
+.fbot span{font-size:var(--t-meta);}
 /* The policy links, set in the same small print as the copyright beside
    them so the line reads as one band. Still a full tap target on touch,
    denser under a mouse, like the sitemap above. */
 .flegal{display:flex;flex-wrap:wrap;gap:0 22px;}
 .flegal a{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px;
-  font-size:var(--t-meta);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);text-decoration:none;
+  font-size:var(--t-meta);color:var(--muted);text-decoration:none;
   transition:color var(--dur-ui) var(--ease-ui);}
 .flegal a:hover,.flegal a:focus-visible{color:var(--ink);}
 @media(pointer:fine){.flegal a{min-height:38px;margin-block:-10px;}}
@@ -2671,12 +2757,12 @@ img.tp-driver-ava{object-fit:cover;}
    five sections of read-only rows — without going back to the many
    headed boxes he turned down on /support.
 
-   Desk: a pinned index on the left (heading, who is signed in, the five
-   sections) and the sections on the right, each a title, one line, and a
-   surface panel of rows. Under 960 the index goes — five short sections
-   are a scroll, not a place that needs a map — and under 640 the panels
-   lose their box for a hairline, as .sp-panel does, so the fields keep
-   the width a phone has to give. */
+   One section shows at a time; the index picks it. Desk: a pinned index
+   on the left (heading, who is signed in, the five sections) and the one
+   section on the right. Under 960 the index is a row of pills under the
+   heading, since there is no column for it and it is now the only way to
+   reach the other four. Under 640 the panels lose their box for a
+   hairline, as .sp-panel does, so the fields keep a phone's width. */
 .pf-grid{display:grid;gap:36px;}
 .pf-grid > *{min-width:0;}
 @media(min-width:960px){
@@ -2694,16 +2780,29 @@ img.tp-driver-ava{object-fit:cover;}
 .pf-who{margin:14px 0 0;display:flex;flex-direction:column;gap:2px;}
 .pf-who-n{font-size:var(--t-lead);font-weight:600;line-height:var(--lh-snug);color:var(--ink);overflow-wrap:anywhere;}
 .pf-who-e{font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--muted);overflow-wrap:anywhere;}
-.pf-index{display:none;}
+/* Under 960: a row of pills that scrolls sideways if a narrow phone
+   cannot fit all five, bleeding to the screen edge so the cut-off pill
+   reads as "more this way" rather than a clipped box. */
+.pf-index{margin:28px calc(-1 * var(--gutter)) 0;overflow-x:auto;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;}
+.pf-index::-webkit-scrollbar{display:none;}
+.pf-index ul{display:flex;gap:8px;list-style:none;margin:0;padding:0 var(--gutter);width:max-content;}
+.pf-index-a{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:var(--r-pill);
+  border:1px solid var(--line);font-size:var(--t-meta);font-weight:500;color:var(--muted);text-decoration:none;
+  white-space:nowrap;-webkit-tap-highlight-color:transparent;
+  transition:color var(--dur-ui) var(--ease-ui),background-color var(--dur-ui) var(--ease-ui),border-color var(--dur-ui) var(--ease-ui);}
+.pf-index-a.on{background:var(--raised);border-color:var(--highlight);color:var(--ink);}
+.pf-index-a:focus-visible{outline:2px solid var(--highlight);outline-offset:2px;}
 @media(min-width:960px){
   .pf-index{display:block;margin-top:40px;}
   .pf-index ul{list-style:none;margin:0;padding:0;border-left:1px solid var(--line);}
   /* the rule under the list is the track; the current section owns a
      2px stretch of it, in the highlight every focus ring already is */
-  .pf-index-a{display:flex;align-items:center;min-height:var(--tap);margin-left:-1px;padding:0 0 0 18px;
-    border-left:2px solid transparent;font-size:var(--t-body);font-weight:500;color:var(--muted);text-decoration:none;
-    transition:color var(--dur-ui) var(--ease-ui),border-color var(--dur-ui) var(--ease-ui);}
-  .pf-index-a.on{color:var(--ink);border-left-color:var(--highlight);}
+  .pf-index{margin:40px 0 0;overflow:visible;}
+  .pf-index ul{display:block;padding:0;width:auto;}
+  .pf-index-a{display:flex;min-height:var(--tap);margin-left:-1px;padding:0 0 0 18px;border:0;border-radius:0;
+    border-left:2px solid transparent;font-size:var(--t-body);white-space:normal;background:none;}
+  .pf-index-a.on{background:none;color:var(--ink);border-left-color:var(--highlight);}
   .pf-index-a:focus-visible{outline:2px solid var(--highlight);outline-offset:2px;border-radius:var(--r-xs);}
 }
 @media(hover:hover) and (pointer:fine){.pf-index-a:not(.on):hover{color:var(--silver);}}

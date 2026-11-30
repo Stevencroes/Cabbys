@@ -53,6 +53,90 @@ function renderOverHero() {
 }
 
 describe("Nav", () => {
+  // The owner: an oval on the section you're in.
+  it("marks the link of the section on screen, and none above the first", () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    const tops: Record<string, number> = { "how-it-works": 900, fleet: 1800, faq: 2700, contact: 3600 };
+    const made = Object.keys(tops).map((id) => {
+      const el = document.createElement("section");
+      el.id = id;
+      el.getBoundingClientRect = () => ({ top: tops[id] - window.scrollY } as DOMRect);
+      document.body.appendChild(el);
+      return el;
+    });
+    Object.defineProperty(window, "innerHeight", { value: 1000, configurable: true });
+    // jsdom lays nothing out, so the page would be 0px tall and always "at its foot"
+    Object.defineProperty(document.documentElement, "scrollHeight", { value: 5000, configurable: true });
+    const at = (y: number) => {
+      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+      fireEvent.scroll(window);
+      act(() => { vi.advanceTimersByTime(20); });
+    };
+    try {
+      renderNav();
+      const link = (name: string) => screen.getAllByRole("link", { name }).find((a) => a.closest(".nlinks"))!;
+      expect(document.querySelector('.nlinks a[aria-current]')).toBeNull();
+      at(1500); // fleet's top is 300px down: past the 40% line
+      expect(link("Vehicles")).toHaveAttribute("aria-current", "location");
+      expect(link("How it works")).not.toHaveAttribute("aria-current");
+      at(0); // straight back to the top, skipping every crossing
+      expect(document.querySelector('.nlinks a[aria-current]')).toBeNull();
+    } finally {
+      made.forEach((el) => el.remove());
+      Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+      vi.useRealTimers();
+    }
+  });
+
+  // The owner: a pill from the start that gets out of the way while the
+  // page scrolls, and comes back on a pause or at the top.
+  describe("the pill", () => {
+    afterEach(() => { vi.useRealTimers(); Object.defineProperty(window, "scrollY", { value: 0, configurable: true }); });
+    const scrollTo = (y: number) => {
+      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+      fireEvent.scroll(window);
+      act(() => { vi.advanceTimersByTime(20); }); // the frame the read waits for
+    };
+
+    it("is a pill from the first frame, and tucks away while scrolling", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
+      const { container } = renderNav();
+      const nav = container.querySelector("nav.nav")!;
+      expect(nav).toHaveClass("pill");
+      expect(nav).not.toHaveClass("tuck");
+      scrollTo(600);
+      expect(nav).toHaveClass("tuck");
+      scrollTo(700);
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(nav).toHaveClass("tuck"); // still moving
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(nav).not.toHaveClass("tuck"); // paused: back
+    });
+
+    it("comes back as soon as the page scrolls up, without waiting for the pause", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
+      const { container } = renderNav();
+      const nav = container.querySelector("nav.nav")!;
+      scrollTo(900);
+      expect(nav).toHaveClass("tuck");
+      scrollTo(700);
+      expect(nav).not.toHaveClass("tuck");
+      // a trackpad settling a few pixels down is not a scroll down
+      scrollTo(703);
+      expect(nav).not.toHaveClass("tuck");
+    });
+
+    it("comes back at the top at once, without waiting for the pause", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
+      const { container } = renderNav();
+      const nav = container.querySelector("nav.nav")!;
+      scrollTo(600);
+      expect(nav).toHaveClass("tuck");
+      scrollTo(0);
+      expect(nav).not.toHaveClass("tuck");
+    });
+  });
+
   beforeEach(() => {
     vi.mocked(useAuth).mockReturnValue({
       user: null, account: null, loading: false, signOut,

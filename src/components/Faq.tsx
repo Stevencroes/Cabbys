@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { SplitHeading } from "./motion";
 import { whatsappLink } from "../lib/whatsapp";
 import { askAnything, SUPPORT_EMAIL } from "../lib/support";
 import { FAQ_ITEMS } from "../lib/faq";
@@ -20,13 +19,15 @@ export default function Faq() {
           {/* Said as a host would: what the guest might wonder is already
               handled. "The honest answers / What you're actually worried
               about" implied answers elsewhere were not honest, and named a
-              worry before the guest had one. */}
-          <div className="eyebrow rise" style={{ color: "var(--silver)" }}>Good to know</div>
-          <SplitHeading
-            className="sec"
-            parts={[{ text: "A few things, already " }, { text: "taken care of.", em: true }]}
-          />
-          <div className="flist stagger">
+              worry before the guest had one. No "Good to know" eyebrow over
+              it any more (see SECTION HEADINGS in globals.css), and no
+              word-by-word reveal: the band arrives once, as .flow above. */}
+          <h2 className="sec">A few things, already <em>taken care of.</em></h2>
+          {/* Not a .stagger: six questions fading in one after another,
+              inside a band that was itself fading in, kept the list
+              moving for over a second — under the eye of someone who came
+              here, from the nav, to read it. */}
+          <div className="flist">
             {ITEMS.map((item, i) => {
               const isOpen = open === i;
               const id = `faq-a-${i}`;

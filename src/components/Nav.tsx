@@ -38,7 +38,17 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
   // is a surface from its first frame there and is never transparent
   // waiting on a script.
   const [onHero, setOnHero] = useState(false);
+  // Tucked away while the page is being scrolled, so the pill is not over
+  // what someone is reading (see .nav.tuck).
+  const [tucked, setTucked] = useState(false);
+  // Which section of the landing page is on screen, for the oval behind
+  // its link (see .nl-oval). Null above the first one and on pages without
+  // these sections.
+  const [here, setHere] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const linksRef = useRef<HTMLDivElement>(null);
+  const ovalRef = useRef<HTMLSpanElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -86,6 +96,131 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
     io.observe(hero);
     return () => io.disconnect();
   }, []);
+
+  // The owner's rule for the pill: there from the start; out of the way
+  // while someone scrolls DOWN, reading, so it never sits over the text;
+  // back the moment they scroll up (heading back is looking for it), when
+  // they pause, or near the top. "Paused" is no scroll event for REST_MS.
+  // It first tucked on any scroll, up included, and the owner asked for up
+  // to bring it back. A few pixels either way is a trackpad settling, not
+  // a direction, so moves under SLOP are ignored. scrollY is a cached value,
+  // not a layout read: a comparison per frame and a render only on a flip.
+  useEffect(() => {
+    const TOP = 80;
+    const REST_MS = 650;
+    const SLOP = 6;
+    let frame = 0;
+    let rest = 0;
+    let lastY = window.scrollY;
+    const read = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const dy = y - lastY;
+      if (Math.abs(dy) < SLOP && y > TOP) return;
+      lastY = y;
+      window.clearTimeout(rest);
+      if (y <= TOP || dy < 0) { setTucked(false); return; }
+      setTucked(true);
+      rest = window.setTimeout(() => setTucked(false), REST_MS);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      window.clearTimeout(rest);
+    };
+  }, []);
+
+  // The pill's width is its contents', and max-width cannot animate to
+  // max-content — so the contents are measured and the width handed to CSS
+  // as a number it can ease towards. The grid keeps its 1fr auto 1fr, so
+  // the links stay centred and nothing jumps sideways as it draws in: the
+  // two outer tracks are each as wide as the wider of wordmark and right
+  // cluster. Re-measured when any of them changes size (Sign in becoming
+  // an avatar, fonts arriving).
+  useLayoutEffect(() => {
+    const inner = innerRef.current;
+    if (!inner || typeof ResizeObserver === "undefined") return;
+    const parts = Array.from(inner.children).filter((el) => !(el as HTMLElement).hidden) as HTMLElement[];
+    const measure = () => {
+      const [brand, links, right] = parts;
+      if (!brand || !links || !right) return;
+      // Under 1100 the links are in the sheet and the grid is "1fr auto":
+      // wordmark and cluster side by side, no centre track to balance.
+      // fractional widths, rounded up: offsetWidth rounds down, and a pill
+      // a fraction too narrow wraps its last word
+      const w = (el: HTMLElement) => Math.ceil(el.getBoundingClientRect().width);
+      const middle = links.offsetParent ? w(links) : 0;
+      const content = middle
+        ? Math.max(w(brand), w(right)) * 2 + middle
+        : w(brand) + w(right);
+      inner.style.setProperty("--pill-content", `${content}px`);
+      inner.style.setProperty("--pill-gaps", middle ? "2" : "1");
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    parts.forEach((p) => ro.observe(p));
+    return () => ro.disconnect();
+  }, [account]);
+
+  // The section on screen is the last one whose top has passed a line 40%
+  // down the viewport. Read on scroll, once a frame: four rectangles, and
+  // only on the landing page, where the sections exist. (An observer on the
+  // line was tried and missed jumps — Home, or a link, carries a section
+  // straight past the line without it ever touching it, and the mark stayed
+  // on FAQ at the top of the page.) The footer (Contact) is too short to
+  // reach the line on a tall screen, so the foot of the page counts as
+  // Contact. Above the first section nothing is marked: the hero is not a
+  // link on the bar.
+  useEffect(() => {
+    const ids = LINKS.map((l) => l.href.split("#")[1]).filter(Boolean);
+    const els = ids.map((id) => document.getElementById(id));
+    if (!els.some(Boolean)) return;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.4;
+      // scrollY > 0: at the very top nothing is marked, even on a page short
+      // enough to reach its foot without moving
+      const atFoot = window.scrollY > 0
+        && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      let found: string | null = null;
+      els.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= line) found = ids[i]; });
+      setHere(atFoot && els[els.length - 1] ? ids[ids.length - 1] : found);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // The oval is one element that slides to the active link, rather than a
+  // background on the link itself, so moving between sections reads as one
+  // mark travelling along the bar instead of one blinking out and another
+  // in. Placed from the link's own box; re-placed when the bar resizes.
+  useLayoutEffect(() => {
+    const links = linksRef.current;
+    const oval = ovalRef.current;
+    if (!links || !oval) return;
+    const place = () => {
+      const a = here ? links.querySelector<HTMLElement>(`a[data-sec="${here}"]`) : null;
+      if (!a) { oval.classList.remove("on"); return; }
+      oval.style.setProperty("--x", `${a.offsetLeft}px`);
+      oval.style.setProperty("--w", `${a.offsetWidth}px`);
+      oval.classList.add("on");
+    };
+    place();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(place);
+    ro.observe(links);
+    return () => ro.disconnect();
+  }, [here]);
 
   // body lock + focus management while the sheet is open
   useEffect(() => {
@@ -150,14 +285,18 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
     await signOut();
   }
 
+  // never tucked with the account menu or the sheet open: the scroll that
+  // follows opening one would carry it away from under the hand
+  const tuck = tucked && !menu && !open;
+
   return (
-    <nav ref={navRef} className={`nav${onHero ? " on-hero" : ""}`}>
+    <nav ref={navRef} className={`nav pill${onHero ? " on-hero" : ""}${tuck ? " tuck" : ""}`}>
       {/* The bar is full bleed so the hairline reaches both edges; its
           contents take the hero's own container, or the wordmark lands
           160px left of the headline on a wide screen. Three columns, the
           outer two equal, so the links sit on the page's centre line and
           not on whatever is left between the wordmark and the CTA. */}
-      <div className="nav-inner">
+      <div className="nav-inner" ref={innerRef}>
       {/* A plain link, not a router <Link>: the owner wants the wordmark to
           reload the home page. As a <Link> it did nothing on the landing
           page itself — already at "/", the router swallowed the click — and
@@ -165,10 +304,17 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
           navigation lands at the top of a fresh page from anywhere. */}
       <a href="/" className="brand" aria-label="Cabby's — Home">Cabby<span className="ap">'</span>s</a>
 
-      <div className="nlinks">
-        {LINKS.map((l) => (
-          <Link key={l.href} to={l.href}>{l.label}</Link>
-        ))}
+      <div className="nlinks" ref={linksRef}>
+        <span className="nl-oval" ref={ovalRef} aria-hidden="true" />
+        {LINKS.map((l) => {
+          const sec = l.href.split("#")[1];
+          return (
+            <Link key={l.href} to={l.href} data-sec={sec}
+              aria-current={here === sec ? "location" : undefined}>
+              {l.label}
+            </Link>
+          );
+        })}
       </div>
 
       <div className="nright">
@@ -203,10 +349,25 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
             )}
           </div>
         ) : (
-          <button type="button" className="nsign" onClick={onSignIn}>Sign in</button>
+          <>
+            <button type="button" className="nsign" onClick={onSignIn}>Sign in</button>
+            {/* On a phone there is no room for the words, so the account is a
+                mark beside the menu, as the avatar is once signed in — the
+                owner asked for the profile next to the menu. */}
+            <button type="button" className="nsign-ic" onClick={onSignIn} aria-label="Sign in">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8.5" r="3.6" /><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+              </svg>
+            </button>
+          </>
         )}
-        <button type="button" className="nbtn" onClick={() => startBooking()}>
-          Book now
+        {/* "Book" on a phone, "Book now" with the room for it: the verb is
+            the whole instruction, and the short form keeps the bar to one
+            line at 320px. The accessible name is always the full one. */}
+        <button type="button" className="nbtn" onClick={() => startBooking()} aria-label="Book now">
+          <span className="nb-full" aria-hidden="true">Book now</span>
+          <span className="nb-short" aria-hidden="true">Book</span>
         </button>
         {/* below 1100px the links collapse in here — without this,
             My trips and Sign in are unreachable on a phone */}

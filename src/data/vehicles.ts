@@ -8,6 +8,8 @@ export type Vehicle = {
   desc: string;
   /** cut-out photo of the car, served from /public/fleet */
   photo: string;
+  /** the same photo at 720 and 1100px wide, for an <img srcset> */
+  photoSrcSet: string;
 };
 
 /** Bumped whenever the files in public/fleet change. A browser keeps an
@@ -17,6 +19,18 @@ export type Vehicle = {
     cached OLD photos — cars facing right, cropped on the right, so the
     crop took their fronts. A new query string is a new image to them. */
 const PHOTO_V = "?v=2";
+
+/** Both sizes of a car's photo. The landing cards draw a car about 290 CSS
+    px wide on a desktop, and every visitor was sent the 1100px file sized
+    for a 3x phone — about 100KB a car, four cars, on the airport wifi and
+    roaming data this site is mostly opened on. The 720px cut (52-63KB)
+    covers a 2x screen at that size, and a 2x phone; the 1100 is still
+    what a 3x phone gets, where the car is drawn ~310px wide. Both files
+    are listed in public/fleet/README.md. */
+function shots(name: string): Pick<Vehicle, "photo" | "photoSrcSet"> {
+  const photo = `/fleet/${name}.webp${PHOTO_V}`;
+  return { photo, photoSrcSet: `/fleet/${name}-720.webp${PHOTO_V} 720w, ${photo} 1100w` };
+}
 
 // The four categories, carrying the four cars this fleet actually runs.
 // A tier is a CATEGORY, not a car: drivers arrive in their own vehicles, so
@@ -49,10 +63,10 @@ const PHOTO_V = "?v=2";
 // orphans nothing. api/booking-alerts.ts keeps its own copy, VEHICLE_NAMES,
 // which src/server/bookingAlerts.test.ts holds equal to this list.
 export const VEHICLES: Vehicle[] = [
-  { id: "sedan",    name: "Sedan",         pax: 3,  bags: 3,  mult: 1.0,  note: "",            desc: "Mercedes E-Class or similar",  photo: `/fleet/sedan.webp${PHOTO_V}` },
-  { id: "suv",      name: "SUV",           pax: 4,  bags: 5,  mult: 1.38, note: "Most chosen", desc: "Lincoln Nautilus or similar",  photo: `/fleet/suv.webp${PHOTO_V}` },
-  { id: "transit",  name: "Passenger Van", pax: 7,  bags: 8,  mult: 1.6,  note: "",            desc: "Ford Transit or similar",      photo: `/fleet/transit.webp${PHOTO_V}` },
-  { id: "sprinter", name: "Sprinter",      pax: 12, bags: 12, mult: 2.05, note: "",            desc: "Mercedes Sprinter or similar", photo: `/fleet/sprinter.webp${PHOTO_V}` },
+  { id: "sedan",    name: "Sedan",         pax: 3,  bags: 3,  mult: 1.0,  note: "",            desc: "Mercedes E-Class or similar",  ...shots("sedan") },
+  { id: "suv",      name: "SUV",           pax: 4,  bags: 5,  mult: 1.38, note: "Most chosen", desc: "Lincoln Nautilus or similar",  ...shots("suv") },
+  { id: "transit",  name: "Passenger Van", pax: 7,  bags: 8,  mult: 1.6,  note: "",            desc: "Ford Transit or similar",      ...shots("transit") },
+  { id: "sprinter", name: "Sprinter",      pax: 12, bags: 12, mult: 2.05, note: "",            desc: "Mercedes Sprinter or similar", ...shots("sprinter") },
 ];
 
 /** The largest party and load the fleet can take — what the guest and bag

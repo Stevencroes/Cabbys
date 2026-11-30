@@ -1,5 +1,5 @@
-// How it works + Why Cabby's: a still map of the trip, and the three
-// reasons beside it.
+// How it works + Why Cabby's: the trip in four stops, and the three
+// reasons under it.
 //
 // The page said the same thing twice. A step strip (Steps.tsx, now gone)
 // walked through what happens after you book; the pillars (HowItWorks.tsx,
@@ -25,16 +25,23 @@
 // read from the constant that decides it (src/lib/policy.ts), so
 // Landing.test's promise checks still hold the copy to the product.
 //
-// THE SHAPE. On a wide screen the four stops are a 2 x 2 map the route
-// snakes through — along the top, down the right, back along the bottom —
-// so it reads as a journey at a glance, where four stops in a row read as
-// a table. The order is in the DOM as 1-4 (it is an <ol>) and numbered on
-// each ring, so the snake turning back on itself in row two never leaves
-// anyone, sighted or not, unsure which stop comes next. On a phone the map
-// straightens into a line down the page; there is no room for two columns
-// of labels at 390px, and a line down is the shape a thumb scrolls anyway.
+// WHY IT HAS NO LABELS. The section carried an uppercase "How it works"
+// over its heading, "Your trip" at the start of the route, "Enjoy your
+// trip." at its end and "Why Cabby's" over the reasons: four labels
+// naming what the heading, the route and the reasons already show. The
+// nav link that lands here says "How it works", and a numbered route
+// under "From booking to drop-off" answers it. The pin and the dot stay;
+// they are where the line starts and stops.
+//
+// THE SHAPE. The four stops are a row, read left to right, joined by one
+// dotted line; under them, after a hairline, the three reasons as a row of
+// their own; the one button sits beside the heading. It was a 2 x 2 map the
+// route snaked through, with the reasons in a column beside it — two lists
+// side by side, aligned two different ways, and a snake whose second row
+// read 4 then 3. The owner found the section "off". A row reads in the order
+// it happens, and one direction for both lists gives the band one grid.
+// On a phone the row turns into a line down the page.
 import type { ReactNode } from "react";
-import { SplitHeading } from "./motion";
 import { useStartBooking } from "../booking/useStartBooking";
 import { AIRPORT_FREE_WAIT_MINUTES, FREE_CANCEL_HOURS } from "../lib/policy";
 
@@ -104,74 +111,52 @@ function Mark({ children, size = 24 }: { children: ReactNode; size?: number }) {
   );
 }
 
-/* The map's route, drawn once at the map's own size (480 x 440, see
-   .jmap). The map is a fixed size rather than fluid so this path is drawn
-   1:1 and never stretched: a dashed line scaled unevenly to fit a box
-   gets dashes of two lengths. Rails at x 16 and 464, rows at y 96 and
-   272, corners of radius 24. The stops sit on the two horizontal runs, at
-   x 136 and 344 — the same numbers as their --x/--y in the stylesheet. */
-const ROUTE = "M16 12V72Q16 96 40 96H440Q464 96 464 120V248Q464 272 440 272H40Q16 272 16 296V420";
-
 export default function Journey() {
   const startBooking = useStartBooking();
 
   return (
     <section className="journey-band" id={JOURNEY_ID}>
       <div className="wrap jwrap">
-        <div className="sec-head">
-          <div className="eyebrow rise">How it works</div>
-          <SplitHeading className="sec"
-            parts={[{ text: "From booking to drop-off, " }, { text: "no surprises.", em: true }]} />
+        <div className="jhead">
+          {/* A plain heading, not a word-by-word reveal: this section does
+              not move at all (see above). */}
+          <h2 className="sec">From booking to drop-off, <em>no surprises.</em></h2>
+          {/* "Book your transfer", as the closer says and as the booking
+              dialog it leads to is named. Beside the heading on a desk, so
+              the section's one ask is where the eye lands first, not after
+              seven blocks of reading. */}
+          <button type="button" className="jbook" onClick={() => startBooking()}>
+            Book your transfer
+            <Mark size={18}><path d="M5 12h13M13 6.5 18.5 12 13 17.5" /></Mark>
+          </button>
         </div>
 
-        <div className="jgrid">
-          <div className="jmap">
-            <svg className="jpath" width="480" height="440" viewBox="0 0 480 440" aria-hidden="true">
-              <path d={ROUTE} />
-            </svg>
-            <div className="jend-node jstart" aria-hidden="true">
-              <span className="jpin" />
-              <span className="jnode-label">Your trip</span>
-            </div>
-            <ol className="jstops" aria-label="How it works, step by step">
-              {STOPS.map((s, i) => (
-                <li key={s.key} className={`jstop jstop-${i + 1}`}>
-                  <span className="jring" aria-hidden="true">
-                    <Mark>{s.icon}</Mark>
-                    <span className="jnum">{i + 1}</span>
-                  </span>
-                  <span className="jlabel">
-                    <h3>{s.title}</h3>
-                    <span className="jline">{s.line}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <div className="jend-node jarrive" aria-hidden="true">
-              <span className="jdot" />
-              <em>Enjoy your trip.</em>
-            </div>
-          </div>
+        <ol className="jstops" aria-label="How it works, step by step">
+          {STOPS.map((s, i) => (
+            <li key={s.key} className="jstop">
+              <span className="jring" aria-hidden="true">
+                <Mark>{s.icon}</Mark>
+                <span className="jnum">{i + 1}</span>
+              </span>
+              <span className="jlabel">
+                <h3>{s.title}</h3>
+                <span className="jline">{s.line}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
 
-          <div className="jwhy">
-            <div className="jwhy-kick">Why Cabby's</div>
-            <ul className="jreasons">
-              {REASONS.map((r) => (
-                <li key={r.key}>
-                  <span className="jreason-icon" aria-hidden="true"><Mark size={20}>{r.icon}</Mark></span>
-                  <span>
-                    <strong>{r.title}</strong>
-                    <span className="jreason-body">{r.body}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="jbook" onClick={() => startBooking()}>
-              Book your ride
-              <Mark size={18}><path d="M5 12h13M13 6.5 18.5 12 13 17.5" /></Mark>
-            </button>
-          </div>
-        </div>
+        <ul className="jreasons">
+          {REASONS.map((r) => (
+            <li key={r.key}>
+              <span className="jreason-icon" aria-hidden="true"><Mark size={20}>{r.icon}</Mark></span>
+              <span>
+                <strong>{r.title}</strong>
+                <span className="jreason-body">{r.body}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
