@@ -45,7 +45,7 @@
 // door. The badge says which of the two it is looking at — "Guest
 // pinned" only ever means a coordinate a guest actually stood on. An
 // approximate map of the right resort beats an accurate map of nowhere.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { jobDate, jobTime, minutesUntil, shortPlace } from "../JobCard";
 import { countdown } from "../Agenda";
@@ -54,11 +54,9 @@ import {
   canRelease, loadRide, releaseRide, setRideStatus,
   type AssignedJob, type RideStatus,
 } from "../lib/driver";
-import { coordOf, islandPath, pinMapUrl, project, type Coord } from "../../lib/route";
-import { buildLine, googleMapsEnabled, lastMapFailure, onMapFailure, reportGoogleMapsFailure } from "../../lib/googleMaps";
-import { mapDebugOn } from "../../lib/mapDebug";
-import { findPlaceByName, selFromPlace } from "../../data/places";
-import { resolvePin } from "../../lib/placePins";
+import { coordOf, type Coord } from "../../lib/route";
+import { findPlaceByName, selForName, selFromPlace } from "../../data/places";
+import LiveMap from "../../components/booking/LiveMap";
 import { formatFlightNumber } from "../../lib/flight";
 import { meetingPointFor } from "../../data/meetingPoints";
 import { pinPolicyFor } from "../../lib/pickupPin";
@@ -98,7 +96,7 @@ const UNDO: Partial<Record<string, { to: RideStatus; label: string }>> = {
   in_progress: { to: "arrived",  label: "Undo — waiting at pickup" },
 };
 
-const MAP_HEIGHT = 170;
+const MAP_HEIGHT = 240;
 
 /**
  * Where the job stands, said as the sentence a driver would say, with the
@@ -185,11 +183,6 @@ function fixFor(ride: AssignedJob, aboard: boolean): Fix {
   const at = coordOf(selFromPlace(place));
   return at ? { at, exact: false } : null;
 }
-/* The sketch keeps the island's own proportions and letterboxes inside the
-   frame. Projecting it into the frame's ratio instead stretched Aruba into
-   a sliver — and moved the pin with it. */
-const SKETCH_W = 340;
-const SKETCH_H = 200;
 
 export default function RideDetail() {
   const { id = "" } = useParams();
@@ -397,7 +390,7 @@ export default function RideDetail() {
             </div>
           )}
 
-          <PinMap fix={fix} place={target} />
+          <RideMap ride={ride} exact={fix?.exact ?? false} />
 
           <div className="drv-pad" style={{ paddingTop: 16, paddingBottom: 0 }}>
             {/* The one thing the driver is trying to do right now, with the
@@ -649,111 +642,32 @@ function RideBar({ onBack, ref_ }: { onBack: () => void; ref_?: string }) {
 }
 
 /**
- * The pickup, on a map.
+ * The ride, on the website's own map.
  *
- * Sized in CSS pixels, so it has to know how wide it drew before it can
- * ask for an image — the same measure-then-fetch the passenger route map
- * does, for the same reason: rendering at a guessed width and again at the
- * real one buys two static maps for every job opened.
+ * It was a static close-up of the pickup, a picture in the portal's light
+ * palette; the owner asked for the maps to match the website. So it is the
+ * booking flow's LiveMap — dark tiles, the driving line, both ends labelled
+ * — kept in the site's colours by .site-map, and interactive, so a driver
+ * who needs the gate can pinch in where the static image fixed one zoom.
  *
- * Every failure ends at the sketch: no key, a rejected key, a dead network
- * or a pickup this app has never heard of. Which of those it was is the
- * kind of question that costs an afternoon from the outside, so
- * ?mapdebug=1 puts the answer in the caption — the same flag, and the same
- * channel, the passenger route map already answers on.
+ * The guest's dropped pin, when there is one, is the pickup end of the
+ * line (selForName's `at`), and the badge still says which kind of point
+ * that is: a driver who reads an area centre as a door stands in the
+ * wrong car park.
  */
-function PinMap({ fix, place }: { fix: Fix; place: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const debug = mapDebugOn();
-  const [why, setWhy] = useState(() => (debug ? lastMapFailure() : ""));
-
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = (raw: number) => {
-      if (raw <= 0) return;
-      const bucketed = Math.ceil(raw / 32) * 32;
-      setWidth((prev) => (bucketed === prev ? prev : bucketed));
-    };
-    measure(el.getBoundingClientRect().width);
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!debug) return;
-    setWhy(lastMapFailure());
-    return onMapFailure(setWhy);
-  }, [debug]);
-
-  // Sharpen a named pickup from its area centre to the building itself.
-  // Fails soft in every direction: no key, no match, or an answer too far
-  // from the area to be about this place all leave the centre standing.
-  useEffect(() => {
-    if (!fix || fix.exact) return;
-    const p = findPlaceByName(place);
-    if (p) void resolvePin(selFromPlace(p));
-  }, [fix, place]);
-
-  const url =
-    fix && !failed && width > 0
-      ? pinMapUrl(fix.at, { width, height: MAP_HEIGHT, retina: true, zoom: fix.exact ? 17 : 15 })
-      : null;
-  const p = fix ? project(fix.at, SKETCH_W, SKETCH_H) : null;
-
-  /** Why this is a drawing, said in the words of whoever has to fix it. */
-  const reason = !fix
-    ? `no coordinates for "${place}" — and no guest pin on this ride`
-    : !googleMapsEnabled
-    ? lastMapFailure()
-    : width <= 0
-    ? "the map frame measured 0px wide"
-    : failed
-    ? why || "the static image did not load"
-    : "";
-
+function RideMap({ ride, exact }: { ride: AssignedJob; exact: boolean }) {
+  const pin = ride.pickupLat != null && ride.pickupLng != null ? { lat: ride.pickupLat, lon: ride.pickupLng } : null;
+  const from = selForName(ride.pickup, pin);
+  const to = selForName(ride.dropoff);
   return (
-    <div className="drv-pinmap" ref={box} style={{ height: MAP_HEIGHT }}>
-      {url ? (
-        <img
-          src={url}
-          alt={`Map of the pickup at ${place}`}
-          width={width}
-          height={MAP_HEIGHT}
-          onError={() => { reportGoogleMapsFailure("driver pin map"); setFailed(true); }}
-        />
-      ) : (
-        <svg viewBox={`0 0 ${SKETCH_W} ${SKETCH_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-          <path d={islandPath(SKETCH_W, SKETCH_H)} fill="var(--raised)" stroke="var(--silver-deep)" strokeWidth="1.2" opacity=".55" />
-          {p && (
-            <g transform={`translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`}>
-              {/* the accent, as the job card's pickup pin: a place, not a state */}
-              <circle r="16" fill="var(--d-info)" opacity=".22" />
-              <path d="M0,-17 C9,-17 13.5,-10 13.5,-3.5 C13.5,4.5 0,13.5 0,13.5 C0,13.5 -13.5,4.5 -13.5,-3.5 C-13.5,-10 -9,-17 0,-17 Z" fill="var(--d-info)" />
-              <circle cx="0" cy="-3.5" r="4.5" fill="var(--deep)" />
-            </g>
-          )}
-        </svg>
-      )}
-
-      {/* Where this point came from, said plainly. A driver who reads an
-          area centre as a door stands in the wrong car park, so only a
-          coordinate somebody actually dropped gets called a pin. */}
-      <span className={`drv-pinbadge${fix?.exact ? "" : " wait"}`}>
-        {fix?.exact ? "Guest pinned" : fix ? "Approximate — from the address" : "No location"}
+    <div className="drv-ridemap site-map">
+      <LiveMap from={from} to={to} fallbackHeight={MAP_HEIGHT} ends />
+      {/* Where the pickup point came from, said plainly — including when
+          there is none, rather than a map that quietly shows only the
+          drop-off. */}
+      <span className={`drv-pinbadge${exact ? "" : " wait"}`}>
+        {!from ? "No location for this pickup" : exact ? "Guest pinned the pickup" : "Pickup approximate — from the address"}
       </span>
-
-      {debug ? (
-        <span className="drv-pinnote dbg">{[reason || "map drawn", buildLine()].join(" · ")}</span>
-      ) : url ? (
-        <span className="drv-pinnote">© Google</span>
-      ) : fix ? (
-        <span className="drv-pinnote">Sketch — not to scale</span>
-      ) : null}
     </div>
   );
 }

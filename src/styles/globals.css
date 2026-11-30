@@ -3457,3 +3457,24 @@ input.txt{border-radius:var(--r-sm);}
   .dw-acts .jbook,.dw-end .jbook{width:100%;justify-content:center;}
   .dw-end{align-items:stretch;}
 }
+
+/* ── the website's map, outside the website ───────────────────────────
+   The admin ride page and the driver's ride screen use the booking flow's
+   own map (LiveMap), and the owner asked for them to match the website.
+   Both portals re-point the site's colour names to a light palette inside
+   .adm and .drv, which would turn the map's dark chips and frame light —
+   white labels on white. .site-map puts the Night Sea values back for
+   whatever sits inside it, so the map reads exactly as it does when the
+   ride is booked. */
+.site-map{
+  --ground:#020B14;--deep:#06121D;--surface:#091722;--raised:#0D1C29;--line:#23313D;
+  --ink:#F5F5F3;--silver:#A7ADB4;--muted:#969EA8;--highlight:#D7D9D8;
+  --signal-ink:#6FBDBD;--signal-line:rgba(79,165,165,.42);
+  --r-xs:10px;--r-md:20px;--r-pill:100px;--t-meta:0.875rem;
+  font-family:var(--sans);
+}
+.adm-routemap .lmap{height:300px;}
+.drv-ridemap{position:relative;}
+.drv-ridemap .lmap{height:240px;border-radius:0;border-left:0;border-right:0;}
+.drv-ridemap .drv-pinbadge{z-index:5;left:auto;right:12px;top:12px;bottom:auto;}
+@media(min-width:960px){ .drv-ridemap .lmap{border-radius:var(--r-md);border:1px solid var(--line);} }

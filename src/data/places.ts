@@ -365,6 +365,25 @@ export function findPlaceByName(name: string): Place | undefined {
   return PLACES.find((pl) => pl.name.toLowerCase() === n);
 }
 
+/**
+ * A ride's stored place name turned into something the map can draw.
+ *
+ * The catalog first, which knows where its places are. A name the catalog
+ * does not hold — a villa, a typed address — still gets a point through
+ * its area, because a map of the right end of the island beats no map at
+ * all. `at`, when given, is a point somebody actually dropped (the guest's
+ * pickup pin) and wins over both. Shared by the admin ride page and the
+ * driver's ride screen, which draw the same route the booking flow does.
+ */
+export function selForName(name: string, at?: { lat: number; lon: number } | null): PlaceSel | null {
+  if (!name && !at) return null;
+  const place = name ? findPlaceByName(name) : undefined;
+  const area = place ? null : AREAS.find((a) => name.toLowerCase().includes(a.name.toLowerCase()));
+  const sel = place ? selFromPlace(place) : area ? selFromCustom(name, area) : null;
+  if (at) return { ...(sel ?? selFromCustom(name || "Pickup", AREAS[0])), lat: at.lat, lon: at.lon };
+  return sel;
+}
+
 export function placesByGroup(group: PlaceGroup): Place[] {
   return PLACES.filter((pl) => pl.group === group);
 }

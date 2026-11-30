@@ -30,9 +30,9 @@
 // one set of failure words.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import RouteMap from "../../components/booking/RouteMap";
+import LiveMap from "../../components/booking/LiveMap";
 import { jobDate, jobTime, relativeWhen, shortAirport } from "../../driver/JobCard";
-import { findPlaceByName, selFromCustom, selFromPlace, AREAS, type PlaceSel } from "../../data/places";
+import { selForName } from "../../data/places";
 import { formatFlightNumber } from "../../lib/flight";
 import { normalizePhone } from "../../lib/contact";
 import { awgToUsd } from "../../lib/quote";
@@ -117,23 +117,6 @@ function splitNotes(notes: string | null) {
   return { guest, handbacks, cancels };
 }
 
-/**
- * A place name turned into something the map can draw.
- *
- * The catalog first, which knows where its places are. A name the
- * catalog does not hold — a villa, a typed address — still gets a point
- * through its area, because a map of the right end of the island beats
- * no map at all, and RouteMap labels the result a sketch either way.
- */
-function selFor(name: string): PlaceSel | null {
-  if (!name) return null;
-  const place = findPlaceByName(name);
-  if (place) return selFromPlace(place);
-  // A custom pickup carries its area in the booking's own words often
-  // enough to be worth a look before giving up on the map entirely.
-  const area = AREAS.find((a) => name.toLowerCase().includes(a.name.toLowerCase()));
-  return area ? selFromCustom(name, area) : null;
-}
 
 export default function RideView() {
   const { id = "" } = useParams();
@@ -218,8 +201,8 @@ export default function RideView() {
   const state = rideState(ride);
   const notes = splitNotes(ride.notes);
   const money = moneyStillOutstanding(ride.paymentStatus);
-  const from = selFor(ride.pickup);
-  const to = selFor(ride.dropoff);
+  const from = selForName(ride.pickup);
+  const to = selForName(ride.dropoff);
   const guestPhone = ride.guestPhone ? normalizePhone(ride.guestPhone) : null;
   const driverPhone = ride.driverPhone ? normalizePhone(ride.driverPhone) : null;
 
@@ -359,7 +342,12 @@ export default function RideView() {
               title="The route"
               aside={<span>Drawn from the two place names. There is no live position for a Cabby's car.</span>}
             >
-              <RouteMap from={from} to={to} height={230} />
+              {/* The booking flow's own map — the dark tiles, the route and the two
+                  end labels — kept in the website's colours by .site-map,
+                  so a ride reads the same here as when it was booked. */}
+              <div className="site-map adm-routemap">
+                <LiveMap from={from} to={to} fallbackHeight={300} ends />
+              </div>
             </Section>
           )}
 

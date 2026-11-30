@@ -62,7 +62,7 @@ describe("Ride detail", () => {
   it("puts the guest note above the map, because the landmark closes the last 20 metres", async () => {
     renderDetail();
     const note = await screen.findByText(/blue umbrella, left of the pier/i);
-    const map = document.querySelector(".drv-pinmap")!;
+    const map = document.querySelector(".drv-ridemap")!;
     expect(map.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
     // it's the amber card, set larger than anything else on the screen
     expect(note.closest(".drv-note")).not.toBeNull();
@@ -102,6 +102,14 @@ describe("Ride detail", () => {
     // and the badge never claims a pin nobody dropped
     expect(await screen.findByText(/approximate — from the address/i)).toBeInTheDocument();
     expect(screen.queryByText(/guest pinned/i)).toBeNull();
+  });
+
+  // The owner asked for the maps to match the website: the ride screen
+  // draws the booking flow's map, kept in the site's colours.
+  it("draws the website's map, in the website's colours", async () => {
+    renderDetail();
+    await screen.findByText(/guest pinned/i);
+    expect(document.querySelector(".drv-ridemap.site-map")).not.toBeNull();
   });
 
   it("says so plainly when it has no idea where the pickup is", async () => {
