@@ -342,10 +342,12 @@ describe("Ride detail", () => {
 
   // The money rows are the other half of the pool's fix: the driver's
   // payout leads, the guest's total is named as the guest's.
-  it("leads with the payout and labels the guest's fare as the guest's", async () => {
+  // The owner: only what the driver is paid, never the guest's fare.
+  it("shows the driver's pay and nothing about the guest's fare", async () => {
     renderDetail();
     expect(await screen.findByText("$44")).toBeInTheDocument();  // (104 / 1.79) × 0.75
     expect(screen.getByText("You earn")).toBeInTheDocument();
-    expect(screen.getByText(/Guest pays/)).toBeInTheDocument();
+    expect(screen.queryByText(/Guest pays/)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/25%|Cabby's share|commission/i);
   });
 });

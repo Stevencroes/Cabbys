@@ -8,8 +8,8 @@
 // Tapping opens the ride. That follows from what Earnings already argues
 // for itself: a total a driver cannot take apart is a number they have to
 // take on faith. Opening the day was the first half of that; opening the
-// ride is the rest of it — the route, the party, the guest's fare and the
-// commission that came off it, all of which live on the ride screen.
+// ride is the rest of it — the route, the party and what it paid, all of
+// which live on the ride screen.
 import { shortAirport } from "./JobCard";
 import type { AssignedJob } from "./lib/driver";
 

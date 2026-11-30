@@ -10,7 +10,8 @@
 // nobody has configured for it. It stands down while the portal is
 // behind another app — see BACKGROUND_GRACE_MS.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { claimRide, loadOpen, type OpenJob } from "./lib/driver";
+import { carFits, claimRide, loadOpen, type OpenJob, type VehicleClass } from "./lib/driver";
+import { claimRefusal } from "./shift";
 
 const POLL_MS = 12_000;
 /**
@@ -49,7 +50,13 @@ export interface OfferState {
   clearMissed: () => void;
 }
 
-export function useRideOffers(online: boolean): OfferState {
+/**
+ * `vehicleClass` — only rides this driver's car can serve are offered. The
+ * pool view already filters by class once docs/driver-matching-schema.sql
+ * has run; this keeps an offer for a Sprinter off a sedan's screen even
+ * before it has, and a driver with no class set is offered nothing.
+ */
+export function useRideOffers(online: boolean, vehicleClass: VehicleClass | null = null): OfferState {
   const [offer, setOffer] = useState<OpenJob | null>(null);
   const [missed, setMissed] = useState<OpenJob | null>(null);
   const [busy, setBusy] = useState(false);
@@ -81,8 +88,9 @@ export function useRideOffers(online: boolean): OfferState {
       // asleep in a pocket: stand down until something looks at us again
       if (Date.now() - seenAt > BACKGROUND_GRACE_MS) return;
 
-      const { jobs } = await loadOpen();
+      const { jobs: all } = await loadOpen();
       if (stopped) return;
+      const jobs = all.filter((j) => carFits(vehicleClass, j));
 
       if (known.current === null) {
         // first sweep: adopt the backlog silently, offer nothing
@@ -102,7 +110,7 @@ export function useRideOffers(online: boolean): OfferState {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [online]);
+  }, [online, vehicleClass]);
 
   // Dismissing hands the job to the grace bar rather than dropping it.
   const dismiss = useCallback(() => {
@@ -130,11 +138,7 @@ export function useRideOffers(online: boolean): OfferState {
 
     if (res.ok) { setOffer(null); setMissed(null); return target; }
     if (res.error === "already_taken") { setOffer(null); setMissed(null); return null; }
-    setRefused(
-      res.error === "not_approved"
-        ? "Your account isn't approved to take jobs yet."
-        : res.detail ?? "The claim was refused.",
-    );
+    setRefused(claimRefusal(res.error, res.detail));
     return null;
   }, [offer]);
 

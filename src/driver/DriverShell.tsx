@@ -10,7 +10,7 @@
 // navigation in the same place. It used to be the phone layout on every
 // screen: a 560px column centred in a 1440px window, with the five tabs
 // spread across the full width of the bottom edge, 280px apart.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   isImminent, loadAssigned, loadDriverDocuments, missingIdentity, setOnline,
@@ -21,6 +21,7 @@ import { jobDateShort, jobTime, shortPlace, statusChip } from "./JobCard";
 import RideOffer from "./RideOffer";
 import { useRideOffers } from "./useRideOffers";
 import { primeAudio } from "./lib/chime";
+import { ShiftContext } from "./shift";
 import DIcon, { type DIconName } from "./Icons";
 import { arubaDayOf, todayInAruba } from "../lib/datetime";
 import "../styles/driver.css";
@@ -70,7 +71,7 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
   const [offFailed, setOffFailed] = useState(false);
   /** the job the driver is in the middle of, if there is one */
   const [live, setLive] = useState<AssignedJob | null>(null);
-  const offers = useRideOffers(online);
+  const offers = useRideOffers(online, driver.vehicleClass);
   const gaps = missingIdentity(driver);
   /**
    * What Cabby's is still waiting on from them, by name.
@@ -154,6 +155,11 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
     }
   }, [online]);
 
+  const shift = useMemo(
+    () => ({ online, toggle: () => void toggle(), vehicleClass: driver.vehicleClass }),
+    [online, toggle, driver.vehicleClass],
+  );
+
   /**
    * Where a claim lands. A job starting in twenty minutes should open the
    * live screen; one on Friday should go into the roster with a word that
@@ -233,7 +239,7 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
               <button type="button" onClick={() => setOffFailed(false)} aria-label="Dismiss"><DIcon name="close" size={18} /></button>
             </div>
           )}
-          {children}
+          <ShiftContext.Provider value={shift}>{children}</ShiftContext.Provider>
         </main>
       </div>
 

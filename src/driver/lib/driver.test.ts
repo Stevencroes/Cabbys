@@ -339,7 +339,7 @@ describe("driver data layer", () => {
       vehicle: null, plate: "A-42871",
       make: "Mercedes", model: "V-Class", colour: "Black", year: 2023,
       seats: 7, bags: 6, photoUrl: "https://cdn.example/face.jpg",
-      status: "approved", rating: null, tripsCount: 0, isOnline: false, ...over,
+      status: "approved", rating: null, tripsCount: 0, isOnline: false, vehicleClass: "sedan" as const, ...over,
     });
 
     // Colour first: somebody scanning a kerb sees a colour before a badge.

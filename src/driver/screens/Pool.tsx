@@ -18,7 +18,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import PoolCard from "../PoolCard";
 import { jobDate, jobDateShort, jobTime } from "../JobCard";
-import { claimRide, isImminent, loadOpen, type OpenJob } from "../lib/driver";
+import { carFits, claimRide, isImminent, loadOpen, type OpenJob } from "../lib/driver";
+import { claimRefusal, useShift } from "../shift";
 import { todayInAruba, addDays, arubaDayOf } from "../../lib/datetime";
 
 type Order = "soonest" | "paid";
@@ -35,6 +36,7 @@ function groupLabel(iso: string | null): string {
 
 export default function Pool() {
   const navigate = useNavigate();
+  const { online, toggle, vehicleClass } = useShift();
   const [jobs, setJobs] = useState<OpenJob[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -72,13 +74,16 @@ export default function Pool() {
       if (error !== null || waitingFor === null || there || attempt === 2) {
         owed.current = null;
         setFailed(error);
-        setJobs(rows);
+        // Only what this driver's car can serve. The view filters by class
+        // once docs/driver-matching-schema.sql has run; this is the same
+        // rule here, so a Sprinter booking never sits in a sedan's pool.
+        setJobs(rows.filter((j) => carFits(vehicleClass, j)));
         if (error === null) setCheckedAt(Date.now());
         return;
       }
       await new Promise((done) => setTimeout(done, 500));
     }
-  }, []);
+  }, [vehicleClass]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -115,11 +120,7 @@ export default function Pool() {
     // Everything else is a real refusal and must be visible. Silently
     // refreshing here made a failing Accept look like a dead button —
     // the driver taps, nothing moves, and there is nothing to report.
-    setRefused(
-      res.error === "not_approved"
-        ? "Your account isn't approved to take jobs yet."
-        : res.detail ?? "The claim was refused.",
-    );
+    setRefused(claimRefusal(res.error, res.detail));
     void refresh();
   }
 
@@ -152,8 +153,29 @@ export default function Pool() {
         <div className="kick">Open pool · unassigned</div>
         <h1 className="big">Free to <em>claim.</em></h1>
         <p className="sub" style={{ marginTop: 8 }}>
-          First to accept gets the job. Every figure below is your payout, not the guest's fare.
+          First to accept gets the job.
         </p>
+
+        {/* No car type on the account: nothing can be matched, so the pool
+            stays empty on purpose — said, so it isn't read as no work. */}
+        {vehicleClass === null && (
+          <div className="drv-refused" role="status">
+            <div className="rk">Your car type isn't set yet</div>
+            <p>Cabby's sets it when your car is checked. Until then, open rides won't show here.</p>
+          </div>
+        )}
+
+        {/* Offline: the list stays readable, but nothing can be taken from
+            it — claim_ride refuses an offline driver. One way back on. */}
+        {!online && vehicleClass !== null && (
+          <div className="drv-refused ok drv-golive" role="status">
+            <div className="rk">You're offline</div>
+            <p>Go online to accept rides.</p>
+            <button type="button" className="drv-cta green" style={{ marginTop: 12 }} onClick={toggle}>
+              Go online
+            </button>
+          </div>
+        )}
 
         {booked && (
           <div className="drv-refused ok" role="status">
@@ -256,6 +278,7 @@ export default function Pool() {
                       busy={busy === j.id}
                       disabled={busy !== null}
                       leaving={leaving.includes(j.id)}
+                      offline={!online}
                       onAccept={() => void accept(j)}
                     />
                   ))}

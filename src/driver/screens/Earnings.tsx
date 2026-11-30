@@ -42,7 +42,6 @@ import {
   ARUBA_OFFSET_MINUTES, arubaDayOf, todayInAruba, formatTime, weekDays, monthDays,
   formatDateShort, dayOfMonth, weekdayLong, weekdayShort,
 } from "../../lib/datetime";
-import { awgToUsd, COMMISSION_RATE } from "../../lib/quote";
 
 const SCOPES: { key: Period; label: string }[] = [
   { key: "day", label: "Today" },
@@ -150,14 +149,9 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
   const jobs = shown.length;
   const peak = Math.max(...days.map(paidOn), 0);
 
-  /**
-   * The arithmetic behind the figure, which a driver reconciling a payout
-   * is doing in their head anyway. The fares are what the guests paid;
-   * the difference is the commission, derived rather than re-calculated,
-   * so the three lines cannot disagree with each other or with the total.
-   */
-  const fares = shown.reduce((s, r) => s + (r.fareAwg != null ? awgToUsd(r.fareAwg) : 0), 0);
-  const fee = fares - total;
+  // No guest fares and no commission line: the owner asked that a driver
+  // only ever sees what they are paid. The breakdown that sat under the
+  // total (guest fares, Cabby's 25%, you earned) went with it.
 
   const periodLabel =
     scope === "day" ? "One day"
@@ -223,20 +217,9 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
                   <div className="ed">
                     {loading
                       ? "Loading your completed trips."
-                      : `${spanLabel} · ${jobs} job${jobs === 1 ? "" : "s"} · after ${Math.round(COMMISSION_RATE * 100)}% Cabby's`}
+                      : `${spanLabel} · ${jobs} job${jobs === 1 ? "" : "s"}`}
                   </div>
                 </div>
-
-                {/* What the figure is made of. A driver reconciling a payout does
-                    this arithmetic in their head; doing it for them is the whole
-                    reason they believe the number at the top. */}
-                {jobs > 0 && (
-                  <dl className="drv-made">
-                    <div><dt>Guest fares</dt><dd>${Math.round(fares).toLocaleString("en-US")}</dd></div>
-                    <div><dt>Cabby's {Math.round(COMMISSION_RATE * 100)}%</dt><dd className="off">−${Math.round(fee).toLocaleString("en-US")}</dd></div>
-                    <div className="sum"><dt>You earned</dt><dd>${Math.round(total).toLocaleString("en-US")}</dd></div>
-                  </dl>
-                )}
 
                 {/* Bars are buttons. A driver who can open Tuesday and count the
                     three rides that made it never has to ask you what the total
@@ -396,9 +379,8 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
                 <div className="pv">${Math.round(days.reduce((s, d) => s + paidOn(d), 0)).toLocaleString("en-US")}</div>
               )}
               <div className="pd">
-                Cabby's confirms your payout schedule directly. This is your completed work
-                {scope === "month" ? " over the month" : scope === "day" ? " that day" : " Monday to Sunday"},
-                after the {Math.round(COMMISSION_RATE * 100)}% commission.
+                Cabby's confirms your payout schedule directly. This is what you earned
+                {scope === "month" ? " over the month" : scope === "day" ? " that day" : " Monday to Sunday"}.
               </div>
             </div>
           </>

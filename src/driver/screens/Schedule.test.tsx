@@ -25,7 +25,7 @@ import Schedule from "./Schedule";
 const driver = {
   id: "d1", fullName: "Steven Croes", email: "ana@example.com", phone: null, vehicle: null, plate: null, make: null, model: null, colour: null, year: null,
     seats: null, bags: null, photoUrl: null,
-  status: "approved" as const, rating: 4.9, tripsCount: 12, isOnline: true,
+  status: "approved" as const, rating: 4.9, tripsCount: 12, isOnline: true, vehicleClass: "sedan" as const,
 };
 
 const job = (id: string, day: string, time: string, pickup: string) => ({

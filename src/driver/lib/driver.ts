@@ -42,6 +42,37 @@ export interface DriverProfile {
   rating: number | null;
   tripsCount: number;
   isOnline: boolean;
+  /** sedan | suv | transit | sprinter, set by an operator; null until it
+      is. Decides which open rides this driver sees and may claim (see
+      docs/driver-matching-schema.sql). */
+  vehicleClass: VehicleClass | null;
+}
+
+export const VEHICLE_CLASSES = ["sedan", "suv", "transit", "sprinter"] as const;
+export type VehicleClass = (typeof VEHICLE_CLASSES)[number];
+
+/** The class a ride asked for, from whichever column its insert tier wrote
+    — the TypeScript twin of public.ride_vehicle_class(). */
+export function rideVehicleClass(cls: unknown, type: unknown): string | null {
+  const pick = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().toLowerCase() : null);
+  return pick(cls) ?? pick(type);
+}
+
+function toVehicleClass(v: unknown): VehicleClass | null {
+  const c = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return (VEHICLE_CLASSES as readonly string[]).includes(c) ? (c as VehicleClass) : null;
+}
+
+/**
+ * Can this driver take this ride? The pool view already filters by class
+ * once docs/driver-matching-schema.sql has run; this is the same rule on
+ * the client, so a stale list or an offer can't put a Sprinter booking in
+ * front of a sedan. A ride with no class on record matches anyone, as in
+ * SQL. A driver with no class set matches nothing.
+ */
+export function carFits(driverClass: VehicleClass | null, job: Pick<OpenJob, "vehicleClass">): boolean {
+  if (!job.vehicleClass) return true;
+  return driverClass !== null && job.vehicleClass === driverClass;
 }
 
 /** A claimable job. Deliberately has no passenger contact and no pin. */
@@ -52,6 +83,8 @@ export interface OpenJob {
   pickup: string;
   dropoff: string;
   vehicle: string | null;
+  /** the class id the guest booked ("sedan"…), for matching to a driver */
+  vehicleClass: string | null;
   passengers: number | null;
   luggage: number | null;
   childSeats: number | null;
@@ -127,6 +160,7 @@ function toOpen(r: Row): OpenJob {
     dropoff: str(r.dropoff_location),
     // the guest-facing name, not the stored id (see vehicleDisplayName)
     vehicle: vehicleDisplayName(nStr(r.vehicle_class) ?? nStr(r.vehicle_type)),
+    vehicleClass: rideVehicleClass(r.vehicle_class, r.vehicle_type),
     passengers: nNum(r.passengers_count),
     luggage: nNum(r.luggage_count),
     childSeats: nNum(r.child_seats),
@@ -303,6 +337,7 @@ export function toDriverProfile(r: Row, uid: string): DriverProfile {
     rating: nNum(r.rating),
     tripsCount: nNum(r.trips_count) ?? 0,
     isOnline: r.is_online === true,
+    vehicleClass: toVehicleClass(r.vehicle_class),
   };
 }
 
@@ -507,7 +542,7 @@ export async function loadOpen(): Promise<OpenPool> {
   return { jobs: (data as Row[]).map(toOpen), error: null };
 }
 
-export type ClaimReason = "already_taken" | "not_approved" | "unknown";
+export type ClaimReason = "already_taken" | "not_approved" | "offline" | "wrong_vehicle" | "unknown";
 
 export type ClaimResult =
   | { ok: true; rideId: string }
@@ -527,7 +562,9 @@ export async function claimRide(rideId: string): Promise<ClaimResult> {
   const r = (data ?? {}) as Row;
   if (r.ok === true) return { ok: true, rideId: str(r.ride_id) || rideId };
   const why = str(r.error);
-  if (why === "already_taken" || why === "not_approved") return { ok: false, error: why };
+  if (why === "already_taken" || why === "not_approved" || why === "offline" || why === "wrong_vehicle") {
+    return { ok: false, error: why };
+  }
   return { ok: false, error: "unknown", detail: why || "The claim was refused without a reason." };
 }
 

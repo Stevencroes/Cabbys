@@ -43,7 +43,7 @@ const driver = {
   vehicle: null, plate: "A-42871",
   make: "Mercedes", model: "V-Class", colour: "Black", year: 2023,
   seats: 7, bags: 6, photoUrl: "https://cdn.example/face.jpg",
-  status: "approved" as const, rating: 4.9, tripsCount: 12, isOnline: false,
+  status: "approved" as const, rating: 4.9, tripsCount: 12, isOnline: false, vehicleClass: "sedan" as const,
 };
 
 /** Every document accepted — the state that produces no band at all. */

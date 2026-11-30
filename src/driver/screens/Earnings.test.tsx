@@ -136,10 +136,14 @@ describe("Earnings", () => {
     expect(v.container.querySelector(".drv-payout .pv")).toBeNull();
   });
 
-  it("says what was taken out, on the figure itself", async () => {
+  // The owner: a driver sees what they're paid — not the guest's fares,
+  // not Cabby's 25%.
+  it("states only the driver's earnings — no commission, no guest fares", async () => {
     const v = mount();
     await waitFor(() => expect(v.total()).toBe("$128"));
-    expect(v.caption()).toMatch(/after 25% Cabby's/);
+    expect(v.caption()).not.toMatch(/25%|cabby's/i);
+    const text = v.container.textContent ?? "";
+    expect(text).not.toMatch(/guest fares|commission|25%/i);
   });
 
   // §14 — three questions, and the screen used to answer only one of
@@ -186,13 +190,11 @@ describe("Earnings", () => {
   // The arithmetic a driver is doing in their head anyway. Derived from
   // the same two figures as the total, so the lines cannot disagree with
   // each other or with the headline.
-  it("shows what the figure is made of", async () => {
+  it("no longer breaks the figure into guest fares and Cabby's share", async () => {
     const v = mount();
     await waitFor(() => expect(v.total()).toBe("$128"));
-    const made = v.container.querySelector(".drv-made")!;
-    expect(made.textContent).toContain("$171");        // the guest fares
-    expect(made.textContent).toContain("−$43");        // Cabby's quarter
-    expect(made.textContent).toContain("$128");        // what is left
+    expect(v.container.querySelector(".drv-made")).toBeNull();
+    expect(v.container.textContent).not.toContain("$171"); // the guest fares
   });
 
   // A busy month is forty rides, and this screen's job is to make a total
