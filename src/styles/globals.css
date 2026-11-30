@@ -455,23 +455,41 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   body::after{display:none;}
   .par{will-change:auto;transform:none!important;}
 }
-@media(max-width:660px){.nsign{display:none;}.nright{gap:16px;}}
-/* At phone widths the sheet carries the account and the CTA; the bar is
-   brand + burger. The pill was a second filled thing on a phone screen
-   whose hero already opens on the booking card, and it crowded the
-   wordmark down to 16px of tracking-starved caps at 320. The sheet's own
-   Book now (.sheet-cta) is the way in from the bar. */
-@media(max-width:560px){.nacct-wrap,.nbtn{display:none;}}
-/* On a phone the wordmark steps to 18px and gives up tracking before it
-   gives up any more size — the bar there is wordmark and burger, with the
-   room for it. */
+/* The signed-out account mark: a phone's stand-in for "Sign in", sized
+   and outlined like the avatar it becomes once signed in. */
+.nsign-ic{display:none;position:relative;flex:none;width:32px;height:32px;border-radius:50%;padding:0;
+  align-items:center;justify-content:center;background:transparent;color:var(--nav-dim);
+  border:1px solid rgba(201,211,223,.24);transition:color var(--dur-ui) var(--ease-ui),border-color var(--dur-ui) var(--ease-ui);}
+.nsign-ic::before{content:"";position:absolute;inset:-7px;border-radius:50%;}  /* 46px target */
+.nsign-ic:hover{color:var(--nav-ink);border-color:var(--nav-underline);}
+.nsign-ic:focus-visible{border-radius:50%;}
+.nb-short{display:none;}
+/* Under 660 the words go: "Sign in" becomes the account mark, and the
+   order on the right becomes Book, account, menu — the owner asked for the
+   profile next to the menu, and the one filled thing leads. */
+@media(max-width:660px){
+  .nsign{display:none;}
+  .nsign-ic{display:flex;}
+  .nright{gap:10px;}
+  .nright > .nbtn{order:-1;}
+  .nburger{margin-right:-4px;}
+}
+/* On a phone the CTA is "Book" — the verb is the instruction, and the
+   short form keeps wordmark, Book, account and menu on one line at 320px.
+   Its accessible name stays "Book now". Smaller, so it sits inside the
+   phone pill one radius in. It was hidden on phones once, when the bar
+   was a solid band and the button crowded the wordmark; the pill and the
+   shorter label make room for it. */
 @media(max-width:560px){
-  .nright{gap:14px;}
+  .nb-full{display:none;}
+  .nb-short{display:inline;}
+  .nbtn{height:34px;padding:0 15px;}
+  .navatar{width:32px;height:32px;}
   .brand{font-size:var(--t-lead);letter-spacing:.18em;padding-left:.18em;}
 }
 @media(max-width:380px){
-  .nright{gap:10px;}
-  .brand{letter-spacing:.14em;padding-left:.14em;}
+  .nright{gap:6px;}
+  .brand{font-size:var(--t-body);letter-spacing:.14em;padding-left:.14em;}
 }
 @media(min-width:1100px){.nav-sheet,.nav-scrim{display:none;}}
 
@@ -487,11 +505,12 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
    the gaps and the pill's own padding here; the grid keeps 1fr auto 1fr
    so the links sit on the centre line.
 
-   Desktop and tablet only. On a phone the bar is wordmark and burger, a
-   pill of that would be a lozenge in the middle of the screen, and the
-   phone bar's opaque, non-blurred band is load-bearing for iOS (see the
-   two blocks above) — so under 901px nothing here applies. */
-@media(min-width:901px){
+   On a phone (under 901px) it is the same pill, by the owner's word, but
+   spanning the screen less a 12px margin rather than shrinking to its
+   contents, and opaque with no blur: a full-width backdrop-filter on every
+   scroll frame is what the phone bar was kept free of (see the two blocks
+   above), and the phone pill does not need it. Its top clears the notch. */
+@media all{
   .nav-inner{
     --pill-padl:22px;--pill-padr:6px;--pill-gap:28px;
     transition:max-width 420ms var(--ease-reveal),height var(--dur-slow-ui) var(--ease-ui),
@@ -509,7 +528,9 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
      returning (opacity 240ms against the 380ms slide), so it clears the
      text quickly and comes back unhurried. A keyboard inside it holds it
      in place — focus must never be on something that is not there. */
-  .nav.pill.tuck .nav-inner{transform:translateY(calc(-100% - 14px));opacity:0;pointer-events:none;}
+  /* past the notch too: the pill sits below --safe-top, so it travels
+     that far as well or a sliver of it stays on screen on an iPhone */
+  .nav.pill.tuck .nav-inner{transform:translateY(calc(-100% - 24px - var(--safe-top)));opacity:0;pointer-events:none;}
   .nav.pill.tuck .nav-inner:focus-within{transform:none;opacity:1;pointer-events:auto;}
   .nav.pill .nav-inner{
     max-width:calc(var(--pill-content, 760px) + var(--pill-gaps, 2) * var(--pill-gap) + var(--pill-padl) + var(--pill-padr) + 2px);
@@ -527,7 +548,16 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   /* same rule as the band's: blur on an ancestor traps the fixed sheet */
   body.locked .nav.pill .nav-inner{backdrop-filter:none;-webkit-backdrop-filter:none;}
 }
-@media(min-width:901px) and (prefers-reduced-motion:reduce){.nav-inner{transition:none;}}
+@media(max-width:900px){
+  .nav.pill,.nav.pill.on-hero{height:var(--nav-total-tight-sm);}
+  .nav.pill .nav-inner{max-width:none;height:52px;margin:8px 12px 0;padding:0 6px 0 18px;column-gap:12px;
+    /* opaque: with no blur behind it, even 4% of a silver button showed
+       through as ghost text */
+    background-color:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none;}
+  /* the sheet opens under the pill, not under the old band */
+  .nav.pill .nav-sheet{top:calc(var(--safe-top) + 72px);left:12px;right:12px;}
+}
+@media(prefers-reduced-motion:reduce){.nav-inner{transition:none;}}
 
 /* ── over the booking card: the bar steps back ────────────────────────
    At the top of the landing page the pill and the booking card were two

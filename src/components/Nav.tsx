@@ -349,10 +349,25 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
             )}
           </div>
         ) : (
-          <button type="button" className="nsign" onClick={onSignIn}>Sign in</button>
+          <>
+            <button type="button" className="nsign" onClick={onSignIn}>Sign in</button>
+            {/* On a phone there is no room for the words, so the account is a
+                mark beside the menu, as the avatar is once signed in — the
+                owner asked for the profile next to the menu. */}
+            <button type="button" className="nsign-ic" onClick={onSignIn} aria-label="Sign in">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8.5" r="3.6" /><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+              </svg>
+            </button>
+          </>
         )}
-        <button type="button" className="nbtn" onClick={() => startBooking()}>
-          Book now
+        {/* "Book" on a phone, "Book now" with the room for it: the verb is
+            the whole instruction, and the short form keeps the bar to one
+            line at 320px. The accessible name is always the full one. */}
+        <button type="button" className="nbtn" onClick={() => startBooking()} aria-label="Book now">
+          <span className="nb-full" aria-hidden="true">Book now</span>
+          <span className="nb-short" aria-hidden="true">Book</span>
         </button>
         {/* below 1100px the links collapse in here — without this,
             My trips and Sign in are unreachable on a phone */}
