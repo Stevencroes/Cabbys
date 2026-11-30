@@ -123,12 +123,14 @@ export default function Step2Car({ pricing, problem, registerValidator, foot }: 
         {/* The screen greets what it is FOR. It used to greet the route,
             back when the route was on it — the flight moved to the details
             step with the name it gets printed beside. */}
-        <h2>Who's coming, and in <em>what?</em></h2>
+        {/* No italic second voice: one serif line, as the landing page
+            sets its own. tabIndex -1: the overlay moves focus here. */}
+        <h2 tabIndex={-1}>Who's coming, and in what?</h2>
         {/* "the route already set it" stopped being the whole story once a
             seat had a price; with seats on, the line says they are in. */}
         <p className="psub">{state.seats > 0
-          ? "Every fare below is all in — the route and your child seats."
-          : "Every fare below is all in — the route already set it."}</p>
+          ? "Every fare is the full price, child seats included."
+          : "Every fare is the full price for your route."}</p>
       </div>
 
       <div className="pcols pcols-rail">

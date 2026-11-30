@@ -337,6 +337,61 @@ describe("PlaceCombobox", () => {
       expect(rows[0].id).not.toContain("mb-");
     });
 
+    // The exact-name check above let the same hotel through twice whenever
+    // Google spelt it differently — an accent, a leading "The", or the
+    // resort's full trading name.
+    it("lists a hotel once however Google spells it", async () => {
+      island.results = [
+        { id: "g-hil", name: "Hilton Aruba Caribbean Resort & Casino", address: "J.E. Irausquin Blvd 81",
+          kind: "poi", lat: 12.57, lon: -70.05 },
+        { id: "g-bar", name: "Barcelo Aruba", address: "J.E. Irausquin Blvd 83",
+          kind: "poi", lat: 12.57, lon: -70.05 },
+        { id: "g-ritz", name: "The Ritz-Carlton, Aruba", address: "L.G. Smith Blvd 107",
+          kind: "poi", lat: 12.58, lon: -70.05 },
+      ];
+      render(<Harness />);
+      fireEvent.focus(box());
+      type("aruba");
+
+      await waitFor(() => expect(screen.getByText("Every address in Aruba · Google")).toBeTruthy());
+      // no Google copy survives — each is folded into the catalog's row
+      expect(screen.getAllByRole("option").filter((li) => li.id.includes("g-"))).toHaveLength(0);
+      for (const name of ["Hilton Aruba", "Barceló Aruba", "The Ritz-Carlton Aruba"]) {
+        expect(screen.getAllByRole("option").filter((li) => li.querySelector(".on")?.textContent === name))
+          .toHaveLength(1);
+      }
+    });
+
+    it("shows our row when only Google's spelling matched the search", async () => {
+      // "caribbean" is in no catalog name, so without the swap the list
+      // offered Google's Hilton alone — the same hotel off the rate card.
+      island.results = [
+        { id: "g-hil", name: "Hilton Aruba Caribbean Resort & Casino", address: "J.E. Irausquin Blvd 81",
+          kind: "poi", lat: 12.57, lon: -70.05 },
+      ];
+      render(<Harness />);
+      fireEvent.focus(box());
+      type("hilton caribbean");
+
+      await waitFor(() => expect(rowNamed("Hilton Aruba")).toBeTruthy());
+      expect(rowNamed("Hilton Aruba Caribbean Resort & Casino")).toBeUndefined();
+    });
+
+    it("keeps a different place that only starts like one of ours", async () => {
+      // "Palm Beach" is a beach in the catalog and the first two words of
+      // a hundred other places; a beach or a town is never matched by prefix.
+      island.results = [
+        { id: "g-pbc", name: "Palm Beach Condos", address: "Noord",
+          kind: "poi", lat: 12.58, lon: -70.04 },
+      ];
+      render(<Harness />);
+      fireEvent.focus(box());
+      type("palm beach");
+
+      await waitFor(() => expect(rowNamed("Palm Beach Condos")).toBeTruthy());
+      expect(rowNamed("Palm Beach")).toBeTruthy();
+    });
+
     it("stops offering the guess-your-own-area form once the island answers", async () => {
       // With real coordinates above it, "pick an area from this menu" is a
       // worse answer offered next to better ones.

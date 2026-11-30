@@ -138,6 +138,10 @@ describe("BookingOverlay — four steps, with a card at the end", () => {
     expect(screen.getByText(/Does this look/)).toBeInTheDocument();
     // review reads back what the driver will be told
     expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
+    // With a card to take, review does not book and does not speak for
+    // the cash fallback: the card step is still its own, unchanged.
+    expect(screen.queryByText(/Cash to your driver/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /reserve your car/i })).toBeNull();
 
     // Step 4 — the card. Arriving is what reserves the ride and asks for
     // the payment intent; the traveller does not press anything to start it.

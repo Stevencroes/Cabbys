@@ -80,8 +80,8 @@ async function toLastStep(onConfirmed = vi.fn()) {
   fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: "ada@example.com" } });
   fireEvent.change(screen.getByLabelText(/whatsapp \/ phone/i), { target: { value: "+1 555 123 4567" } });
   next(/^review$/i);
-  next(/continue to payment/i);
-  await screen.findByText(/you pay your driver in cash/i);
+  // no key under test: review is the last step, and the one that books
+  await screen.findByText(/Cash to your driver/);
   return onConfirmed;
 }
 

@@ -20,7 +20,7 @@
 // `text`, now backs the input, and `committed` flows into it.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  AREAS, COMMON_PICKUPS, GROUPS, areaByName, displayName, searchPlaces, selFromCustom,
+  AREAS, COMMON_PICKUPS, GROUPS, PLACES, areaByName, displayName, searchPlaces, selFromCustom,
   selFromGeo, selFromPlace, type Place, type PlaceSel,
 } from "../../data/places";
 import { geoStatusLine, geocode, placesSearchEnabled, type GeoStatus, type GeoSuggestion } from "../../lib/places";
@@ -82,7 +82,47 @@ export function placeLine(p: Place): string {
   return `${p.area}, Aruba${extra}`;
 }
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/**
+ * A place name folded for comparison, so two spellings of one hotel meet.
+ *
+ * The old fold only lower-cased and dropped punctuation, and the list
+ * showed the same hotel twice whenever Google spelt it another way:
+ * "Barcelo Aruba" against our "Barceló Aruba" (the accent was dropped as
+ * punctuation, leaving "barcel"), "The Ritz-Carlton, Aruba" against
+ * "Ritz-Carlton Aruba", "&" against "and".
+ */
+export function foldName(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().replace(/^the /, "");
+}
+
+/** Groups whose names are a business's own, so a longer Google name that
+    starts with one is that business. Not beaches, towns or sights: "Palm
+    Beach" starts a hundred other places, and "Arikok National Park
+    Visitor Center" is a different gate from the park's row. */
+const BRANDED = new Set(["Airport & port", "Hotels & resorts", "Restaurants & bars", "Shopping"]);
+
+/**
+ * The catalog place a Google row is a second copy of, if any — so the list
+ * can show the catalog's row, which prices from the rate card, instead
+ * (see buildRows).
+ *
+ * Two ways to be the same place. The same name, folded. Or, for a business
+ * of two words or more, Google's name is ours with more after it: Google
+ * spells a resort out in full ("Hilton Aruba Caribbean Resort & Casino",
+ * "Hyatt Regency Aruba Beach Resort Spa and Casino") where the catalog
+ * keeps the name a guest says. A one-word name is never matched that way —
+ * "Zeerovers" is a prefix of too much.
+ */
+export function catalogTwin(g: Pick<GeoSuggestion, "name" | "kind">, catalog: Place[]): Place | undefined {
+  const theirs = foldName(g.name);
+  return catalog.find((p) => {
+    const ours = foldName(p.name);
+    if (theirs === ours) return true;
+    return g.kind === "poi" && BRANDED.has(p.group) && ours.includes(" ")
+      && theirs.startsWith(`${ours} `);
+  });
+}
 
 /**
  * Rows for a query. Empty query means no rows — the "everything at once"
@@ -96,7 +136,20 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 function buildRows(query: string, geo: GeoSuggestion[]): Row[] {
   const q = query.trim();
   if (q.length < MIN_QUERY) return [];
+  // A geocoded row for a place already in the catalog is the same place
+  // with a worse price attached — it would fall to the km model instead of
+  // the rate card. It is swapped for ours, not just dropped: checked
+  // against the whole catalog, so Google finding "Hilton Aruba Caribbean
+  // Resort" for "hilton caribbean", which no catalog name contains, puts
+  // our Hilton row in the list rather than no Hilton at all.
   const matches = searchPlaces(q);
+  const extra: GeoSuggestion[] = [];
+  for (const g of geo) {
+    const twin = catalogTwin(g, PLACES);
+    if (!twin) extra.push(g);
+    else if (!matches.includes(twin)) matches.push(twin);
+  }
+
   const rows: Row[] = [];
   for (const g of GROUPS) {
     const inGroup = matches.filter((p) => p.group === g);
@@ -104,12 +157,6 @@ function buildRows(query: string, geo: GeoSuggestion[]): Row[] {
     rows.push({ kind: "group", id: `g-${g}`, group: g });
     for (const p of inGroup) rows.push({ kind: "place", id: p.id, place: p });
   }
-
-  // A geocoded row for a place already in the catalog is the same place
-  // with a worse price attached — it would fall to the km model instead of
-  // the rate card. Drop it and keep ours.
-  const known = new Set(matches.map((p) => norm(p.name)));
-  const extra = geo.filter((g) => !known.has(norm(g.name)));
   if (extra.length) {
     rows.push({ kind: "group", id: "g-geo", group: "Addresses & places" });
     for (const g of extra) rows.push({ kind: "geo", id: g.id, geo: g });
@@ -713,7 +760,9 @@ export default function PlaceCombobox({ label, value, onSelect, placeholder, inp
                 onChange={(e) => setCustomNote(e.target.value)}
               />
             </div>
-            <p className="as-note">Fixed fares are set by area, so villas and condos price honestly — no geocoding, no surprises.</p>
+            {/* "no geocoding" was our word, not the guest's, and the label
+                above already says the area sets the fare */}
+            <p className="as-note">The fare is fixed for the area — it won&rsquo;t change after you book.</p>
             <div className="frow" style={{ marginTop: 10 }}>
               <button type="button" className="btn back" {...tap(() => setCustomQuery(null))}>Back</button>
               <button type="button" className="btn primary" {...tap(commitCustom)}>Use this address</button>

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useStartBooking } from "../booking/useStartBooking";
 import { useAuth } from "../booking/useAuth";
 import { displayNameOf, initialsOf } from "../lib/displayName";
@@ -20,7 +20,9 @@ const LINKS = [
   // does not have; it is /#faq now, and HashScroll still answers /#about.
   { label: "How it works", href: "/#how-it-works" },
   { label: "Vehicles", href: "/#fleet" },
-  { label: "FAQ", href: "/#faq" },
+  // FAQ left the rail for the driver page, by the owner's word; the FAQ
+  // itself is still on the landing page and in the footer.
+  { label: "Drive with us", href: "/drive-with-us" },
   // Contact lands on the footer's "Reach us" column, by the owner's choice;
   // "Contact support" there is the way into /support. It briefly opened
   // /support directly, which was not what was asked for.
@@ -45,6 +47,11 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
   // its link (see .nl-oval). Null above the first one and on pages without
   // these sections.
   const [here, setHere] = useState<string | null>(null);
+  // A rail link that is a page of its own (Drive with us) is "here" when
+  // its page is open: the oval sits on it there, as it sits on a section.
+  const { pathname } = useLocation();
+  const onPage = LINKS.find((l) => !l.href.includes("#") && l.href === pathname)?.href ?? null;
+  const active = onPage ?? here;
   const navRef = useRef<HTMLElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const linksRef = useRef<HTMLDivElement>(null);
@@ -174,7 +181,10 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
   // Contact. Above the first section nothing is marked: the hero is not a
   // link on the bar.
   useEffect(() => {
-    const ids = LINKS.map((l) => l.href.split("#")[1]).filter(Boolean);
+    // In page order. FAQ has no link on the rail any more, but it is still
+    // tracked: without it, reading the FAQ left "Vehicles" lit for a section
+    // it is not. On the FAQ nothing is marked.
+    const ids = ["how-it-works", "fleet", "faq", "contact"];
     const els = ids.map((id) => document.getElementById(id));
     if (!els.some(Boolean)) return;
     let frame = 0;
@@ -209,18 +219,24 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
     const oval = ovalRef.current;
     if (!links || !oval) return;
     const place = () => {
-      const a = here ? links.querySelector<HTMLElement>(`a[data-sec="${here}"]`) : null;
+      const a = active ? links.querySelector<HTMLElement>(`a[data-sec="${active}"]`) : null;
       if (!a) { oval.classList.remove("on"); return; }
+      // From nowhere it appears where it belongs; from another link it
+      // slides. Sliding in from the bar's left edge on page load read as
+      // something going wrong.
+      const fresh = !oval.classList.contains("on");
+      oval.classList.toggle("still", fresh);
       oval.style.setProperty("--x", `${a.offsetLeft}px`);
       oval.style.setProperty("--w", `${a.offsetWidth}px`);
       oval.classList.add("on");
+      if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => oval.classList.remove("still")));
     };
     place();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(place);
     ro.observe(links);
     return () => ro.disconnect();
-  }, [here]);
+  }, [active]);
 
   // body lock + focus management while the sheet is open
   useEffect(() => {
@@ -309,8 +325,8 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
         {LINKS.map((l) => {
           const sec = l.href.split("#")[1];
           return (
-            <Link key={l.href} to={l.href} data-sec={sec}
-              aria-current={here === sec ? "location" : undefined}>
+            <Link key={l.href} to={l.href} data-sec={sec ?? l.href}
+              aria-current={sec ? (active === sec ? "location" : undefined) : (active === l.href ? "page" : undefined)}>
               {l.label}
             </Link>
           );

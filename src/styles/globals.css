@@ -275,7 +275,10 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
 .nlinks a:hover,.nlinks a:focus-visible{color:var(--nav-ink);}
 /* colour only, no weight: a bolder word is a wider word, and the pill is
    measured from these links — it would twitch a few px at every section */
-.nlinks a[aria-current="location"]{color:var(--on-sheen);}
+.nlinks a[aria-current]{color:var(--nav-ink);}
+/* dark only once the oval is there to be dark on — on a page that opens on
+   a marked link, the word was briefly dark-on-dark, i.e. invisible */
+.nl-oval.on ~ a[aria-current]{color:var(--on-sheen);}
 /* The oval: the section on screen, marked on the bar (Nav.tsx). One mark
    that slides between links rather than a fill on each, so moving down the
    page reads as one thing travelling. In Book now's own silver, by the
@@ -288,6 +291,8 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   opacity:0;pointer-events:none;
   transition:transform 420ms var(--ease-reveal),width 420ms var(--ease-reveal),opacity var(--dur-ui) var(--ease-ui);}
 .nl-oval.on{opacity:1;}
+/* the first placement arrives in place; only moves between links slide */
+.nl-oval.still{transition:none;}
 @media(prefers-reduced-motion:reduce){.nl-oval{transition:opacity var(--dur-ui) var(--ease-ui);}}
 .nright{grid-column:3;justify-self:end;display:flex;align-items:center;gap:24px;}
 /* The CTA was a 46px silver block with a 3px corner and an uppercase
@@ -573,8 +578,10 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   color var(--dur-ui) var(--ease-ui);}
 
 /* ── date + time pickers (Phase 1) ── */
-.dtf-label{display:block;font-weight:600;font-size:var(--t-meta);letter-spacing:var(--ls-label);text-transform:uppercase;
-  color:var(--silver);margin-bottom:7px;}
+/* sentence case, as every label in the booking flow now is (.fld label) —
+   the return leg's date and time sat in uppercase among them */
+.dtf-label{display:block;font-weight:500;font-size:var(--t-meta);letter-spacing:0;
+  color:var(--silver);margin-bottom:8px;}
 .datefield{position:relative;}
 .dtf-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:var(--tap);
   padding:0 16px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--raised);
@@ -668,8 +675,8 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
 .tmf-list button.on{background:var(--sheen);color:var(--on-sheen);border-color:transparent;font-weight:600;}
 .tmf-exact{display:flex;align-items:center;justify-content:space-between;gap:10px;
   margin-top:12px;padding-top:11px;border-top:1px solid var(--line);}
-.tmf-exact label{font-size:var(--t-meta);letter-spacing:.1em;text-transform:uppercase;
-  font-weight:600;color:var(--silver);}
+.tmf-exact label{font-size:var(--t-meta);letter-spacing:0;
+  font-weight:500;color:var(--silver);}
 .tmf-exact .soft{text-transform:none;letter-spacing:.02em;color:var(--muted);font-weight:400;}
 /* color-scheme, or the browser paints its own clock icon black on our navy */
 .tmf-exact input{color-scheme:dark;background:var(--raised);border:1px solid var(--line);
@@ -701,7 +708,7 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
    this app draws in the one corner it does not claim keeps clear of both
    without guessing at the height of anything Google renders. */
 .lmap-dur{align-self:flex-start;max-width:100%;
-  font-size:var(--t-meta);font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);
+  font-size:var(--t-meta);font-weight:500;color:var(--ink);
   background:rgba(7,13,22,.82);border:1px solid var(--line);border-radius:var(--r-pill);padding:6px 12px;}
 /* Google's own zoom control and copyright line are left at their default
    styling — their DOM is undocumented and semi-private (unlabelled divs,
@@ -761,22 +768,27 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
 .tme .tme-a{background:var(--ink);}
 .tme .tme-b{background:var(--silver);}
 
-.tm-facts{margin:16px 0 0;display:grid;gap:0;border:1px solid var(--line);border-radius:var(--r-md);
-  background:var(--surface);overflow:hidden;}
-.tm-facts > div{display:flex;justify-content:space-between;gap:14px;align-items:baseline;
-  padding:13px 17px;border-bottom:1px solid var(--line);}
-.tm-facts > div:last-child{border-bottom:none;}
-.tm-facts dt{font-weight:600;font-size:var(--t-meta);letter-spacing:.13em;text-transform:uppercase;color:var(--silver);flex:none;}
-.tm-facts dd{margin:0;font-size:var(--t-body);text-align:right;color:var(--ink);}
+/* Hairline rows, as /profile reads its details back: a label and its
+   value on one line, no box around them. The boxed table with uppercase
+   letterspaced labels was the old page's — and on review it is the whole
+   screen, ten rows of shouting. */
+.tm-facts{margin:16px 0 0;display:grid;gap:0;border-top:1px solid var(--line);}
+.tm-facts > div{display:flex;justify-content:space-between;gap:16px;align-items:baseline;
+  padding:12px 0;border-bottom:1px solid var(--line);}
+.tm-facts dt{font-weight:400;font-size:var(--t-meta);color:var(--muted);flex:none;}
+.tm-facts dd{margin:0;font-size:var(--t-body);text-align:right;color:var(--ink);min-width:0;}
 /* an email address has no spaces to break at, and a long one ran out of
    the row on a phone */
 .tm-facts dd.tm-wrap{min-width:0;overflow-wrap:anywhere;}
-.tm-facts .rv-zone{display:block;font-size:var(--t-meta);color:var(--muted);letter-spacing:.04em;}
-.tm-facts .tm-total{background:var(--raised);}
-.tm-facts .tm-total dd{font-family:var(--serif);font-size:31px;font-weight:600;line-height:1;}
-.tm-change{margin-top:10px;padding:10px 2px;border:none;background:none;color:var(--silver);
-  font-size:var(--t-meta);font-weight:600;letter-spacing:.14em;text-transform:uppercase;transition:.2s var(--ease);}
-.tm-change:hover{color:var(--ink);}
+.tm-facts .rv-zone{display:block;font-size:var(--t-meta);color:var(--muted);letter-spacing:0;line-height:var(--lh-snug);margin-top:2px;
+  text-wrap:balance;}
+/* the bottom line of the bill: the label at the value's own ink, the sum
+   as the foot sets it */
+.tm-facts .tm-total{align-items:center;padding:14px 0;}
+.tm-facts .tm-total dt{color:var(--ink);font-weight:500;}
+.tm-facts .tm-total dd{font-size:var(--t-figure-sm);font-weight:600;letter-spacing:var(--ls-figure);
+  font-variant-numeric:tabular-nums;line-height:var(--lh-tight);}
+.tm-change{margin-top:8px;align-self:flex-start;}
 
 /* ── route map ── real tiles with a token, a sketch of the island without */
 .rmap{position:relative;width:100%;overflow:hidden;border-radius:var(--r-md);
@@ -799,8 +811,7 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
 .rme-a{background:var(--ink);}
 .rme-b{background:var(--signal);}
 .rmap-dur{position:absolute;right:10px;bottom:10px;padding:5px 10px;border-radius:var(--r-pill);
-  background:var(--scrim-heavy);font-size:var(--t-meta);font-weight:600;color:var(--silver);
-  letter-spacing:.06em;text-transform:uppercase;}
+  background:var(--scrim-heavy);font-size:var(--t-meta);font-weight:500;color:var(--silver);}
 .rmap-attr{position:absolute;left:10px;bottom:10px;font-size:var(--t-meta);color:var(--muted);
   letter-spacing:.03em;opacity:.8;}
 /* ?mapdebug=1 only — the reason a map gave up, in place of the caption.
@@ -826,7 +837,7 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
 .dtf-day.sel.cur{box-shadow:inset 0 0 0 2px var(--silver-deep);}
 
 .timefield{display:flex;flex-direction:column;}
-.tmf-zone{margin-top:6px;font-size:var(--t-meta);font-weight:500;letter-spacing:.06em;color:var(--muted);}
+.tmf-zone{margin-top:6px;font-size:var(--t-meta);font-weight:400;letter-spacing:0;color:var(--muted);}
 .rv-zone,.tv-zone{display:block;font-size:var(--t-meta);font-weight:500;letter-spacing:.04em;color:var(--muted);
   text-transform:none;font-family:var(--sans);}
 
@@ -1325,7 +1336,7 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 /* ============ COMBOBOX (§3.3) ============ */
 .combo{position:relative;margin-bottom:12px;}
 .combo .cfield{border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;}
-.combo .cfield label{display:block;font-weight:600;font-size:var(--t-meta);letter-spacing:.13em;text-transform:uppercase;color:var(--silver);}
+.combo .cfield label{display:block;font-weight:500;font-size:var(--t-meta);letter-spacing:0;color:var(--silver);}
 .combo .cfield .cwrap{flex:1;min-width:0;}
 .combo .cfield .cin{display:flex;align-items:center;gap:9px;min-width:0;}
 .combo .cfield .cmark{flex:none;display:flex;color:var(--muted);}
@@ -1397,7 +1408,10 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    time in a five-row one. Scroll padding is what scrollIntoView aims
    inside, so it now stops a row short of the sticky one. */
 .clist:has(> li.custom){scroll-padding-bottom:var(--crow-h);}
-.cpanel .cgroup{font-weight:600;font-size:var(--t-meta);letter-spacing:.18em;text-transform:uppercase;color:var(--silver);
+/* Sentence case: the card's own labels are ("Pickup location"), and the
+   list that drops from them shouted its groups over them in tracked caps.
+   Same size and padding, so --cgroup-h's arithmetic still holds. */
+.cpanel .cgroup{font-weight:500;font-size:var(--t-meta);letter-spacing:0;color:var(--muted);
   padding:13px 16px 7px;line-height:var(--lh-body);}
 /* Icon, then two lines: what it is called, and where it is. They used to
    share one row and compete for it — the name lost, mid-word. */
@@ -1433,7 +1447,7 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 /* Where the answers come from, said once, quietly, under everything — the
    place every map and search UI has taught people to look for it. */
 .cpanel .cattrib{flex:none;padding:10px 16px 11px;line-height:var(--lh-body);
-  font-size:var(--t-meta);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  font-size:var(--t-meta);letter-spacing:0;color:var(--muted);
   border-top:1px solid var(--line-soft);}
 /* the search could not run — say so where the "we searched" line goes,
    rather than leaving a short list looking like a complete answer */
@@ -1470,7 +1484,7 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 /* custom-address area anchor — the panel clips, so the form scrolls */
 .cpanel > .areasel{flex:1;min-height:0;overflow-y:auto;}
 .areasel{margin:10px 0 4px;padding:12px;border:1px solid var(--line);background:var(--raised);}
-.areasel label{display:block;font-weight:600;font-size:var(--t-meta);letter-spacing:var(--ls-label);text-transform:uppercase;color:var(--silver);margin-bottom:6px;}
+.areasel label{display:block;font-weight:500;font-size:var(--t-meta);letter-spacing:0;color:var(--silver);margin-bottom:6px;}
 .areasel select,.areasel input{width:100%;font-size:var(--t-body);background:var(--surface);border:1px solid var(--line);padding:11px 12px;appearance:none;min-height:var(--tap);color:var(--ink);}
 .areasel .as-note{font-size:var(--t-body);color:var(--muted);margin-top:8px;line-height:1.5;}
 .areasel .frow{margin-top:10px;}
@@ -2023,9 +2037,11 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    .panel rules that set them, so the two cannot drift apart. */
 .bhead-inner{max-width:620px;height:100%;margin:0 auto;padding:0 var(--gutter);
   display:flex;align-items:center;justify-content:space-between;gap:16px;}
-/* steps down with the nav links (see .nlinks a): the labels beside the
-   16px wordmark sit on the 12px rung so the mark leads in both bars */
-.bstep{margin:0;font-size:var(--t-micro);letter-spacing:var(--ls-micro);text-transform:uppercase;
+/* Sentence case, as the nav pill's links now are ("only the first letter a
+   capital", the owner's word for the bar). This was the last uppercase,
+   letterspaced 12px label left over the booking flow — the old voice —
+   and the one row a guest checks to see how far there is to go. */
+.bstep{margin:0;font-size:var(--t-meta);letter-spacing:0;
   color:var(--nav-dim);font-weight:400;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;min-width:0;}
 /* the numeral is the part that changes, so it is the part that is lit */
@@ -2038,11 +2054,11 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    thumb can hit. Escape and the back gesture already close the overlay —
    this is the visible way, and it has to be hittable. */
 .bclose{background:none;border:none;color:var(--nav-dim);
-  display:inline-flex;align-items:center;min-height:44px;
+  display:inline-flex;align-items:center;gap:6px;min-height:44px;
   padding-inline:12px;margin-inline:-12px;
-  font-size:var(--t-micro);letter-spacing:var(--ls-micro);text-transform:uppercase;font-weight:500;
+  font-size:var(--t-meta);font-weight:500;
   white-space:nowrap;transition:color .15s linear;}
-.bclose:hover{color:var(--nav-ink);}
+@media(hover:hover) and (pointer:fine){.bclose:hover{color:var(--nav-ink);}}
 /* On a phone the label used to go entirely, leaving a 2px line as the
    only sign of how much booking was left — too faint to read as progress
    on a small screen, so nobody could tell a four-step flow from a forty-
@@ -2057,8 +2073,14 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 /* 26px plus the heading's own 8px top margin puts it ~34px under the header
    row — the tabs above used to hold it 90px further down */
 .panel{max-width:620px;margin:0 auto;padding:26px var(--gutter) clamp(32px,5vh,56px);}
-.panel h2{font-family:var(--serif);font-weight:300;font-size:clamp(26px,2.5vw,34px);line-height:1.1;margin:8px 0 6px;letter-spacing:-.01em;}
-.panel h2 em{font-style:italic;color:var(--silver);}
+/* One serif line per screen and nothing accented in it — the landing
+   page's heading, not the old two-voice one with an italic silver word at
+   the end. 500, as the hero sets it: the 300 cut read as faint at this
+   size on the dark ground. The heading takes focus on arriving at a step
+   (BookingOverlay), from code only, so it draws no ring of its own. */
+.panel h2{font-family:var(--serif);font-weight:500;font-size:clamp(28px,2.6vw,36px);line-height:var(--lh-snug);
+  margin:8px 0 6px;letter-spacing:var(--ls-display);text-wrap:balance;}
+.panel h2:focus{outline:none;}
 .psub{font-size:var(--t-body);color:var(--muted);font-weight:400;margin-bottom:18px;line-height:1.6;}
 /* wide screens read as two columns, so the step stops being one long ribbon */
 .pcols{display:grid;gap:0;}
@@ -2104,17 +2126,17 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
      order already reads form-then-aside, so the tab sequence agrees. */
   .pcols-map{display:flex;flex-direction:column;}
   .pcol-map{margin-top:28px;}
-  /* Review is the exception: its aside is the summary, and the summary is
-     what you came to read. Dissolving the aside lets the two halves of it
-     take their own places — the facts first, the ways to change them after
-     the button, where an escape hatch belongs. */
-  .pcols-review .pcol-map{display:contents;}
-  .pcols-review .tm-facts{order:-1;margin:0 0 22px;}
-  .pcols-review .rv-edit{order:3;margin-top:18px;}
 }
+/* Review leads with the bill. Its facts are the form column now (see the
+   review screen in Step3Details), so they sit straight under the heading
+   rather than 16px down as they do under the map. */
+.pcol-form > .tm-facts:first-child{margin-top:0;}
 .fld{margin-bottom:14px;}
-.fld label{display:block;font-weight:600;font-size:var(--t-meta);letter-spacing:.14em;text-transform:uppercase;color:var(--silver);margin-bottom:7px;}
-.fld label .soft{text-transform:none;letter-spacing:0;color:var(--muted);font-weight:400;}
+/* Sentence case at the hero card's weight — the labels /support and
+   /profile already override to. The uppercase, letterspaced label was the
+   old voice; the booking flow had a dozen of them down one form. */
+.fld label{display:block;font-weight:500;font-size:var(--t-meta);letter-spacing:0;color:var(--silver);margin-bottom:8px;}
+.fld label .soft{color:var(--muted);font-weight:400;}
 .fld input,.fld select,.fld textarea{width:100%;font-size:var(--t-body);font-weight:400;color:var(--ink);background:var(--raised);
   border:1px solid var(--line);padding:14px 16px;appearance:none;transition:.25s;min-height:var(--tap);}
 .fld input:focus,.fld select:focus,.fld textarea:focus{background:var(--surface);}
@@ -2137,11 +2159,11 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .frow{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
 @media(max-width:480px){.frow{grid-template-columns:1fr;}}
 .qtoggle{display:flex;border:1px solid var(--line);background:var(--raised);}
-.qtoggle button{flex:1;background:none;border:none;padding:12px;min-height:var(--tap);font-weight:600;font-size:var(--t-meta);
-  letter-spacing:.14em;text-transform:uppercase;color:var(--muted);transition:.28s;}
+.qtoggle button{flex:1;background:none;border:none;padding:12px;min-height:var(--tap);font-weight:500;font-size:var(--t-meta);
+  color:var(--muted);transition:background-color .2s var(--ease-ui),color .2s var(--ease-ui);}
 .qtoggle button.on{background:var(--silver);color:var(--deep);}
-.subh{font-weight:600;font-size:var(--t-body);letter-spacing:.14em;text-transform:uppercase;color:var(--silver);margin:0 0 9px;}
-.pcol > .subh + * + .subh,.pcol .steppers + .subh,.pcol .fld + .subh{margin-top:18px;}
+.subh{font-weight:500;font-size:var(--t-meta);color:var(--silver);margin:0 0 8px;}
+.pcol > .subh + * + .subh,.pcol .steppers + .subh,.pcol .fld + .subh,.pcol .seatbox + .subh{margin-top:24px;}
 .steppers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
 /* Bottom-aligned, so the three controls share one line whatever their
    labels do. On a 375px phone "Child seats" wraps to two lines and pushed
@@ -2149,13 +2171,12 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    of the narrow-screen rule below — it sat after it, and that rule's
    tighter tracking never applied. */
 .stw{display:flex;flex-direction:column;justify-content:flex-end;}
-.stw-l{display:block;font-weight:600;font-size:var(--t-meta);letter-spacing:.12em;text-transform:uppercase;color:var(--silver);margin-bottom:6px;}
+.stw-l{display:block;font-weight:500;font-size:var(--t-meta);color:var(--silver);margin-bottom:8px;}
 @media(max-width:460px){
   /* three across, tighter, rather than two-and-a-stray on its own line */
   .steppers{gap:7px;}
-  .stw-l{font-size:var(--t-meta);letter-spacing:.08em;}
   .steppers .stepper button{width:38px;height:44px;}
-  .steppers .stepper .sv,.steppers .stepper .num{min-width:26px;font-size:21px;height:44px;line-height:44px;}
+  .steppers .stepper .sv,.steppers .stepper .num{min-width:26px;height:44px;line-height:44px;}
 }
 .stepper{display:flex;align-items:center;border:1px solid var(--line);width:fit-content;background:var(--raised);}
 .stepper button{background:none;border:none;width:var(--tap);height:var(--tap);font-size:19px;color:var(--ink);transition:.2s;display:flex;align-items:center;justify-content:center;}
@@ -2164,21 +2185,30 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 @media(hover:hover){.stepper button:hover:not(:disabled){background:var(--surface);}}
 .stepper button:active:not(:disabled){background:var(--surface);}
 .stepper button:disabled{opacity:.3;cursor:not-allowed;}
-.stepper .sv,.stepper .num{min-width:52px;text-align:center;font-family:var(--serif);font-size:24px;font-weight:600;height:var(--tap);line-height:var(--tap);}
+/* Inter, with figures that do not shift as 1 becomes 2: a count is
+   operated, not read, and the serif numeral sat a size louder than the
+   label naming it */
+.stepper .sv,.stepper .num{min-width:52px;text-align:center;font-size:var(--t-lead);font-weight:600;
+  font-variant-numeric:tabular-nums;height:var(--tap);line-height:var(--tap);}
 
 /* derived-time panel (§3.6) — a raised block with the hour in silver */
 .timing{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 18px;margin:2px 0 14px;}
-.timing b{font-family:var(--serif);font-size:22px;font-weight:600;display:block;line-height:1.2;color:var(--silver);}
+/* the hour the driver is there, in the form's own face: a serif sub-heading
+   inside the form was a second heading voice under the step's one */
+.timing b{font-size:var(--t-body);font-weight:600;display:block;line-height:var(--lh-snug);color:var(--ink);}
 .timing p{font-size:var(--t-body);line-height:1.65;margin:8px 0 0;color:var(--muted);font-weight:400;}
 /* min-notice — informational, never a problem, so never alert */
 .notice{border:1px solid var(--line);background:var(--raised);padding:13px 16px;margin:0 0 14px;font-size:var(--t-body);line-height:1.6;font-weight:400;color:var(--ink);}
 
 /* vehicles — real radio group */
 .vopt{display:flex;align-items:center;gap:14px;width:100%;background:var(--raised);border:1px solid var(--line);
-  padding:13px 17px;text-align:left;margin-bottom:8px;transition:all .3s var(--ease);color:var(--ink);}
+  padding:13px 17px;text-align:left;margin-bottom:8px;color:var(--ink);
+  transition:background-color .2s var(--ease-ui),border-color .2s var(--ease-ui),transform .12s var(--ease-ui);}
 /* hover gated to a real pointer: on a phone a tapped car kept the lift
    and the zoomed photo after the finger left, so two rows looked chosen */
-@media(hover:hover){.vopt:hover:not(.unfit){background:var(--surface);transform:translateY(-2px);}}
+@media(hover:hover) and (pointer:fine){.vopt:hover:not(.unfit){background:var(--surface);}}
+/* the press answers on touch, where nothing hovers */
+.vopt:active:not(.unfit){transform:scale(.99);}
 .vopt.sel{background:var(--surface);border-color:var(--silver);}
 .vopt.sel .vm,.vopt.sel .vs{color:var(--muted);}
 .vopt.unfit{border-style:dashed;opacity:.5;cursor:not-allowed;background:transparent;}
@@ -2192,25 +2222,27 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    carried empty bands to crop; on a tight cut it would take the bumpers. */
 .vopt .vthumb img{width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block;
   filter:drop-shadow(0 5px 10px rgba(0,0,0,.5));transition:transform .3s var(--ease);}
-@media(hover:hover){.vopt:hover:not(.unfit) .vthumb img{transform:scale(1.05);}}
+
 .vopt.unfit .vthumb img{filter:grayscale(1);}
 .vopt .vmain{flex:1;min-width:0;}
-.vopt .vn{display:block;font-family:var(--serif);font-size:20px;font-weight:500;line-height:1.05;}
-.vopt .vm{display:block;font-size:var(--t-meta);color:var(--muted);margin-top:4px;}
-.vopt .vs{display:block;font-size:var(--t-meta);letter-spacing:.08em;text-transform:uppercase;color:var(--silver);margin-top:4px;font-weight:600;}
-.vopt .vp{font-family:var(--serif);font-size:25px;font-weight:600;white-space:nowrap;}
+/* Inter throughout, as the rest of the operated UI is: the car's name in
+   the serif and its price in a second serif size made each row a small
+   poster, and four of them stacked read as the old, busy page. The name
+   leads by weight, the price by weight and its own column. */
+.vopt .vn{display:block;font-size:var(--t-body);font-weight:600;line-height:var(--lh-snug);}
+.vopt .vm{display:block;font-size:var(--t-meta);color:var(--muted);margin-top:2px;line-height:var(--lh-snug);}
+.vopt .vs{display:block;font-size:var(--t-meta);color:var(--muted);margin-top:2px;line-height:var(--lh-snug);}
+.vopt .vp{font-size:var(--t-lead);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;}
 @media(max-width:560px){
   .vopt{padding:12px 13px;gap:10px;}
   .vopt .vthumb{width:58px;height:38px;}
-  .vopt .vn{font-size:18px;}
-  .vopt .vm{font-size:var(--t-meta);}
-  .vopt .vs{font-size:var(--t-meta);letter-spacing:.05em;}
-  .vopt .vp{font-size:22px;}
+  /* at the name's own size, so "Mercedes E-Class or similar" keeps one
+     line beside it on a 375px phone */
+  .vopt .vp{font-size:var(--t-body);}
 }
 @media(max-width:380px){
   .vopt{gap:9px;}
   .vopt .vthumb{width:52px;height:34px;}
-  .vopt .vp{font-size:21px;}
 }
 
 .pnav{display:flex;gap:12px;margin-top:6px;}
@@ -2221,15 +2253,26 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    flow's way on is the size of the button that opened it. .btn is the booking flow's alone (StepFoot and the custom-address
    form), so this changes nothing outside it. The height is the padding
    and --tap, not the type, so the target stays well over 44px. */
-.btn{flex:1;border:none;padding:16px;min-height:var(--tap);font-weight:600;font-size:var(--t-meta);letter-spacing:.12em;
-  text-transform:uppercase;transition:.3s;}
+/* Sentence case, at body size: the landing page's CTA voice ("See prices",
+   "Book now"), which /support and /profile already restate on .btn. The
+   flow that "See prices" opens answered it in uppercase letterspacing. */
+.btn{flex:1;border:none;padding:16px;min-height:var(--tap);font-weight:600;font-size:var(--t-body);letter-spacing:.01em;
+  transition:transform var(--dur-press) var(--ease-ui),box-shadow var(--dur-ui) var(--ease-ui),background-color var(--dur-ui) var(--ease-ui),color var(--dur-ui) var(--ease-ui);}
 .btn.primary{background:var(--sheen);color:var(--on-sheen);}
-@media(hover:hover){.btn.primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--shadow-hard);}}
+@media(hover:hover) and (pointer:fine){.btn.primary:hover:not(:disabled){box-shadow:var(--shadow-hard);filter:brightness(1.04);}}
 /* the press answers on touch too, where there is no hover to show */
 .btn:active:not(:disabled){transform:scale(.98);}
 .btn.primary:disabled{opacity:.6;cursor:wait;transform:none;}
-.btn.back{flex:0 0 auto;background:transparent;border:1px solid var(--silver-deep);color:var(--silver);padding:17px 26px;}
-@media(hover:hover){.btn.back:hover:not(:disabled){background:var(--sheen);color:var(--on-sheen);border-color:transparent;}}
+.btn.back{flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--silver);padding:15px 26px;}
+/* Back is the way out, not a second way on: it lifts to the ink, not to
+   the silver of the button beside it, which made two primaries */
+@media(hover:hover) and (pointer:fine){.btn.back:hover:not(:disabled){border-color:var(--silver-deep);color:var(--ink);}}
+/* The flow's controls on a phone: no grey flash over a tapped car or
+   button (each draws its own :active), and a held finger does not select
+   "Reserve your car" or pop the copy callout over a fare. Controls only —
+   the review's text stays selectable, an address is worth copying. */
+.book button,.conf-acts button,.conf-acts a{-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
 /* one reason, under the field it belongs to (Phase 4) */
 .ferr{font-size:var(--t-body);line-height:var(--lh-body);color:var(--alert-ink);font-weight:500;margin:7px 0 14px;}
 .combo .cfield.invalid{border-color:var(--alert);}
@@ -2238,7 +2281,7 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .fld input[aria-invalid="true"],.fld select[aria-invalid="true"],.fld textarea[aria-invalid="true"]{border-color:var(--alert);}
 /* advice under a field that is fine as it stands — never a problem colour */
 .fhint{font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);margin:7px 0 14px;}
-.secure{margin-top:14px;font-size:var(--t-body);color:var(--muted);text-align:center;letter-spacing:.05em;font-weight:500;}
+.secure{margin:14px 0 0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--muted);text-align:center;font-weight:400;}
 .pay-error{margin:0 0 16px;padding:15px 17px;border:1px solid var(--alert-line);background:var(--alert-tint);font-size:var(--t-body);color:var(--alert-ink);font-weight:400;}
 /* Stripe's iframe arrives a beat after the step does. Reserving the room it
    will need keeps the Pay button still instead of shunting it down the page. */
@@ -2274,27 +2317,32 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    The --alert fallback this used is a mark colour, and lighter text on the
    raised field ground than the rest of the form's errors. */
 .fld-err{margin:7px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--alert-ink);font-weight:500;}
-/* no key configured: say so, rather than showing a field that cannot work */
-.pay-off{border:1px solid var(--line);background:var(--raised);padding:20px;}
-.pay-off h3{font-family:var(--serif);font-weight:400;font-size:21px;margin:0 0 8px;color:var(--ink);}
-.pay-off p{margin:0;font-size:var(--t-body);line-height:1.6;color:var(--silver);}
-.pay-off p + p{margin-top:8px;}
-/* review's two ways back — each to the screen that owns the line */
-.rv-edit{display:flex;flex-direction:column;gap:2px;margin-top:12px;}
-.rv-edit button{display:flex;align-items:center;text-align:left;padding:0 2px;border:none;
-  background:none;color:var(--silver);font-size:var(--t-meta);font-weight:600;letter-spacing:.13em;
-  text-transform:uppercase;min-height:var(--tap);transition:.2s var(--ease);}
-@media(hover:hover){.rv-edit button:hover{color:var(--ink);}}
+/* review's ways back — each to the screen that owns the line. Underlined
+   links, as /profile's Edit is: they change something, they do not move
+   the booking on, so they do not get a button's weight. */
+.rv-edit{display:flex;flex-direction:column;align-items:flex-start;margin-top:18px;}
+.rv-edit button,.tm-change{display:inline-flex;align-items:center;text-align:left;padding:0;border:none;
+  background:none;color:var(--silver);font-size:var(--t-meta);font-weight:500;min-height:var(--tap);
+  text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;
+  transition:color .15s var(--ease-ui),text-decoration-color .15s var(--ease-ui);}
+@media(hover:hover) and (pointer:fine){.rv-edit button:hover,.tm-change:hover{color:var(--ink);text-decoration-color:currentColor;}}
 
 /* running total — flat, at the end of the step's own column */
 .pfoot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
   margin-top:20px;padding-top:18px;border-top:1px solid var(--line);}
-.pfoot .tk{display:block;font-weight:600;font-size:var(--t-meta);letter-spacing:.14em;text-transform:uppercase;color:var(--silver);}
-.pfoot .tv{display:block;font-family:var(--serif);font-size:38px;font-weight:600;color:var(--ink);line-height:1.05;}
-.pfoot .tm{display:block;font-size:var(--t-meta);color:var(--muted);font-weight:500;}
+/* The fare as a figure, in Inter with figures that hold their width — the
+   portal's tiles set money the same way. The serif at 38px was the
+   loudest thing on every step, louder than the step's own heading. */
+.pfoot .tk{display:block;font-weight:500;font-size:var(--t-meta);color:var(--silver);}
+.pfoot .tv{display:block;font-size:var(--t-figure-sm);font-weight:600;letter-spacing:var(--ls-figure);
+  font-variant-numeric:tabular-nums;color:var(--ink);line-height:var(--lh-tight);margin:2px 0;}
+.pfoot .tm{display:block;font-size:var(--t-meta);color:var(--muted);font-weight:400;}
 .pfoot .pf-r{display:flex;gap:10px;flex:1 1 240px;justify-content:flex-end;}
 /* step 3 — the review card already carries the fare, so this is buttons only */
 .pfoot.bare{margin-top:16px;padding-top:16px;}
+/* straight under the bill on review, whose last row is already a hairline:
+   a second rule 20px under it read as an empty row */
+.tm-facts + .pfoot{border-top:none;padding-top:0;}
 /* In the rail the foot is a column, not a row: the fare reads under the map
    and the way on is a full-width bar under it. Side by side, a 34px numeral
    and two buttons fight over 400px and both lose. */
@@ -2315,26 +2363,31 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .conf{max-width:500px;margin:0 auto;padding:clamp(24px,4vh,44px) var(--gutter) 56px;text-align:center;}
 .tag{position:relative;border:1px solid var(--line);background:var(--surface);
   box-shadow:var(--shadow-hard-lg);text-align:left;}
+/* Sentence case, Inter under one serif line — the flow's own voice now,
+   so the screen that ends it does not switch back to the old one */
 .tag-top{background:var(--raised);color:var(--ink);padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
-.tag-top .tk{font-weight:600;font-size:var(--t-meta);letter-spacing:.22em;text-transform:uppercase;color:var(--silver);}
-.tag-top .tr{font-size:var(--t-meta);letter-spacing:.12em;color:var(--muted);}
+.tag-top .tk{font-weight:500;font-size:var(--t-meta);color:var(--silver);}
+.tag-top .tr{font-size:var(--t-meta);letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums;}
 .tag-body{padding:26px 22px;}
-.tag-body h2{font-family:var(--serif);font-weight:300;font-size:34px;line-height:1.03;margin:0 0 22px;}
-.tag-body h2 em{font-style:italic;color:var(--silver);}
+.tag-body h2{font-family:var(--serif);font-weight:500;font-size:clamp(28px,7vw,34px);line-height:var(--lh-snug);
+  letter-spacing:var(--ls-display);margin:0 0 22px;text-wrap:balance;}
+.tag-body h2:focus{outline:none;}
 .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
 @media(max-width:360px){.tgrid{grid-template-columns:1fr;}}
-.tgrid .tl{font-weight:600;font-size:var(--t-meta);letter-spacing:.14em;text-transform:uppercase;color:var(--silver);}
-.tgrid .tv{font-family:var(--serif);font-size:18px;font-weight:500;margin-top:2px;line-height:1.15;}
+.tgrid .tg-wide{grid-column:1/-1;}
+.tgrid .tl{font-weight:400;font-size:var(--t-meta);color:var(--muted);}
+.tgrid .tv{font-size:var(--t-body);font-weight:500;margin-top:2px;line-height:var(--lh-snug);color:var(--ink);overflow-wrap:anywhere;}
 .perf{border-top:1px dashed var(--line);margin:22px -22px 0;padding:20px 22px 0;position:relative;}
 .perf::before,.perf::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--ground);border:1px solid var(--line);}
 .perf::before{left:-13px;} .perf::after{right:-13px;}
 .conf-note{margin:24px 0;font-size:var(--t-body);color:var(--muted);line-height:1.7;font-weight:400;}
 .conf-acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
-.conf-acts button,.conf-acts a{border:1px solid var(--silver-deep);padding:15px 28px;min-height:var(--tap);font-weight:600;font-size:var(--t-meta);
-  letter-spacing:.14em;text-transform:uppercase;transition:.3s;display:inline-flex;align-items:center;justify-content:center;}
+.conf-acts button,.conf-acts a{border:1px solid var(--line);padding:14px 26px;min-height:var(--tap);font-weight:600;font-size:var(--t-body);
+  letter-spacing:.01em;transition:background-color var(--dur-ui) var(--ease-ui),color var(--dur-ui) var(--ease-ui),border-color var(--dur-ui) var(--ease-ui);
+  display:inline-flex;align-items:center;justify-content:center;}
 .conf-acts .prim{background:var(--sheen);border-color:transparent;color:var(--on-sheen);}
 .conf-acts .gh{background:transparent;color:var(--silver);}
-.conf-acts .gh:hover{background:var(--sheen);color:var(--on-sheen);border-color:transparent;}
+@media(hover:hover) and (pointer:fine){.conf-acts .gh:hover{border-color:var(--silver-deep);color:var(--ink);}}
 @media(max-width:420px){.conf-acts{flex-direction:column;}.conf-acts button,.conf-acts a{width:100%;}}
 
 /* ============ MY TRIPS ============ */
@@ -3021,7 +3074,6 @@ input.txt:focus-visible{outline:2px solid var(--silver);outline-offset:2px;}
 
 /* booking modal */
 .fld input,.fld select,.fld textarea,.cardbox{border-radius:var(--r-sm);}
-.pay-off{border-radius:var(--r-md);}
 .seatfee{border-radius:var(--r-sm);}
 .qtoggle{border-radius:var(--r-pill);overflow:hidden;}
 .stepper{border-radius:var(--r-pill);overflow:hidden;}
@@ -3373,3 +3425,35 @@ input.txt{border-radius:var(--r-sm);}
 .sp-done-p{margin:12px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--silver);max-width:46ch;}
 .sp-done-ref{color:var(--ink);font-weight:600;letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .sp-done-acts{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:24px;}
+
+/* ============ /drive-with-us (DriveWithUs.tsx) ============
+   The page for would-be drivers, in the /support and /profile voice: one
+   serif heading, Inter for the rest, sections separated by air and a
+   hairline rather than boxes, one silver button per screenful. The step
+   row and the reasons reuse How it works' own pieces (.jstops, .jreasons),
+   so the two pages describe a sequence the same way. */
+.dw-main{padding:calc(var(--nav-clear) + clamp(8px,3vw,40px)) 0 clamp(72px,10vh,128px);}
+.dw-wrap{display:flex;flex-direction:column;gap:clamp(56px,8vw,96px);}
+.dw-head{max-width:40rem;}
+.dw-acts{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:32px;}
+.dw-acts .jbook,.dw-end .jbook{text-decoration:none;}
+.dw-signin{font-size:var(--t-meta);}
+.dw-sec{display:flex;flex-direction:column;gap:clamp(24px,3vw,32px);}
+/* Inter, sentence case, a step under the h1 — the serif is the page's
+   one headline, as everywhere since the owner's /support round */
+.dw-h{margin:0;font-family:var(--sans);font-weight:600;font-size:var(--t-head);line-height:var(--lh-snug);color:var(--ink);}
+.dw-d{margin:-12px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);max-width:56ch;}
+/* the reasons open this page rather than closing a section, so no rule above */
+.dw-reasons{border-top:0;padding-top:0;}
+/* the documents: label and why, as rows between hairlines */
+.dw-docs{margin:0;border-top:1px solid var(--line);}
+.dw-doc{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:6px 32px;padding:18px 0;border-bottom:1px solid var(--line);}
+.dw-doc dt{font-weight:600;font-size:var(--t-body);line-height:var(--lh-snug);color:var(--ink);}
+.dw-doc dd{margin:0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);max-width:60ch;}
+.dw-end{display:flex;flex-direction:column;align-items:flex-start;gap:20px;padding-top:clamp(40px,5vw,56px);border-top:1px solid var(--line);}
+.dw-end-h{margin:0;font-family:var(--serif);font-weight:300;font-size:var(--t-display-sm);line-height:var(--lh-display);color:var(--ink);}
+@media(max-width:600px){
+  .dw-doc{grid-template-columns:minmax(0,1fr);}
+  .dw-acts .jbook,.dw-end .jbook{width:100%;justify-content:center;}
+  .dw-end{align-items:stretch;}
+}

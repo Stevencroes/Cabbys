@@ -65,9 +65,13 @@ export default function DriverGuard({ children }: GateProps) {
   const live = useRef(true);
   const { signOut } = useAuth();
   /** which side of the sign-in form is showing, so the page can say so */
-  const [authMode, setAuthMode] = useState<Mode>("signin");
+  // /drive?apply=1 is "Apply to drive" on /drive-with-us: someone who has
+  // just read what applying asks for, so the form opens on its sign-up side.
+  // Sign-in stays the default for every other open of /drive (see below).
+  const applying = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("apply") === "1";
+  const [authMode, setAuthMode] = useState<Mode>(applying ? "signup" : "signin");
   /** bumped to reopen the form on the sign-up side (see "Sign up to drive") */
-  const [signUpKey, setSignUpKey] = useState(0);
+  const [signUpKey, setSignUpKey] = useState(applying ? 1 : 0);
 
   const refresh = useCallback(async () => {
     const user = await getAuthedUser();

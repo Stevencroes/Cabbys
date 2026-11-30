@@ -80,6 +80,7 @@ export default function Footer({ closing = false }: { closing?: boolean }) {
               <a href="/#how-it-works">How it works</a>
               <a href="/#fleet">The fleet</a>
               <a href="/#faq">FAQ</a>
+              <a href="/drive-with-us">Drive with us</a>
               <a href="/trips">My trips</a>
             </div>
 

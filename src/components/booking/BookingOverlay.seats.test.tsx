@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // insert.
 //
 // No VITE_STRIPE_PUBLISHABLE_KEY under test, so the booking is made from
-// the payment step's "Reserve your car", as it is in production today.
+// review's "Reserve your car", as it is in production today.
 const inserts = vi.hoisted(() => [] as Record<string, unknown>[]);
 
 vi.mock("../../booking/useAuth", () => ({
@@ -177,8 +177,6 @@ describe("child seats — the age is required, the price is shown", () => {
     expect(within(facts).getByText(`${usd(CHILD_SEAT_USD)} per seat, each way`)).toBeInTheDocument();
     const shown = within(facts).getByText("Total, all in").nextElementSibling!.textContent!;
 
-    next(/continue to payment/i);
-    await screen.findByText(/you pay your driver in cash/i);
     next(/reserve your car/i);
     await waitFor(() => expect(inserts.length).toBeGreaterThan(0));
 

@@ -85,6 +85,21 @@ describe("approval gate", () => {
     expect(screen.queryByRole("button", { name: /create account/i })).toBeNull();
   });
 
+  // "Apply to drive" on /drive-with-us lands here as ?apply=1: someone who
+  // has just read what applying asks for gets the sign-up side straight away.
+  it("opens on the sign-up side when it arrives from Apply to drive", async () => {
+    window.history.replaceState(null, "", "/drive?apply=1");
+    try {
+      renderGate();
+      expect(await screen.findByText(/drive with cabby's/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /create account/i })).toBeInTheDocument();
+      const steps = screen.getByRole("list", { name: /your application/i });
+      expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent(/account/i);
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("puts signing up under the form as a button, and only once", async () => {
     renderGate();
     const button = await screen.findByRole("button", { name: /sign up to drive/i });

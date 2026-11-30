@@ -12,6 +12,7 @@ import Profile from "./pages/Profile";
 import ResetPassword from "./pages/ResetPassword";
 import PolicyPage from "./pages/PolicyPage";
 import Support from "./pages/Support";
+import DriveWithUs from "./pages/DriveWithUs";
 import DriverPortal from "./driver/DriverPortal";
 import DriverAlias from "./driver/DriverAlias";
 import AdminPortal from "./admin/AdminPortal";
@@ -52,6 +53,10 @@ function AppRoutes() {
             or not. Writes through submit_support_request; read in the
             admin inbox. See docs/support-schema.sql. */}
         <Route path="/support" element={<Support />} />
+        {/* For would-be drivers: what applying asks for, handing over to the
+            portal's own application. Its own page, not a landing section —
+            the landing page is for guests. See DriveWithUs.tsx. */}
+        <Route path="/drive-with-us" element={<DriveWithUs />} />
         {/* the driver portal is its own world: dark ground, own shell, own guard */}
         <Route path="/drive/*" element={<DriverPortal />} />
         {/* /driver too — the address people guess. A redirect, so the

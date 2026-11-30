@@ -15,7 +15,7 @@ export default function StepFoot({ total, meta, primaryLabel, onPrimary, onBack,
     <div className={`pfoot${total ? "" : " bare"}`}>
       {total && (
         <div className="pf-l">
-          <span className="tk">Total · all in</span>
+          <span className="tk">Total, all in</span>
           <span className="tv">{total}</span>
           <span className="tm">{meta}</span>
         </div>

@@ -208,3 +208,27 @@ describe("on a phone", () => {
     expect(map.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe("where focus goes", () => {
+  // Each step's button belongs to the step it leaves, so pressing it
+  // dropped focus to <body> — and on opening, focus never entered the
+  // dialog at all. The new screen's heading takes it.
+  it("enters the dialog on its heading, then moves to each new step's", async () => {
+    renderFlow();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: /who's coming/i }));
+    next(/^your details$/i);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: /who are we meeting/i })));
+  });
+
+  it("hands focus back to what opened the flow when it closes", async () => {
+    render(<BookingProvider><Opener /><BookingOverlay /></BookingProvider>);
+    const launch = screen.getByText("launch");
+    launch.focus();
+    fireEvent.click(launch);
+    expect(document.activeElement).not.toBe(launch);
+    fireEvent.click(screen.getByRole("button", { name: /^close$/i }));
+    await waitFor(() => expect(flow()).toBeNull());
+    expect(document.activeElement).toBe(launch);
+  });
+});
