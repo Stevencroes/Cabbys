@@ -41,8 +41,14 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
   // Tucked away while the page is being scrolled, so the pill is not over
   // what someone is reading (see .nav.tuck).
   const [tucked, setTucked] = useState(false);
+  // Which section of the landing page is on screen, for the oval behind
+  // its link (see .nl-oval). Null above the first one and on pages without
+  // these sections.
+  const [here, setHere] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
+  const linksRef = useRef<HTMLDivElement>(null);
+  const ovalRef = useRef<HTMLSpanElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -158,6 +164,64 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
     return () => ro.disconnect();
   }, [account]);
 
+  // The section on screen is the last one whose top has passed a line 40%
+  // down the viewport. Read on scroll, once a frame: four rectangles, and
+  // only on the landing page, where the sections exist. (An observer on the
+  // line was tried and missed jumps — Home, or a link, carries a section
+  // straight past the line without it ever touching it, and the mark stayed
+  // on FAQ at the top of the page.) The footer (Contact) is too short to
+  // reach the line on a tall screen, so the foot of the page counts as
+  // Contact. Above the first section nothing is marked: the hero is not a
+  // link on the bar.
+  useEffect(() => {
+    const ids = LINKS.map((l) => l.href.split("#")[1]).filter(Boolean);
+    const els = ids.map((id) => document.getElementById(id));
+    if (!els.some(Boolean)) return;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.4;
+      // scrollY > 0: at the very top nothing is marked, even on a page short
+      // enough to reach its foot without moving
+      const atFoot = window.scrollY > 0
+        && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      let found: string | null = null;
+      els.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= line) found = ids[i]; });
+      setHere(atFoot && els[els.length - 1] ? ids[ids.length - 1] : found);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // The oval is one element that slides to the active link, rather than a
+  // background on the link itself, so moving between sections reads as one
+  // mark travelling along the bar instead of one blinking out and another
+  // in. Placed from the link's own box; re-placed when the bar resizes.
+  useLayoutEffect(() => {
+    const links = linksRef.current;
+    const oval = ovalRef.current;
+    if (!links || !oval) return;
+    const place = () => {
+      const a = here ? links.querySelector<HTMLElement>(`a[data-sec="${here}"]`) : null;
+      if (!a) { oval.classList.remove("on"); return; }
+      oval.style.setProperty("--x", `${a.offsetLeft}px`);
+      oval.style.setProperty("--w", `${a.offsetWidth}px`);
+      oval.classList.add("on");
+    };
+    place();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(place);
+    ro.observe(links);
+    return () => ro.disconnect();
+  }, [here]);
+
   // body lock + focus management while the sheet is open
   useEffect(() => {
     if (open && !locked.current) {
@@ -240,10 +304,17 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
           navigation lands at the top of a fresh page from anywhere. */}
       <a href="/" className="brand" aria-label="Cabby's — Home">Cabby<span className="ap">'</span>s</a>
 
-      <div className="nlinks">
-        {LINKS.map((l) => (
-          <Link key={l.href} to={l.href}>{l.label}</Link>
-        ))}
+      <div className="nlinks" ref={linksRef}>
+        <span className="nl-oval" ref={ovalRef} aria-hidden="true" />
+        {LINKS.map((l) => {
+          const sec = l.href.split("#")[1];
+          return (
+            <Link key={l.href} to={l.href} data-sec={sec}
+              aria-current={here === sec ? "location" : undefined}>
+              {l.label}
+            </Link>
+          );
+        })}
       </div>
 
       <div className="nright">

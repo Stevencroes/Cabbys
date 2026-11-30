@@ -241,7 +241,10 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   padding-left:.28em;text-decoration:none;color:var(--nav-ink);white-space:nowrap;
   display:inline-flex;align-items:center;min-height:var(--tap);}
 .brand .ap{color:var(--silver);}
-.nlinks{grid-column:2;display:flex;gap:30px;align-items:center;}
+/* The gap is small because each link carries its own padding: that padding
+   is the oval's room (see .nl-oval), and 30px of bare gap became 6px plus
+   14px a side, the same 34px between words. */
+.nlinks{grid-column:2;position:relative;display:flex;gap:6px;align-items:center;}
 /* The underline is drawn, not switched on. text-decoration has no
    transformable box, so it can only appear — and an underline that appears
    is a state change where the eye expects a gesture. A pseudo-element
@@ -260,19 +263,23 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
    letterspaced labels only, and a 12px lowercase word is below the 14px
    floor for words a person reads. At --t-meta in Inter they still sit a
    clear step under the 16px bold serif wordmark. */
-.nlinks a{position:relative;font-family:var(--sans);font-weight:400;font-size:var(--t-meta);letter-spacing:.01em;
+.nlinks a{position:relative;z-index:1;display:inline-flex;align-items:center;height:34px;padding:0 14px;
+  border-radius:var(--r-pill);font-family:var(--sans);font-weight:400;font-size:var(--t-meta);letter-spacing:.01em;
   text-decoration:none;color:var(--nav-dim);white-space:nowrap;transition:color var(--dur-ui) var(--ease-ui);}
-.nlinks a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px;
-  background:var(--nav-underline);transform:scaleX(0);transform-origin:left center;
-  transition:transform var(--dur-ui) var(--ease-ui);}
 .nlinks a:hover,.nlinks a:focus-visible{color:var(--nav-ink);}
-.nlinks a:hover::after,.nlinks a:focus-visible::after{transform:scaleX(1);}
-/* /support is the one rail link that is a page rather than an anchor, so
-   it is the one that can be "here": lit, with its underline drawn, in the
-   same two marks a hover already uses rather than a third. */
-.nlinks a[aria-current="page"]{color:var(--nav-ink);}
-.nlinks a[aria-current="page"]::after{transform:scaleX(1);}
-@media(prefers-reduced-motion:reduce){.nlinks a::after{transition:none;}}
+.nlinks a[aria-current="location"]{color:var(--nav-ink);}
+/* The oval: the section on screen, marked on the bar (Nav.tsx). One mark
+   that slides between links rather than a fill on each, so moving down the
+   page reads as one thing travelling. A faint fill and hairline — the bar's
+   silver is Book now's alone. It replaces the hover underline, which drew
+   a second, different mark under the same words. */
+.nl-oval{position:absolute;left:0;top:50%;height:34px;width:var(--w,0px);
+  transform:translate(var(--x,0px),-50%);border-radius:var(--r-pill);
+  background:rgba(215,217,216,.08);box-shadow:inset 0 0 0 1px rgba(215,217,216,.16);
+  opacity:0;pointer-events:none;
+  transition:transform 420ms var(--ease-reveal),width 420ms var(--ease-reveal),opacity var(--dur-ui) var(--ease-ui);}
+.nl-oval.on{opacity:1;}
+@media(prefers-reduced-motion:reduce){.nl-oval{transition:opacity var(--dur-ui) var(--ease-ui);}}
 .nright{grid-column:3;justify-self:end;display:flex;align-items:center;gap:24px;}
 /* The CTA was a 46px silver block with a 3px corner and an uppercase
    label: the heaviest thing in a bar whose other words are 12px, and it
