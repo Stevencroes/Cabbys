@@ -89,7 +89,7 @@ describe("Confirmation", () => {
     );
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/your booking is in/i);
     expect(screen.queryByText(/confirmed\./i)).toBeNull();
-    expect(screen.getByText("Booking · received")).toBeInTheDocument();
+    expect(screen.getByText("Booking received")).toBeInTheDocument();
   });
 
   it("heads a ride to the airport as a booking, not an arrival", () => {
@@ -99,7 +99,7 @@ describe("Confirmation", () => {
       </BookingProvider></MemoryRouter>,
     );
     expect(screen.queryByText(/arrival/i)).toBeNull();
-    expect(screen.getByText("Booking · confirmed")).toBeInTheDocument();
+    expect(screen.getByText("Booking confirmed")).toBeInTheDocument();
   });
 
   it("takes focus to its heading, so the outcome is the first thing read", () => {

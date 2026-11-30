@@ -7,8 +7,9 @@ import { describe, it, expect, vi } from "vitest";
 // default, which is what every other test in this file assumes.
 //
 // No VITE_STRIPE_PUBLISHABLE_KEY is set under test, so the payment step is
-// not part of the flow here and Review is where it ends — see
-// BookingOverlay.payment.test.tsx for the four-step shape.
+// not part of the flow here and Review is where it ends: three steps, and
+// review books — see BookingOverlay.payment.test.tsx for the four-step
+// shape with a card.
 //
 // Every Opener below stands in for the card on the home page: it fills the
 // route, the day and the hour, because nothing can reach the flow without
@@ -133,16 +134,20 @@ describe("BookingOverlay — the booking flow", () => {
     fireEvent.change(screen.getByLabelText(/whatsapp \/ phone/i), { target: { value: "+1 555 123 4567" } });
     toReview();
 
-    // Step 3 — a last look, with the same total the bar has been showing
+    // Step 3 — a last look, and with no card to take, the last step. It
+    // says how the guest pays (cash to the driver, dollars or florins, tip
+    // not included) in the bill beside the total, and books from here:
+    // there is no payment screen to walk through to say it again.
     expect(screen.getByText(/Does this look/)).toBeInTheDocument();
-    // With no key there is still a payment step — it says how the guest
-    // pays (cash to the driver, dollars or florins, tip not included), and
-    // carries the booking action. It must not talk about a card at all.
-    fireEvent.click(screen.getByRole("button", { name: /continue to payment/i }));
-    expect(await screen.findByText(/you pay your driver in cash/i)).toBeInTheDocument();
-    expect(screen.getByText(/in US dollars or Aruban florins/)).toBeInTheDocument();
-    expect(screen.getByText(/Tips aren.t included/)).toBeInTheDocument();
-    expect(screen.queryByText(/the card\./)).toBeNull();
+    const facts = document.querySelector(".tm-facts") as HTMLElement;
+    expect(within(facts).getByText("Payment")).toBeInTheDocument();
+    expect(within(facts).getByText(/Cash to your driver/)).toBeInTheDocument();
+    expect(within(facts).getByText(/in US dollars or Aruban florins/)).toBeInTheDocument();
+    expect(within(facts).getByText(/Tips aren.t included/)).toBeInTheDocument();
+    // and the route in words, not only as chips on the map tiles
+    expect(within(facts).getByText("Queen Beatrix International Airport")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /continue to payment/i })).toBeNull();
+    expect(screen.queryByText(/card/i)).toBeNull();
     expect(screen.queryByText(/Charged in US dollars/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /reserve your car/i }));
     await waitFor(() =>
@@ -214,24 +219,27 @@ describe("BookingOverlay — the booking flow", () => {
     // the numeral is its own span, so read the row rather than a text node
     const label = () => document.querySelector(".bstep")!;
     const fill = () => document.querySelector<HTMLElement>(".bprog-fill")!.style.width;
-    // Four steps, always. This used to read "of three" with no Stripe key
-    // and "of four" with one, which made the flow two different products
-    // depending on an environment variable.
-    expect(label()).toHaveTextContent("Step one of four · Your car");
+    // Three steps without a card: the payment step was a screen saying
+    // "cash, to your driver" in front of the same button review carries,
+    // so review books and the count says so. With a key it is four
+    // (BookingOverlay.payment.test.tsx).
+    expect(label()).toHaveTextContent("Step one of three · Your car");
     // the fill is derived from the step, not hardcoded
-    expect(fill()).toBe("25%");
+    expect(fill()).toBe("33%");
 
     toDetails();
 
-    await waitFor(() => expect(label()).toHaveTextContent("Step two of four · Your details"));
-    expect(fill()).toBe("50%");
+    await waitFor(() => expect(label()).toHaveTextContent("Step two of three · Your details"));
+    expect(fill()).toBe("67%");
 
     fireEvent.change(screen.getByLabelText(/name for the driver's sign/i), { target: { value: "Ada Lovelace" } });
     fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: "ada@example.com" } });
     fireEvent.change(screen.getByLabelText(/whatsapp \/ phone/i), { target: { value: "+1 555 123 4567" } });
     toReview();
-    await waitFor(() => expect(label()).toHaveTextContent("Step three of four · Review"));
-    expect(fill()).toBe("75%");
+    await waitFor(() => expect(label()).toHaveTextContent("Step three of three · Review"));
+    expect(fill()).toBe("100%");
+    // the last step books; nothing promises a screen that is not there
+    expect(screen.getByRole("button", { name: /^reserve your car$/i })).toBeInTheDocument();
   });
 
   it("walks back a step at a time, and the car survives the trip", async () => {
@@ -350,6 +358,30 @@ describe("BookingOverlay — the booking flow", () => {
     expect(screen.queryByText(/Does this look/)).toBeNull();
   });
 
+  it("does not end the summary on a dangling \"returns\" before the way back has a day", () => {
+    function NoReturnDateOpener() {
+      const { open, setField } = useBooking();
+      return (
+        <button onClick={() => {
+          setField("depTime", "14:00");
+          setField("journey", "return");
+          open({ from: selFromPlace(placeById("ritz")!), to: selFromPlace(AIRPORT), date: "2026-09-10", pax: 2 });
+        }}>launch</button>
+      );
+    }
+    render(
+      <BookingProvider>
+        <NoReturnDateOpener />
+        <BookingOverlay />
+      </BookingProvider>,
+    );
+    fireEvent.click(screen.getByText("launch"));
+    toDetails();
+    const when = within(document.querySelector(".tm-facts") as HTMLElement).getByText("When").nextElementSibling!;
+    expect(when.textContent).not.toMatch(/returns/);
+    expect(when.textContent).toMatch(/2026/);
+  });
+
   it("asks the name first, then the flight, and checks them in that order", () => {
     render(
       <BookingProvider>
@@ -367,7 +399,7 @@ describe("BookingOverlay — the booking flow", () => {
     // and the waits card still sits under the number it reads back
     const waits = screen.getByText(/Your driver waits from/);
     expect(flight.compareDocumentPosition(waits) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText("The name on the sign, and the flight.")).toBeInTheDocument();
+    expect(screen.getByText("The name on the sign, and your flight.")).toBeInTheDocument();
 
     // Continue lands on the first gap on the page, which is the name
     toReview();

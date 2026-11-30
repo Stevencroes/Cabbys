@@ -1,4 +1,6 @@
-// Steps 2–4 — YOUR DETAILS · REVIEW · PAYMENT.
+// Steps 2–4 — YOUR DETAILS · REVIEW · PAYMENT. Payment is a screen of its
+// own only when a card can be taken; without a key review is the last
+// step and books from there (see STEPS in BookingOverlay).
 //
 // One component, three screens. They share a ride draft, a Stripe elements
 // instance and a confirm handler, and splitting them into three files would
@@ -33,8 +35,7 @@ import { driveToAirport, effectivePickupDate, effectivePickupTime, pushStep, unw
 import { whatsappLink } from "../../../lib/whatsapp";
 import { askToBookByHand } from "../../../lib/support";
 import { LEGAL, bookingTermsReady } from "../../../lib/legal";
-
-const STRIPE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string | undefined;
+import { useMedia } from "../../../lib/useMedia";
 
 /** One height for the map, shared by the live tiles and the sketch, so the
     panel does not resize under you when the tiles arrive. Mirrored by
@@ -45,8 +46,12 @@ const MAP_H = 360;
     at the bottom, so it needs no constant of its own. */
 const DETAILS = 2, PAYMENT = 4;
 
-/** Whether a card can be taken at all. Without a key the payment step is
-    still in the flow — it just says so rather than showing a dead field. */
+/** One column instead of two — mirrors the 999px breakpoint on .pcols-map
+    in globals.css. Change both. */
+const STACKED = "(max-width: 999px)";
+
+/** Whether a card can be taken at all. Without a key there is no payment
+    step: review says the fare is cash to the driver, and books. */
 const CARD_ENABLED = Boolean(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
 
 /**
@@ -115,6 +120,7 @@ export default function Step3Details({
 }: Step3Props) {
   const { state, setField, goTo, close } = useBooking();
   const { account } = useAuth();
+  const stacked = useMedia(STACKED);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
@@ -417,10 +423,10 @@ export default function Step3Details({
   // time the step has finished animating in — nothing to press first.
   useEffect(() => {
     if (state.step !== PAYMENT) return;
-    // No key: this step explains itself and waits. It must NOT reserve on
-    // arrival — preparePayment's "Stripe unreachable, take the booking
-    // anyway" path was correct when the step did not exist without a key,
-    // and books the ride behind the traveller's back now that it does.
+    // No key: the flow ends at review and this step is not reachable — but
+    // if it ever were, it must NOT reserve on arrival. preparePayment's
+    // "Stripe unreachable, take the booking anyway" path would book the
+    // ride behind the traveller's back. Kept as the guard it was.
     if (!CARD_ENABLED) return;
     if (elementsRef.current) { setPhase("payment"); mountPayment(); return; }
     void preparePayment();
@@ -428,7 +434,8 @@ export default function Step3Details({
   }, [state.step]);
 
   // The step foot's primary action, on the step that ends the flow: paying
-  // on step 4, or — with no Stripe key configured — reserving from review.
+  // on step 4, or — with no Stripe key configured — reserving from review,
+  // which is then the last step (STEPS in BookingOverlay).
   useEffect(() => {
     registerConfirm(async () => {
       // Nothing is paid for or booked until the customer has said yes to
@@ -488,11 +495,13 @@ export default function Step3Details({
 
   const partyLabel = `${state.pax} guest${state.pax === 1 ? "" : "s"} · ${state.bags} bag${state.bags === 1 ? "" : "s"}${state.seats ? ` · ${state.seats} child seat${state.seats > 1 ? "s" : ""}` : ""}`;
   // never a bare 07/08 — the weekday and month name travel with every date
+  // The way back only once it has a day: before the return date was
+  // chosen, the details step's summary ended on a dangling "· returns".
+  const returnLabel = state.journey === "return" && state.returnDate
+    ? formatDateTime(state.returnDate, state.returnTime) : "";
   const whenLabel = [
     formatDateTime(date, time),
-    state.journey === "return"
-      ? `returns ${formatDateTime(state.returnDate, state.returnTime)}`
-      : "",
+    returnLabel ? `returns ${returnLabel}` : "",
   ].filter(Boolean).join(" · ");
 
   /** Review's edit links land on the screen that owns the line, and leave a
@@ -527,10 +536,18 @@ export default function Step3Details({
     </div>
   );
 
-  /** The journey, told in the parts a map cannot draw. Shared by review and
-      payment so the total never leaves the screen while money is on it. */
+  /** The journey, read back. Shared by details, review and payment, so the
+      total never leaves the screen while money is on it.
+
+      `full` adds what review is FOR: the route in words and who the driver
+      is told to find. The route used to be left to the map ("the parts a
+      map cannot draw"), so a review read When, Flight, Party, Car and never
+      said where — the two place names lived only in chips on map tiles,
+      which a screen reader cannot read and a failed map does not draw. */
   const facts = (full: boolean) => (
     <dl className="tm-facts">
+      {full && <div><dt>From</dt><dd className="tm-wrap">{state.from?.name}</dd></div>}
+      {full && <div><dt>To</dt><dd className="tm-wrap">{state.to?.name}</dd></div>}
       <div><dt>When</dt><dd>{whenLabel} <span className="rv-zone">{ARUBA_TZ_LABEL}</span></dd></div>
       {state.journey === "return" && <div><dt>Journey</dt><dd>Return</dd></div>}
       {state.flightNumber && <div><dt>Flight</dt><dd>{formatFlightNumber(state.flightNumber)} — tracked</dd></div>}
@@ -551,21 +568,91 @@ export default function Step3Details({
           The WhatsApp number was here and the address was not, so a typo
           in it was found only by the confirmation that never arrived. */}
       {full && state.contactEmail && <div><dt>Email</dt><dd className="tm-wrap">{state.contactEmail.trim()}</dd></div>}
+      {/* How the fare is settled, on the last screen before booking. It
+          had a step of its own — a heading, a box and three sentences —
+          when there is no card to take; here it is one line in the bill,
+          beside the number it is about. The owner's terms, unchanged:
+          cash, to the driver, dollars or florins, tip on top and optional. */}
+      {full && !CARD_ENABLED && (
+        <div>
+          <dt>Payment</dt>
+          <dd>Cash to your driver<span className="rv-zone">At the end of the ride, in US dollars or Aruban florins. Tips aren&rsquo;t included.</span></dd>
+        </div>
+      )}
       {/* on the details step the running total is already in the foot, a
           finger's width below — saying it twice reads as two numbers */}
       {full && <div className="tm-total"><dt>Total, all in</dt><dd>{usd(totalUsd)}</dd></div>}
     </dl>
   );
 
+  /** The booking terms, on whichever screen books: payment when a card is
+      taken, review when it is not. Names the exact documents being
+      accepted, each opening in a NEW TAB: the booking lives in this tab's
+      memory, and following a link here in the same tab would throw away
+      everything the customer has typed. */
+  const termsBlock = termsRequired && (
+    <div className={`accept${acceptError ? " bad" : ""}`}>
+      <input
+        id="accept-terms"
+        ref={acceptRef}
+        type="checkbox"
+        checked={accepted}
+        onChange={(e) => { setAccepted(e.target.checked); if (e.target.checked) setAcceptError(false); }}
+        aria-invalid={acceptError || undefined}
+        aria-describedby={acceptError ? "accept-err" : undefined}
+      />
+      <label htmlFor="accept-terms">
+        I accept Cabby&rsquo;s{" "}
+        <a href={LEGAL.terms.path} target="_blank" rel="noopener noreferrer" aria-describedby="accept-newtab">
+          {LEGAL.terms.title}
+        </a>{" "}and{" "}
+        <a href={LEGAL.cancellation.path} target="_blank" rel="noopener noreferrer" aria-describedby="accept-newtab">
+          {LEGAL.cancellation.title}
+        </a>
+        {LEGAL.privacy.published && (
+          <>
+            , and I have read the{" "}
+            <a href={LEGAL.privacy.path} target="_blank" rel="noopener noreferrer" aria-describedby="accept-newtab">
+              {LEGAL.privacy.title}
+            </a>
+          </>
+        )}
+        .
+      </label>
+      {/* "Opens in a new tab" as each link's DESCRIPTION, not text
+          inside it. Inside, it became part of the checkbox's own
+          label and a screen reader announced the agreement as
+          "Terms of Service opens in a new tab and…". */}
+      <span id="accept-newtab" hidden>Opens in a new tab</span>
+      {acceptError && (
+        <p id="accept-err" className="accept-err" role="alert">
+          To book, please accept the {LEGAL.terms.title} and {LEGAL.cancellation.title}.
+        </p>
+      )}
+    </div>
+  );
+
+  /** One line under the button that commits, said once. It was three
+      versions of the same sentence — the subheading, a box, and a
+      letterspaced strip under the button — each restating dollars, cash
+      and the cancellation window. */
+  const cancelNote = (
+    <p className="secure">Free cancellation up to {FREE_CANCEL_HOURS} hours before pickup.</p>
+  );
+
   // ── step 2 · your details ──────────────────────────────────────────────
   if (state.step === DETAILS) {
     return (
       <div className="panel">
+        {/* One serif line and nothing accented in it — the landing page's
+            calm. The italic second voice ("Who are we *meeting?*") was the
+            old page's, and every screen of the flow opened with one.
+            tabIndex -1: the overlay moves focus here on arriving. */}
         <div className="phead">
-          <h2>Who are we <em>meeting?</em></h2>
+          <h2 tabIndex={-1}>Who are we meeting?</h2>
           <p className="psub">{signTrip
-            ? "The name on the sign, and the flight."
-            : "Three lines, and your driver knows exactly who to look for."}</p>
+            ? "The name on the sign, and your flight."
+            : "So your driver knows who to look for."}</p>
         </div>
 
         <div className="pcols pcols-map">
@@ -618,7 +705,7 @@ export default function Step3Details({
           </div>
 
           <div className="fld">
-            <label htmlFor="b-notes">Anything we should know? <span className="soft">— optional</span></label>
+            <label htmlFor="b-notes">Anything we should know? <span className="soft">Optional</span></label>
             <textarea id="b-notes" rows={2} placeholder="A stroller, a surfboard, a stop on the way…"
               value={state.notes} onChange={(e) => setField("notes", e.target.value)} />
           </div>
@@ -639,25 +726,13 @@ export default function Step3Details({
     );
   }
 
-  // ── step 4 · payment ───────────────────────────────────────────────────
+  // ── step 4 · payment — only when a card can be taken ───────────────────
   if (state.step === PAYMENT) {
     return (
       <div className="panel">
-        {/* With no card to take, "the card" and "Charged in US dollars"
-            told a cash guest they were about to be charged. The heading
-            names what this step is either way. */}
         <div className="phead">
-          {CARD_ENABLED ? (
-            <>
-              <h2>Last thing — <em>the card.</em></h2>
-              <p className="psub">Charged in US dollars. Free cancellation up to {FREE_CANCEL_HOURS} hours before pickup.</p>
-            </>
-          ) : (
-            <>
-              <h2>Last thing — <em>how you pay.</em></h2>
-              <p className="psub">Cash, to your driver. Free cancellation up to {FREE_CANCEL_HOURS} hours before pickup.</p>
-            </>
-          )}
+          <h2 tabIndex={-1}>Pay by card</h2>
+          <p className="psub">Charged in US dollars, secured by Stripe.</p>
         </div>
 
         <div className="pcols pcols-map">
@@ -666,22 +741,7 @@ export default function Step3Details({
               button still instead of shunting it down the page when Stripe's
               iframe lands. An empty box is only worth that when something is
               still coming — a failed reservation shows its reason instead. */}
-          {!CARD_ENABLED ? (
-            /* No key, so no card. This said "Card payment isn't switched
-               on yet" and "settle the fare with your driver", which named
-               what was missing and left how to pay as a guess. The owner
-               has set it: cash, to the driver, in dollars or florins, tips
-               on top and optional. Said in full here, because this is the
-               last screen before the booking is made. */
-            <div className="pay-off">
-              <h3>You pay your driver in cash.</h3>
-              <p>
-                At the end of the ride, in US dollars or Aruban florins. The price is
-                fixed at {usd(totalUsd)} and won&rsquo;t change, and nothing is charged today.
-              </p>
-              <p>Tips aren&rsquo;t included — they&rsquo;re always up to you.</p>
-            </div>
-          ) : phase !== "review" ? (
+          {phase !== "review" ? (
             <div className="cardform">
               <div className="fld">
                 <label htmlFor="card-name">Name on card</label>
@@ -730,65 +790,15 @@ export default function Step3Details({
             </div>
           ) : null}
 
-          {/* Names the exact documents being accepted, each opening in a
-              NEW TAB: the booking lives in this tab's memory, and following
-              a link here in the same tab would throw away everything the
-              customer has typed. */}
-          {termsRequired && (
-            <div className={`accept${acceptError ? " bad" : ""}`}>
-              <input
-                id="accept-terms"
-                ref={acceptRef}
-                type="checkbox"
-                checked={accepted}
-                onChange={(e) => { setAccepted(e.target.checked); if (e.target.checked) setAcceptError(false); }}
-                aria-invalid={acceptError || undefined}
-                aria-describedby={acceptError ? "accept-err" : undefined}
-              />
-              <label htmlFor="accept-terms">
-                I accept Cabby&rsquo;s{" "}
-                <a href={LEGAL.terms.path} target="_blank" rel="noopener noreferrer" aria-describedby="accept-newtab">
-                  {LEGAL.terms.title}
-                </a>{" "}and{" "}
-                <a href={LEGAL.cancellation.path} target="_blank" rel="noopener noreferrer" aria-describedby="accept-newtab">
-                  {LEGAL.cancellation.title}
-                </a>
-                {LEGAL.privacy.published && (
-                  <>
-                    , and I have read the{" "}
-                    <a href={LEGAL.privacy.path} target="_blank" rel="noopener noreferrer" aria-describedby="accept-newtab">
-                      {LEGAL.privacy.title}
-                    </a>
-                  </>
-                )}
-                .
-              </label>
-              {/* "Opens in a new tab" as each link's DESCRIPTION, not text
-                  inside it. Inside, it became part of the checkbox's own
-                  label and a screen reader announced the agreement as
-                  "Terms of Service opens in a new tab and…". */}
-              <span id="accept-newtab" hidden>Opens in a new tab</span>
-              {acceptError && (
-                <p id="accept-err" className="accept-err" role="alert">
-                  To book, please accept the {LEGAL.terms.title} and {LEGAL.cancellation.title}.
-                </p>
-              )}
-            </div>
-          )}
-
+          {termsBlock}
           {errorBlock}
           {foot}
-
-          <div className="secure">
-            {CARD_ENABLED
-              ? `Secured by Stripe · charged in US dollars · free cancellation up to ${FREE_CANCEL_HOURS}h before pickup`
-              : `Fixed price · cash to your driver, in US dollars or florins · free cancellation up to ${FREE_CANCEL_HOURS}h before pickup`}
-          </div>
+          {cancelNote}
         </div>
 
         <aside className="pcol pcol-map">
           {facts(true)}
-          <button type="button" className="tm-change" onClick={() => history.back()}>← Change something</button>
+          <button type="button" className="tm-change" onClick={() => history.back()}>Change something</button>
         </aside>
         </div>
       </div>
@@ -796,37 +806,32 @@ export default function Step3Details({
   }
 
   // ── step 3 · review ────────────────────────────────────────────────────
+  // Without a card this is the last screen, so it carries what payment
+  // used to: the terms and the button that books. Laid out as the car step
+  // is — what you are choosing on the left, the map with the way on in the
+  // rail beside it — and on a phone the bill, then the button, then the
+  // ways to change it, with the map last.
+  const commit = (
+    <>
+      {!CARD_ENABLED && termsBlock}
+      {errorBlock}
+      {foot}
+      {cancelNote}
+    </>
+  );
   return (
     <div className="panel">
       <div className="phead">
-        <h2>Does this look <em>right?</em></h2>
+        <h2 tabIndex={-1}>Does this look right?</h2>
         {/* "until you say so" implied a charge was coming. With card
             payment off there is none — the guest pays the driver. */}
-        <p className="psub">{STRIPE_KEY
-          ? "Nothing is charged until you say so — and every line here can still change."
-          : "Nothing is charged today — and every line here can still change."}</p>
+        <p className="psub">{CARD_ENABLED ? "Nothing is charged until you pay." : "Nothing is charged today."}</p>
       </div>
 
-      <div className="pcols pcols-map pcols-review">
+      <div className="pcols pcols-map">
       <div className="pcol pcol-form">
-        <div className="tripmap">
-          <LiveMap from={state.from} to={state.to} minutes={q?.minutes ?? null} fallbackHeight={MAP_H} ends />
-        </div>
-
-        {errorBlock}
-        {foot}
-
-        <div className="secure">
-          {STRIPE_KEY
-            ? `Secured by Stripe · charged in US dollars · free cancellation up to ${FREE_CANCEL_HOURS}h before pickup`
-            : `No charge today — you pay your driver in cash at the end of the ride, in US dollars or florins. Free cancellation up to ${FREE_CANCEL_HOURS}h before pickup.`}
-        </div>
-      </div>
-
-      <aside className="pcol pcol-map">
         {facts(true)}
-        {/* Straight back to the screen that owns each line, not a blind
-            step backwards through all of them. */}
+        {stacked && commit}
         {/* "Change the trip or the car" opened the car step, which can
             change the car and the party and nothing else — the route, the
             day and the hour live on the booking card, and a guest who had
@@ -839,6 +844,13 @@ export default function Step3Details({
           <button type="button" onClick={() => jumpTo(1)}>Change guests, bags or car</button>
           <button type="button" onClick={() => jumpTo(2)}>Change your details</button>
         </div>
+      </div>
+
+      <aside className="pcol pcol-map">
+        <div className="tripmap">
+          <LiveMap from={state.from} to={state.to} minutes={q?.minutes ?? null} fallbackHeight={MAP_H} ends />
+        </div>
+        {!stacked && commit}
       </aside>
       </div>
     </div>

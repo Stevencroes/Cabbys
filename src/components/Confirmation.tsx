@@ -1,5 +1,5 @@
-// Confirmation — the v3 tag. Cocoa header bar, perforated tear line,
-// hard offset shadow. USD only.
+// Confirmation — the tag: a header bar, a perforated tear line between the
+// booking and what happens next. USD only.
 import { useEffect, useRef, useState } from "react";
 import { lockBody, unlockBody } from "../lib/bodyLock";
 import { confirmWindowLabel } from "../lib/policy";
@@ -118,22 +118,24 @@ export default function Confirmation({ booking, onDone }: ConfirmationProps) {
       <div className="conf">
         <div className="tag">
           <div className="tag-top">
-            <span className="tk">{shortNotice ? "Booking · received" : "Booking · confirmed"}</span>
+            <span className="tk">{shortNotice ? "Booking received" : "Booking confirmed"}</span>
             <span className="tr">{bookingRef}</span>
           </div>
           <div className="tag-body">
+            {/* One plain sentence. The forced break and the italic last
+                word were the old two-voice heading the rest of the flow
+                has dropped; text-wrap:balance does the breaking now. */}
             <h2 ref={headRef} tabIndex={-1}>
-              {/* the space before each <br /> keeps the heading one
-                  sentence as text — "Your car isconfirmed." without it */}
-              {shortNotice
-                ? <>Your booking is{" "}<br /><em>in.</em></>
-                : <>Your car is{" "}<br /><em>confirmed.</em></>}
+              {shortNotice ? "Your booking is in." : "Your car is confirmed."}
             </h2>
             <div className="tgrid">
+              {/* The route across the whole tag: in half of it, "Queen
+                  Beatrix International Airport → Hilton Aruba" broke into
+                  four lines beside a one-line name. */}
+              <div className="tg-wide"><div className="tl">Route</div><div className="tv">{booking.from} → {booking.to}</div></div>
               {booking.contactName && (
                 <div><div className="tl">Guest</div><div className="tv">{booking.contactName}</div></div>
               )}
-              <div><div className="tl">Route</div><div className="tv">{booking.from} → {booking.to}</div></div>
               <div><div className="tl">When</div><div className="tv">{dateLabel}</div></div>
               <div><div className="tl">Pickup</div><div className="tv">{formatTime(booking.time) || "—"}<span className="tv-zone">{ARUBA_TZ_LABEL}</span></div></div>
               <div><div className="tl">Car</div><div className="tv">{vehicleName}</div></div>

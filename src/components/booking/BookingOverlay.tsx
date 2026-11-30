@@ -1,6 +1,6 @@
-// The booking modal — four steps, real URLs per step (§3.10), a running
-// total that sits flat at the end of the step, iOS-safe scroll lock, and a
-// focus trap.
+// The booking modal — three steps, or four with a card to take (see STEPS),
+// real URLs per step (§3.10), a running total that sits flat at the end of
+// the step, iOS-safe scroll lock, and a focus trap.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBooking, STEP_NAMES, type Step } from "../../booking/BookingContext";
 import Step2Car from "./steps/Step2Car";
@@ -18,13 +18,16 @@ const STRIPE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string | undef
 /** The steps, in order. The header row, the progress fill and where the
     flow ENDS are all derived from this.
 
-    All four, always. The flow used to drop Payment when no key was
-    configured, which made "Step one of three" and "Step one of four" two
-    different products depending on an environment variable — and left the
-    card screen impossible to see, review or design against without live
-    credentials. The step is always there now; what it can DO depends on
-    the key, and it says so plainly when it cannot take a card. */
-const STEPS: readonly string[] = STEP_NAMES;
+    Payment is a step only when there is a card to take. 1b63d5d made it
+    a step always, so the card screen could be seen without live keys and
+    the count would not change with an environment variable. But without a
+    key the screen it kept was one paragraph ("you pay your driver in
+    cash") and the same button review could have carried: a whole step,
+    and a second "are you sure", with nothing to decide on it. Cash is now
+    how the fare is settled, so review says it, in the summary beside the
+    total, and books from there — one screen shorter for every guest. With
+    a key the card step is exactly what it was. */
+const STEPS: readonly string[] = STRIPE_KEY ? STEP_NAMES : STEP_NAMES.slice(0, 3);
 const LAST = STEPS.length as Step;
 
 /** "Step two of three" reads; "Step 2/3" is a receipt. Falls back to the
@@ -133,13 +136,41 @@ export default function BookingOverlay({ onConfirmed }: BookingOverlayProps) {
     return () => document.removeEventListener("keydown", onKey);
   }, [state.open, leave]);
 
-  // scroll to top on step change (scrollTo is absent in jsdom)
+  // Declared before the heading's focus below, so it reads the opener
+  // while focus is still on it.
+  //
+  // Hand focus back to whatever opened the flow when it closes — but only
+  // if it was dropped. The confirmation screen takes it for its own
+  // heading as the overlay closes under it, and must keep it.
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
+    if (state.open) {
+      const a = document.activeElement as HTMLElement | null;
+      if (a && a !== document.body && !bookRef.current?.contains(a)) opener.current = a;
+      return;
+    }
+    const back = opener.current;
+    opener.current = null;
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (back?.isConnected && lost) back.focus({ preventScroll: true });
+  }, [state.open]);
+
+  // scroll to top on step change (scrollTo is absent in jsdom)
+  //
+  // And focus goes to the new step's heading. The button that was pressed
+  // belongs to the step that just unmounted, so focus fell to <body>: a
+  // screen reader heard only the step count, Tab started again from the
+  // landing page behind the modal, and on the first screen focus had never
+  // entered the dialog at all — it stayed on "See prices" underneath. The
+  // heading is what the screen is for, so it is the first thing read.
+  useEffect(() => {
+    if (!state.open) return;
     if (bodyRef.current && typeof bodyRef.current.scrollTo === "function") {
       bodyRef.current.scrollTo(0, 0);
     }
+    bodyRef.current?.querySelector<HTMLElement>(".phead h2")?.focus({ preventScroll: true });
     setProblem(null);
-  }, [state.step]);
+  }, [state.step, state.open]);
 
   // A message stops being true the moment its own field is filled in.
   // Validation only ever ran on submit, so "set the hour, minutes and AM/PM"
@@ -185,14 +216,14 @@ export default function BookingOverlay({ onConfirmed }: BookingOverlayProps) {
     ? "Your details"
     : state.step === 2
     ? "Review"
-    : state.step === 3
+    : state.step < LAST
     ? "Continue to payment"
     : phase === "paying" ? "Processing…"
     : phase === "creating" ? (STRIPE_KEY ? "Preparing…" : "Reserving…")
     // back at "review" on the payment step means the reservation or the
     // card field did not arrive, and the button is the way to try again
-    // No key: there is no card to take, so the last action is the booking
-    // itself and the button must not promise a charge that cannot happen.
+    // No key: there is no card to take, so the last action — on review —
+    // is the booking itself and must not promise a charge that cannot happen.
     // Checked BEFORE the retry branch — with no key the phase never leaves
     // "review", and "Try again" would be asking for a retry of nothing.
     : !STRIPE_KEY ? "Reserve your car"
@@ -237,7 +268,13 @@ export default function BookingOverlay({ onConfirmed }: BookingOverlayProps) {
           <span className="bstep-name">{" · "}{STEPS[state.step - 1]}</span>
         </p>
         <button type="button" className="bclose" aria-label="Close" onClick={leave}>
-          Close <span aria-hidden="true">✕</span>
+          Close
+          {/* drawn, as the booking card's own Close is — the ✕ character
+              took whatever weight and baseline the font gave it */}
+          <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor"
+            strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 4 L14 14 M14 4 L4 14" />
+          </svg>
         </button>
         </div>
       </div>
