@@ -91,23 +91,30 @@ export default function Nav({ onSignIn }: { onSignIn: () => void }) {
     return () => io.disconnect();
   }, []);
 
-  // The owner's rule for the pill: there from the start, out of the way
-  // while someone scrolls so it never sits over what they are reading, and
-  // back as soon as they pause or return to the top. "Paused" is no scroll
-  // event for REST_MS. Near the top it never tucks: that is where the bar
-  // is the way into the site, not something in the way of it. scrollY is a
-  // cached value, not a layout read, so this is a comparison per frame and
-  // a render only when the answer flips.
+  // The owner's rule for the pill: there from the start; out of the way
+  // while someone scrolls DOWN, reading, so it never sits over the text;
+  // back the moment they scroll up (heading back is looking for it), when
+  // they pause, or near the top. "Paused" is no scroll event for REST_MS.
+  // It first tucked on any scroll, up included, and the owner asked for up
+  // to bring it back. A few pixels either way is a trackpad settling, not
+  // a direction, so moves under SLOP are ignored. scrollY is a cached value,
+  // not a layout read: a comparison per frame and a render only on a flip.
   useEffect(() => {
     const TOP = 80;
     const REST_MS = 650;
+    const SLOP = 6;
     let frame = 0;
     let rest = 0;
+    let lastY = window.scrollY;
     const read = () => {
       frame = 0;
-      if (window.scrollY <= TOP) { setTucked(false); return; }
-      setTucked(true);
+      const y = window.scrollY;
+      const dy = y - lastY;
+      if (Math.abs(dy) < SLOP && y > TOP) return;
+      lastY = y;
       window.clearTimeout(rest);
+      if (y <= TOP || dy < 0) { setTucked(false); return; }
+      setTucked(true);
       rest = window.setTimeout(() => setTucked(false), REST_MS);
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };

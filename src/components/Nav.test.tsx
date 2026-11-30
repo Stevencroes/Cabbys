@@ -78,6 +78,19 @@ describe("Nav", () => {
       expect(nav).not.toHaveClass("tuck"); // paused: back
     });
 
+    it("comes back as soon as the page scrolls up, without waiting for the pause", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
+      const { container } = renderNav();
+      const nav = container.querySelector("nav.nav")!;
+      scrollTo(900);
+      expect(nav).toHaveClass("tuck");
+      scrollTo(700);
+      expect(nav).not.toHaveClass("tuck");
+      // a trackpad settling a few pixels down is not a scroll down
+      scrollTo(703);
+      expect(nav).not.toHaveClass("tuck");
+    });
+
     it("comes back at the top at once, without waiting for the pause", () => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
       const { container } = renderNav();
