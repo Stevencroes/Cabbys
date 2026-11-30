@@ -2003,24 +2003,21 @@ html:has(body.drive-route){color-scheme:light;}
        status hues keep their jobs exactly (THE FOUR STATUS COLOURS).
    ══════════════════════════════════════════════════════════════════════ */
 
-/* ── THE INK LAYER ─────────────────────────────────────────────────────
-   Measured (WCAG 2.1, scratch contrast script), on --k-ground #0A0A0A:
-     #FFFFFF        19.80   figures, places, the primary action's ground
-     --k-soft        9.23   white at .68 — qualifiers, the party, labels
-     --k-blue        9.18   "Up next", the meeting point, the pickup pin
-     --k-green      10.33   under way
-     --k-red         9.05   running late, refused
-     #FEBE08        11.86   a moved flight (FlightLine, re-pointed below)
-   The bright marks of the paper layer do not carry over: #3D75FE is
-   4.88:1 here, fine for a mark and too close to the floor for a word. */
+/* ── THE TICKET PALETTE ─────────────────────────────────────────────
+   The next job and the offer were drawn in ink — a near-black panel with
+   white type — and the owner didn't like the black card. They are now
+   paper like the rest of the portal: white, a hairline, and the job's
+   status colour as a bar along the top, so "this, now" is still the
+   first thing the eye finds without a dark slab in a white app. The
+   --k-* names are kept so every rule below reads one set of tokens. */
 .drv-ticket,.drv-offer-in{
-  --k-ground:#0A0A0A;
-  --k-raise:#1B1B1B;
-  --k-line:rgba(255,255,255,.14);
-  --k-soft:rgba(255,255,255,.68);
-  --k-blue:#8AB0FF;
-  --k-green:#6FD15E;
-  --k-red:#FF8F92;
+  --k-ground:var(--surface);
+  --k-raise:var(--raised);
+  --k-line:var(--line);
+  --k-soft:var(--muted);
+  --k-blue:var(--d-info-ink);
+  --k-green:var(--signal-ink);
+  --k-red:var(--alert-ink);
 }
 
 /* ── page heads ─────────────────────────────────────────────────────── */
@@ -2113,15 +2110,9 @@ html:has(body.drive-route){color-scheme:light;}
 
 /* ── THE TICKET ───────────────────────────────────────────────────── */
 .drv-ticket{--tone:var(--k-blue);position:relative;border-radius:24px;overflow:hidden;
-  background:var(--k-ground);color:#FFFFFF;
-  box-shadow:0 2px 4px rgba(0,0,0,.12),0 22px 44px -20px rgba(0,0,0,.5);}
-/* the paper tokens, re-pointed for whatever sits inside a real ticket —
-   FlightLine reads these names, and draws itself in the ink layer
-   unchanged. Not on the loading shape or the empty slot, which are paper. */
-.drv-ticket:not(.none):not(.skel){
-  --ink:#FFFFFF;--silver:var(--k-soft);--muted:var(--k-soft);--line:var(--k-line);--raised:var(--k-raise);
-  --d-warn-tint:rgba(254,190,8,.12);--d-warn-line:rgba(254,190,8,.4);--d-warn-ink:#FEBE08;
-  --alert-tint:rgba(255,143,146,.12);--alert-line:rgba(255,143,146,.4);--alert-ink:var(--k-red);}
+  background:var(--k-ground);color:var(--ink);
+  border:1px solid var(--line);border-top:4px solid var(--tone);
+  box-shadow:0 1px 2px rgba(0,0,0,.05),0 12px 28px -14px rgba(15,23,42,.22);}
 .drv-ticket.live{--tone:var(--k-green);}
 .drv-ticket.late{--tone:var(--k-red);}
 .drv-ticket .tk-band{display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -2145,7 +2136,7 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-ticket .tk-stop + .tk-stop{margin-top:14px;}
 .drv-ticket .tk-pin{position:absolute;left:-26px;top:5px;width:12px;height:12px;border-radius:50%;}
 .drv-ticket .tk-stop.a .tk-pin{background:var(--tone);}
-.drv-ticket .tk-stop.b .tk-pin{border:2px solid #FFFFFF;}
+.drv-ticket .tk-stop.b .tk-pin{border:2px solid var(--ink);}
 .drv-ticket .tk-stop.past .tk-place{color:var(--k-soft);font-weight:500;}
 .drv-ticket .tk-stop.now .tk-pin{background:var(--tone);border:none;}
 .drv-ticket .tk-place{display:block;font-size:var(--t-lead);font-weight:600;line-height:var(--lh-snug);
@@ -2156,13 +2147,13 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-ticket .tk-stub{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
   margin-top:20px;padding:18px 20px 18px;border-top:2px dashed var(--k-line);}
 .drv-ticket .tk-stub::before,.drv-ticket .tk-stub::after{content:"";position:absolute;top:-11px;width:20px;height:20px;
-  border-radius:50%;background:var(--ground-page,#FFFFFF);}
+  border-radius:50%;background:var(--ground-page,#FFFFFF);display:none;}
 .drv-ticket .tk-stub::before{left:-10px;}
 .drv-ticket .tk-stub::after{right:-10px;}
 .drv-ticket .tk-party{min-width:0;font-size:var(--t-meta);line-height:1.5;color:var(--k-soft);}
-.drv-ticket .tk-guest{display:block;font-size:var(--t-body);font-weight:600;color:#FFFFFF;}
+.drv-ticket .tk-guest{display:block;font-size:var(--t-body);font-weight:600;color:var(--ink);}
 .drv-ticket .tk-facts .fx{white-space:nowrap;}
-.drv-ticket .tk-facts .fx.seat{color:#FEBE08;font-weight:600;}
+.drv-ticket .tk-facts .fx.seat{color:var(--d-warn-ink);font-weight:600;}
 .drv-ticket .tk-pay{flex:none;text-align:right;}
 .drv-ticket .tk-pk{display:block;font-size:var(--t-meta);font-weight:500;color:var(--k-soft);}
 .drv-ticket .tk-pv{display:block;margin-top:2px;font-size:var(--t-figure);font-weight:600;line-height:1;
@@ -2174,13 +2165,13 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-ticket .tk-acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;
   background:var(--k-line);border-top:1px solid var(--k-line);}
 .drv-ticket .tk-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  min-height:68px;padding:8px 4px;border:none;background:var(--k-ground);color:#FFFFFF;
+  min-height:68px;padding:8px 4px;border:none;background:var(--k-ground);color:var(--d-info-ink);
   font-family:var(--sans);font-weight:600;font-size:var(--t-meta);text-decoration:none;cursor:pointer;
   transition:background var(--dur-press) var(--ease-ui);}
 .drv-ticket .tk-act:active{background:var(--k-raise);}
-.drv-ticket .tk-act.go{background:#FFFFFF;color:#0A0A0A;}
-.drv-ticket .tk-act.go:active{background:#E9E9E9;}
-.drv-ticket :focus-visible{outline:2px solid #FFFFFF;outline-offset:-4px;border-radius:12px;}
+.drv-ticket .tk-act.go{background:var(--d-info-ink);color:#FFFFFF;}
+.drv-ticket .tk-act.go:active{background:#2250C0;}
+.drv-ticket :focus-visible{outline:2px solid var(--d-info-ink);outline-offset:-4px;border-radius:12px;}
 @media(hover:hover) and (pointer:fine){
   .drv-ticket .tk-act:not(.go):hover{background:var(--k-raise);}
   .drv-ticket .tk-body:hover .tk-place{text-decoration:underline;text-decoration-color:var(--k-line);text-underline-offset:4px;}
@@ -2275,8 +2266,8 @@ html:has(body.drive-route){color-scheme:light;}
   animation:drvscrim .2s ease-out;}
 @keyframes drvscrim{from{opacity:0;}}
 .drv-offer-in{position:relative;width:100%;max-width:440px;max-height:100%;overflow:auto;overscroll-behavior:contain;
-  border-radius:28px;background:var(--k-ground);color:#FFFFFF;padding:26px 20px 14px;
-  box-shadow:0 30px 60px -20px rgba(0,0,0,.6);
+  border-radius:28px;background:var(--k-ground);color:var(--ink);padding:26px 20px 14px;
+  box-shadow:0 30px 60px -20px rgba(15,23,42,.45);
   animation:drvsheet .42s cubic-bezier(.32,.72,0,1);}
 /* it arrives from where the thumb is, and the drawer curve settles it */
 @keyframes drvsheet{from{transform:translateY(105%);}}
@@ -2293,13 +2284,13 @@ html:has(body.drive-route){color-scheme:light;}
   display:inline-flex;align-items:center;gap:8px;}
 .drv-offer-in .of-k::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--k-green);animation:drvpulse 1.2s var(--ease) infinite;}
 .drv-offer-in .of-secs{font-size:var(--t-meta);font-weight:600;color:var(--k-soft);}
-.drv-offer-in .of-secs b{font-size:var(--t-lead);color:#FFFFFF;margin-right:1px;}
+.drv-offer-in .of-secs b{font-size:var(--t-lead);color:var(--ink);margin-right:1px;}
 .drv-offer-in .of-pay{margin:14px 0 0;}
 .drv-offer-in .of-pk{display:block;font-size:var(--t-meta);font-weight:500;color:var(--k-soft);}
 .drv-offer-in .of-pv{display:block;font-size:4rem;font-weight:600;line-height:1;letter-spacing:-.04em;margin-top:2px;}
 .drv-offer-in .of-when{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:10px 0 0;
   font-size:var(--t-meta);font-weight:500;color:var(--k-soft);}
-.drv-offer-in .of-when .num{font-size:var(--t-title);font-weight:600;color:#FFFFFF;}
+.drv-offer-in .of-when .num{font-size:var(--t-title);font-weight:600;color:var(--ink);}
 .drv-offer-in .of-route{position:relative;margin:20px 0 0;padding:16px 0 0 26px;border-top:1px solid var(--k-line);}
 .drv-offer-in .of-route::before{content:"";position:absolute;left:5px;top:30px;bottom:12px;width:2px;
   background:repeating-linear-gradient(var(--k-line) 0 4px,transparent 4px 8px);}
@@ -2307,24 +2298,24 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-offer-in .of-stop + .of-stop{margin-top:12px;}
 .drv-offer-in .of-pin{position:absolute;left:-26px;top:5px;width:12px;height:12px;border-radius:50%;}
 .drv-offer-in .of-stop.a .of-pin{background:var(--k-blue);}
-.drv-offer-in .of-stop.b .of-pin{border:2px solid #FFFFFF;}
+.drv-offer-in .of-stop.b .of-pin{border:2px solid var(--ink);}
 .drv-offer-in .of-place{font-size:var(--t-lead);font-weight:600;line-height:var(--lh-snug);overflow-wrap:anywhere;}
 .drv-offer-in .of-sub{margin-top:2px;font-size:var(--t-meta);font-weight:500;color:var(--k-blue);}
 .drv-offer-in .of-facts{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:16px 0 0;padding:0;}
 .drv-offer-in .of-facts li{padding:6px 11px;border-radius:var(--d-r-pill);background:var(--k-raise);
   font-size:var(--t-meta);font-weight:600;color:var(--k-soft);}
-.drv-offer-in .of-facts li.seat{color:#FEBE08;}
-.drv-offer-in .of-refused{margin:16px 0 0;padding:12px 14px;border-radius:var(--d-r-sm);background:rgba(255,143,146,.12);
+.drv-offer-in .of-facts li.seat{color:var(--d-warn-ink);}
+.drv-offer-in .of-refused{margin:16px 0 0;padding:12px 14px;border-radius:var(--d-r-sm);background:var(--alert-tint);
   font-size:var(--t-meta);line-height:1.5;color:var(--k-red);}
 .drv-offer-in .of-acts{display:flex;flex-direction:column;gap:4px;margin-top:22px;}
-.drv-offer-in .of-accept{min-height:64px;border:none;border-radius:var(--d-r-pill);background:#FFFFFF;color:#0A0A0A;
+.drv-offer-in .of-accept{min-height:64px;border:none;border-radius:var(--d-r-pill);background:var(--signal-ink);color:#FFFFFF;
   font-family:var(--sans);font-weight:700;font-size:var(--t-lead);cursor:pointer;
   transition:transform var(--dur-press) var(--ease-ui),background var(--dur-press) var(--ease-ui);}
-.drv-offer-in .of-accept:active:not(:disabled){transform:scale(.98);background:#E9E9E9;}
+.drv-offer-in .of-accept:active:not(:disabled){transform:scale(.98);background:#24661B;}
 .drv-offer-in .of-accept:disabled{opacity:.7;cursor:wait;}
 .drv-offer-in .of-pass{min-height:52px;border:none;background:none;color:var(--k-soft);
   font-family:var(--sans);font-weight:600;font-size:var(--t-body);cursor:pointer;}
-.drv-offer-in .of-pass:active{color:#FFFFFF;}
+.drv-offer-in .of-pass:active{color:var(--ink);}
 .drv-offer-in :focus-visible{outline:2px solid var(--k-blue);outline-offset:3px;}
 .drv-offer-in:focus{outline:none;}
 
