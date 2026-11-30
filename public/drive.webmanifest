@@ -1,0 +1,16 @@
+{
+  "name": "Cabby's Driver",
+  "short_name": "Cabby's Driver",
+  "description": "Your rides, your shift and your pay — the Cabby's driver portal.",
+  "id": "/drive",
+  "start_url": "/drive",
+  "scope": "/drive",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    { "src": "/apple-touch-icon.png?v=2", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "/favicon.svg?v=2", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

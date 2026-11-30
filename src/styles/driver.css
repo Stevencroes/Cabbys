@@ -29,6 +29,13 @@
        (--t-page, --t-figure*), so a 36px figure is the same 36px here and
        on the board. No raw px font-size is left in this file.
    Form fields too, knowingly — see --d-text, below.
+
+   ROUND 3 (November 2026, the owner: "make it professional … stop using
+   /support and /drive-with-us as the style"): the portal keeps this paper,
+   this type and these four hues, and gets its own working language on top
+   of them — ink for the two "this, now" surfaces, the next job as a
+   dispatch ticket, panels instead of a card per thing, titles without
+   eyebrows. See ROUND 3 — THE DISPATCH LANGUAGE, at the end of the file.
    ========================================================================== */
 .drv{
   --d-r-sm:12px; --d-r-md:18px; --d-r-lg:26px; --d-r-pill:100px;
@@ -222,8 +229,8 @@ html:has(body.drive-route){color-scheme:light;}
        Waiting         rides.arrived (at the pickup)  .drv-chip.wait (see note)
        Aboard          rides.in_progress              .drv-chip.aboard
        Done            rides.completed                .drv-chip.done
-       Online          the switch                     .drv-tgl.on, .st.on
-       the job in flight, the offer, the ride's steps .drv-live, .drv-offer, .drv-rail
+       Online          the switch                     .drv-shift.on
+       the job in flight, the ride's steps         .drv-live, .drv-rail, .drv-ticket.live
        Approved        drivers.approved               .drv-badge.approved
        Accepted        document accepted              .dchip.accepted
        saved / sent    an action that landed          .drv-refused.ok, .dok
@@ -340,24 +347,29 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-mark small{display:block;font-size:var(--t-meta);letter-spacing:0;
   color:var(--muted);margin-top:2px;font-weight:500;}
 
-.drv-onoff{display:flex;align-items:center;gap:10px;}
-.drv-onoff .st{font-size:var(--t-meta);font-weight:500;color:var(--muted);}
-/* online is a live state — the one thing on this bar allowed to wear signal */
-.drv-onoff .st.on{color:var(--signal-ink);}
-/* the switch itself is 28px tall but its hit area is a full 44.
-   On paper it is the phone's own switch: off is a grey track with a
-   --silver-deep edge and knob (3.38:1 on --raised — the 3:1 a control's
-   state needs, which the old --line edge and --soft knob were not, at
-   1.16 and 1.52), on is a solid green-ink track with a white knob, 5.37:1.
-   The word beside it says the same thing. */
-.drv-tgl{position:relative;flex:none;width:50px;height:28px;border-radius:var(--d-r-pill);
-  border:1px solid var(--silver-deep);background:var(--raised);padding:0;cursor:pointer;
-  transition:background .3s var(--ease),border-color .3s var(--ease);}
-.drv-tgl::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
-  background:var(--silver-deep);transition:transform .3s var(--ease),background .3s var(--ease);}
-.drv-tgl.on{background:var(--signal-knob);border-color:var(--signal-knob);}
-.drv-tgl.on::after{transform:translateX(22px);background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.22);}
-.drv-tgl::before{content:"";position:absolute;inset:-8px;}
+/* THE SHIFT SWITCH (November 2026, round 3). One pill, the whole of it the
+   control and its word the state — it was a 28px toggle beside a grey word,
+   which in sunlight read as "there is a switch up there somewhere". 44px
+   tall. Off: white, a --silver-deep edge (3.69:1, the 3:1 a control's
+   boundary needs) and the word in ink. On: the green ink, white word
+   (5.37:1) — the one place green is a fill, because "taking work" is the
+   one live state that is always on screen. The knob travels inside. */
+.drv-shift{position:relative;flex:none;display:inline-flex;align-items:center;gap:9px;
+  min-height:44px;padding:0 15px 0 6px;border-radius:var(--d-r-pill);
+  border:1px solid var(--silver-deep);background:var(--surface);color:var(--ink);
+  font-family:var(--sans);font-weight:600;font-size:var(--t-meta);cursor:pointer;
+  transition:background var(--dur-ui) var(--ease-ui),border-color var(--dur-ui) var(--ease-ui),
+    color var(--dur-ui) var(--ease-ui),transform var(--dur-press) var(--ease-ui);}
+.drv-shift:active{transform:scale(.97);}
+.drv-shift .sh-track{position:relative;width:38px;height:24px;border-radius:var(--d-r-pill);
+  background:var(--raised);box-shadow:inset 0 0 0 1px var(--silver-deep);
+  transition:background var(--dur-ui) var(--ease-ui),box-shadow var(--dur-ui) var(--ease-ui);}
+.drv-shift .sh-knob{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+  background:var(--silver-deep);transition:transform var(--dur-ui) cubic-bezier(.23,1,.32,1),background var(--dur-ui) var(--ease-ui);}
+.drv-shift.on{background:var(--signal-ink);border-color:var(--signal-ink);color:#FFFFFF;}
+.drv-shift.on .sh-track{background:rgba(255,255,255,.22);box-shadow:none;}
+.drv-shift.on .sh-knob{transform:translateX(14px);background:#FFFFFF;}
+.drv-shift:focus-visible{outline:2px solid var(--d-info-ink);outline-offset:3px;}
 
 /* ── the scrolling screen ──────────────────────────────────────────── */
 .drv-screen{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;}
@@ -782,43 +794,6 @@ html:has(body.drive-route){color-scheme:light;}
 /* the way out, apart from everything else on the screen */
 .drv-signout{margin-top:28px;padding-top:22px;border-top:1px solid var(--line);}
 
-/* ── the incoming-ride offer ───────────────────────────────────────── */
-.drv-offer{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
-  padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px));
-  background:var(--scrim-heavy);animation:drvoffer .28s var(--ease);}
-@keyframes drvoffer{from{opacity:0;transform:scale(.97);}to{opacity:1;transform:none;}}
-/* an offer is the live state made large — signal on the border, nowhere else */
-.drv-offer-in{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--signal-line);
-  border-radius:var(--d-r-lg);padding:22px 20px 20px;
-  box-shadow:0 0 0 1px var(--signal-glow),var(--shadow-hard-lg);}
-
-.drv-offer .oh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;}
-.drv-offer .ok{font-weight:500;font-size:var(--t-meta);color:var(--silver);}
-
-/* the countdown ring — the number is the fallback, the sweep is the feel */
-/* border:none — globals.css has a bare .ring (the passenger route's
-   hollow stop marker, a 1.5px --silver circle) that this class name also
-   matches. On midnight it was a faint silver halo round the countdown; on
-   white, with --silver re-pointed to near-black, it drew a hard black
-   circle outside the green sweep. */
-.drv-offer .ring{border:none;position:relative;width:52px;height:52px;flex:none;display:flex;
-  align-items:center;justify-content:center;}
-.drv-offer .ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);}
-.drv-offer .ring circle{fill:none;stroke-width:4;}
-.drv-offer .ring .track{stroke:var(--line);}
-.drv-offer .ring .run{stroke:var(--signal);stroke-linecap:round;transition:stroke-dashoffset .25s linear;}
-.drv-offer .ring b{font-size:var(--t-lead);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
-
-.drv-offer .ofare{font-size:var(--t-figure-xl);font-weight:600;line-height:var(--lh-tight);color:var(--ink);letter-spacing:var(--ls-figure);font-variant-numeric:tabular-nums;}
-.drv-offer .owhen{font-weight:500;font-size:var(--t-meta);
-  color:var(--muted);margin-top:6px;}
-.drv-offer .olegs{margin:18px 0 0;padding:16px 0;
-  border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);}
-.drv-offer .ometa{font-weight:500;font-size:var(--t-meta);
-  color:var(--muted);margin-top:14px;}
-.drv-offer .orefused{margin-top:14px;font-size:var(--d-text);line-height:1.5;color:var(--alert-ink);font-weight:400;}
-.drv-offer .oacts{margin-top:18px;}
-
 /* a refusal the driver can act on, rather than a button that did nothing */
 .drv-refused{margin-top:16px;border:1px solid var(--alert-line);border-radius:var(--d-r-md);
   background:var(--alert-tint);padding:13px 15px;}
@@ -1085,59 +1060,14 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-empty.quiet{margin-top:14px;padding:22px 16px;border:1px dashed var(--line);border-radius:var(--d-r-md);}
 .drv-empty.quiet .es{margin:0;font-size:var(--t-body);font-weight:500;color:var(--silver);}
 
-/* ── Up next ──
-   The one job, large: what it is (the band, in its status hue), when
-   (the figure), where (the legs, as everywhere), and what it pays. The
-   whole card is the tap; the flight, when anybody knows anything about
-   it, hangs underneath as a statement rather than part of the button. */
-.drv-up{--up-tint:var(--d-info-tint);--up-ink:var(--d-info-ink);--up-dot:var(--d-info);--up-line:var(--d-info-line);
-  margin-top:22px;background:var(--surface);border:1px solid var(--up-line);border-radius:var(--d-r-lg);
-  overflow:hidden;box-shadow:var(--d-card);}
-.drv-up.live{--up-tint:var(--signal-tint);--up-ink:var(--signal-ink);--up-dot:var(--signal);--up-line:var(--signal-line);}
-.drv-up.late{--up-tint:var(--alert-tint);--up-ink:var(--alert-ink);--up-dot:var(--alert);--up-line:var(--alert-line);}
-.drv-up .up-hit{display:block;width:100%;padding:0;background:none;border:none;text-align:left;
-  color:inherit;font-family:var(--sans);cursor:pointer;}
-.drv-up .up-band{display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:11px 18px;background:var(--up-tint);}
-.drv-up .up-k{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-meta);font-weight:600;color:var(--up-ink);}
-.drv-up .up-k::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--up-dot);}
-.drv-up.live .up-k::before{animation:drvpulse 2s var(--ease) infinite;}
-.drv-up .up-when{font-size:var(--t-meta);font-weight:600;color:var(--up-ink);font-variant-numeric:tabular-nums;}
-.drv-up .up-main{display:block;padding:16px 18px 0;transition:background var(--dur-press) var(--ease-ui);}
-.drv-up .up-time{display:flex;align-items:baseline;gap:6px;}
-.drv-up .up-clock{font-size:var(--t-figure);font-weight:600;line-height:1;color:var(--ink);
-  letter-spacing:var(--ls-figure);font-variant-numeric:tabular-nums;}
-.drv-up .up-mer{font-size:var(--t-lead);font-weight:600;color:var(--silver);}
-.drv-up .up-day{margin-left:auto;font-size:var(--t-meta);font-weight:600;color:var(--silver);}
-.drv-up .up-legs{display:block;margin-top:16px;}
-.drv-up .up-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;
-  margin-top:15px;padding-top:13px;border-top:1px dashed var(--line);}
-.drv-up .up-meta{min-width:0;font-size:var(--t-meta);font-weight:500;color:var(--silver);line-height:1.45;}
-.drv-up .up-more{display:block;margin-top:3px;font-weight:400;color:var(--muted);}
-.drv-up .up-pay{flex:none;text-align:right;}
-.drv-up .up-pk{display:block;font-size:var(--t-meta);font-weight:500;color:var(--muted);}
-.drv-up .up-pv{display:block;margin-top:2px;font-size:var(--t-figure-sm);font-weight:600;line-height:var(--lh-tight);
-  color:var(--ink);letter-spacing:var(--ls-figure);font-variant-numeric:tabular-nums;}
-.drv-up .up-go{display:flex;align-items:center;justify-content:space-between;gap:10px;
-  margin:14px -18px 0;padding:0 14px 0 18px;min-height:48px;border-top:1px solid var(--line);
-  font-size:var(--t-meta);font-weight:600;color:var(--d-info-ink);}
-.drv-up .up-hit:active .up-main{background:var(--raised);}
-.drv-up .up-flight{padding:0 18px;border-top:1px solid var(--line);}
-.drv-up .up-flight:empty{display:none;}
-.drv-up .up-flight .drv-flight{margin:14px 0;}
-/* nothing ahead: the card's place, holding the next move instead */
-.drv-up.none{padding:18px;border-color:var(--line);box-shadow:none;}
-.drv-up.none .un{margin:0;font-size:var(--t-lead);font-weight:600;color:var(--ink);line-height:var(--lh-snug);}
-.drv-up.none .ut{margin:6px 0 16px;font-size:var(--d-text);line-height:1.55;color:var(--muted);}
-.drv-up.none .drv-cta{min-height:46px;padding:12px 16px;}
-
 /* ── loading: the shapes of what is coming, not a sentence in a void ── */
 .drv .sk{display:block;border-radius:8px;background:var(--raised);animation:drvbreathe 1.6s var(--ease) infinite;}
-.drv-up.skel{display:flex;flex-direction:column;gap:12px;padding:0 0 18px;border-color:var(--line);box-shadow:none;}
-.drv-up.skel .sk-band{height:42px;border-radius:0;}
-.drv-up.skel .sk-fig{width:42%;height:36px;margin:4px 18px 0;}
-.drv-up.skel .sk-line{height:16px;margin:0 18px;}
-.drv-up.skel .sk-line.short{width:55%;}
+.drv-ticket.skel{display:flex;flex-direction:column;gap:12px;padding:0 0 22px;
+  background:var(--surface);border:1px solid var(--line);box-shadow:none;}
+.drv-ticket.skel .sk-band{height:46px;border-radius:0;}
+.drv-ticket.skel .sk-fig{width:46%;height:48px;margin:6px 20px 0;}
+.drv-ticket.skel .sk-line{height:16px;margin:0 20px;}
+.drv-ticket.skel .sk-line.short{width:55%;}
 .drv-agenda-load{margin-top:20px;border:1px solid var(--line);border-radius:var(--d-r-md);overflow:hidden;}
 .drv-agenda-load .sk-row{display:flex;gap:14px;padding:16px;}
 .drv-agenda-load .sk-row + .sk-row{border-top:1px solid var(--line);}
@@ -1153,14 +1083,10 @@ html:has(body.drive-route){color-scheme:light;}
   .drv-dayrow:hover{opacity:.72;}
   .drv-earlier:hover{background:var(--line-soft);}
   .drv-ritem:not(.t-next):not(.t-live):not(.t-wait):not(.t-aboard):not(.t-alert):hover{background:var(--raised);}
-  .drv-up .up-hit:hover .up-go{text-decoration:underline;text-underline-offset:3px;}
 }
 
-/* in the desk's aside the card rides with the page, as the figures did */
 @media(min-width:1180px){
-  .drv-aside .drv-up{margin-top:0;}
-  .drv-aside .drv-called + .drv-up{margin-top:16px;}
-  .drv-main > .drv-weekbar:first-child{margin-top:0;}
+  .drv-roster > .drv-weekbar:first-child{margin-top:0;}
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -1869,11 +1795,9 @@ html:has(body.drive-route){color-scheme:light;}
   .drv-top{position:static;flex-direction:column;align-items:stretch;gap:18px;
     background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:none;padding:0 20px;}
   .drv-mark small{margin-top:4px;}
-  /* the switch as a row of its own, boxed: on the rail it is the one
+  /* the switch as a row of its own, full width: on the rail it is the one
      control that is not a place to go, and it should not read as one */
-  .drv-onoff{justify-content:space-between;padding:10px 12px 10px 14px;
-    border:1px solid var(--line);border-radius:var(--d-r-sm);background:var(--surface);}
-  .drv-onoff:has(.st.on){border-color:var(--signal-line);}
+  .drv-shift{width:100%;justify-content:flex-start;}
 
   .drv-nav{position:static;flex:1;min-height:0;overflow-y:auto;flex-direction:column;justify-content:flex-start;
     gap:2px;padding:0 10px;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:none;}
@@ -2046,3 +1970,534 @@ html:has(body.drive-route){color-scheme:light;}
 .sp-paper .notice,.sp-paper .pay-error{border-radius:var(--d-r-sm,12px);}
 .sp-paper :focus-visible{outline-color:var(--d-info-ink);}
 
+
+/* ══════════════════════════════════════════════════════════════════════
+   ROUND 3 — THE DISPATCH LANGUAGE (November 2026)
+   The owner: "make it professional, stop using /support and
+   /drive-with-us as the style, keep everything interesting." The portal
+   had been dressed in the guest site's calm — a soft card for everything,
+   a grey label over every title — which is right for a guest reading a
+   page once and wrong for a tool a driver works from all day in a car.
+
+   What it is now, and why each piece:
+     · INK FOR "THIS, NOW". Two surfaces in the whole portal are drawn
+       dark: the next job (the ticket, home) and an incoming offer. In
+       daylight a white card on a white page is the first thing to wash
+       out; a near-black panel with white figures is the most legible
+       thing a phone can draw, and because nothing else is dark, the eye
+       goes there first. Values below (THE INK LAYER), measured.
+     · THE TICKET. A transfer is a booking with a reference, and the next
+       one is drawn as its dispatch slip: the time as a departure-board
+       figure, the route as two stops on a line, and the pay on a stub
+       below a perforation. The perforation is not decoration — it is the
+       line between "what the job is" and "what you do about it".
+     · PANELS, NOT A CARD PER THING. A day's rides, the needs list, the
+       days ahead: one surface each, rows divided inside it. A card per
+       item made every screen a stack of identical boxes.
+     · TITLES WITHOUT EYEBROWS. "History" over "Completed.", "Open pool ·
+       unassigned" over "Free to claim." — the grey label above a heading
+       is gone everywhere; the heading says what the screen is and one
+       plain line under it says what it is for.
+     · FIGURES ARE TYPE. Times and money in Inter 600 with tabular digits
+       and tight tracking, large enough to read at arm's length. The four
+       status hues keep their jobs exactly (THE FOUR STATUS COLOURS).
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── THE INK LAYER ─────────────────────────────────────────────────────
+   Measured (WCAG 2.1, scratch contrast script), on --k-ground #0A0A0A:
+     #FFFFFF        19.80   figures, places, the primary action's ground
+     --k-soft        9.23   white at .68 — qualifiers, the party, labels
+     --k-blue        9.18   "Up next", the meeting point, the pickup pin
+     --k-green      10.33   under way
+     --k-red         9.05   running late, refused
+     #FEBE08        11.86   a moved flight (FlightLine, re-pointed below)
+   The bright marks of the paper layer do not carry over: #3D75FE is
+   4.88:1 here, fine for a mark and too close to the floor for a word. */
+.drv-ticket,.drv-offer-in{
+  --k-ground:#0A0A0A;
+  --k-raise:#1B1B1B;
+  --k-line:rgba(255,255,255,.14);
+  --k-soft:rgba(255,255,255,.68);
+  --k-blue:#8AB0FF;
+  --k-green:#6FD15E;
+  --k-red:#FF8F92;
+}
+
+/* ── page heads ─────────────────────────────────────────────────────── */
+.drv-pagehead{display:block;margin:0 0 22px;}
+.drv-homehead{display:flex;align-items:flex-end;justify-content:space-between;
+  flex-wrap:wrap;gap:14px 18px;margin:0 0 22px;}
+.drv-hi{margin:0;font-weight:700;font-size:var(--t-head);line-height:var(--lh-snug);
+  letter-spacing:-.02em;color:var(--ink);text-wrap:balance;}
+.drv-date{margin:5px 0 0;font-size:var(--t-meta);font-weight:500;color:var(--muted);
+  display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;}
+.drv-date .num{color:var(--ink);font-weight:600;}
+.drv-date .dt-sep{width:3px;height:3px;border-radius:50%;background:var(--silver-deep);}
+/* section headings inside a screen: a heading, not a label */
+.drv-h2{margin:0 0 12px;font-weight:600;font-size:var(--t-lead);line-height:var(--lh-tight);
+  letter-spacing:-.01em;color:var(--ink);}
+
+/* ── the view switch: Today | Week, and every other two-way choice ──
+   One grey well, the chosen word lifted out of it on white. It replaces
+   the solid-blue segmented control, which made the CHOSEN option the
+   loudest thing on the screen — the place you already are. */
+.drv-views{display:inline-flex;padding:4px;gap:2px;border-radius:var(--d-r-pill);background:var(--raised);}
+.drv-views a,.drv-views button{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:40px;min-width:76px;padding:0 18px;border:none;border-radius:var(--d-r-pill);
+  background:none;color:var(--muted);font-family:var(--sans);font-weight:600;font-size:var(--t-meta);
+  text-decoration:none;cursor:pointer;white-space:nowrap;
+  transition:background var(--dur-ui) var(--ease-ui),color var(--dur-ui) var(--ease-ui),box-shadow var(--dur-ui) var(--ease-ui);}
+.drv-views a.on,.drv-views button.on{background:var(--surface);color:var(--ink);
+  box-shadow:0 1px 2px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.06);}
+.drv-views a:active:not(.on),.drv-views button:active:not(.on){color:var(--ink);}
+@media(hover:hover) and (pointer:fine){
+  .drv-views a:hover:not(.on),.drv-views button:hover:not(.on){color:var(--ink);}
+}
+/* a 44px target around a 40px pill: the well's padding is the rest */
+.drv-views{min-height:48px;}
+.drv-scope{margin:0 0 6px;}
+
+/* ── the nav: where you are is a lit pill under the mark ─────────────
+   The active tab was blue ink on a bare icon; in sunlight five icons in
+   two shades of grey-blue read alike. The pill behind the icon (the
+   pattern a phone's own tab bar uses) is the second signal. */
+.drv-nav .nv-ic{position:relative;display:grid;place-items:center;width:56px;height:30px;
+  border-radius:15px;transition:background var(--dur-ui) var(--ease-ui);}
+.drv-nav a.on .nv-ic{background:var(--d-info-tint);}
+/* open rides that fit the car, while online: the count the offer watch
+   last read. A mark on the icon, so it sits at 12px like every badge. */
+.drv-nav .nv-badge{position:absolute;top:-3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;
+  border-radius:9px;background:var(--d-info-ink);color:#FFFFFF;box-shadow:0 0 0 2px var(--surface);
+  font-size:var(--t-micro);font-weight:700;line-height:18px;text-align:center;font-variant-numeric:tabular-nums;}
+@media(min-width:960px){
+  /* on the rail the count rides at the end of the row, not on the icon */
+  .drv-nav .nv-ic{display:contents;}
+  .drv-nav .nv-badge{position:static;order:1;margin-left:auto;box-shadow:none;}
+  .drv-nav a{gap:12px;}
+}
+
+/* ══ HOME ════════════════════════════════════════════════════════════ */
+.drv-home .drv-cols{margin-top:0;}
+.drv-home .drv-main > * + *{margin-top:28px;}
+.drv-home .drv-aside > * + *{margin-top:28px;}
+@media(max-width:1179.98px){ .drv-home .drv-aside{margin-top:28px;} }
+
+/* offline, said where the work is — yellow: nothing failed, it needs you */
+.drv-offbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;
+  margin:0 0 22px;padding:14px 14px 14px 16px;border-radius:var(--d-r-md);
+  background:var(--d-warn-tint);border:1px solid var(--d-warn-line);}
+.drv-offbar p{margin:0;}
+.drv-offbar .ob-k{font-weight:600;font-size:var(--t-body);color:var(--d-warn-ink);}
+.drv-offbar .ob-v{margin-top:2px;font-size:var(--t-meta);color:var(--ink);line-height:1.45;}
+.drv-offbar .ob-go{width:auto;min-height:46px;padding:0 20px;flex:none;}
+
+/* ── needs you: one panel, a row per thing, each with its way out ── */
+.drv-needs{margin:0 0 28px;}
+.drv-needs ul{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--d-r-md);
+  overflow:hidden;background:var(--surface);box-shadow:var(--d-card);}
+.drv-needs li{display:flex;align-items:flex-start;gap:12px;padding:14px 12px 14px 14px;}
+.drv-needs li + li{border-top:1px solid var(--line);}
+.drv-needs .nd-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  background:var(--d-info-tint);color:var(--d-info-ink);}
+.drv-needs .nd.alert .nd-ic{background:var(--alert-tint);color:var(--alert-ink);}
+.drv-needs .nd.warn .nd-ic{background:var(--d-warn-tint);color:var(--d-warn-ink);}
+.drv-needs .nd-body{flex:1;min-width:0;padding-top:1px;}
+.drv-needs .nd-t{display:block;font-weight:600;font-size:var(--t-body);line-height:var(--lh-snug);color:var(--ink);}
+.drv-needs .nd.alert .nd-t{color:var(--alert-ink);}
+.drv-needs .nd.warn .nd-t{color:var(--d-warn-ink);}
+.drv-needs .nd-x{display:block;margin-top:3px;font-size:var(--t-meta);line-height:1.5;color:var(--silver);}
+.drv-needs .nd-go{flex:none;align-self:center;display:inline-flex;align-items:center;gap:2px;min-height:44px;
+  padding:0 6px 0 10px;border:none;background:none;border-radius:var(--d-r-sm);cursor:pointer;
+  font-family:var(--sans);font-weight:600;font-size:var(--t-meta);color:var(--d-info-ink);}
+.drv-needs .nd-go:active{background:var(--raised);}
+
+/* ── THE TICKET ───────────────────────────────────────────────────── */
+.drv-ticket{--tone:var(--k-blue);position:relative;border-radius:24px;overflow:hidden;
+  background:var(--k-ground);color:#FFFFFF;
+  box-shadow:0 2px 4px rgba(0,0,0,.12),0 22px 44px -20px rgba(0,0,0,.5);}
+/* the paper tokens, re-pointed for whatever sits inside a real ticket —
+   FlightLine reads these names, and draws itself in the ink layer
+   unchanged. Not on the loading shape or the empty slot, which are paper. */
+.drv-ticket:not(.none):not(.skel){
+  --ink:#FFFFFF;--silver:var(--k-soft);--muted:var(--k-soft);--line:var(--k-line);--raised:var(--k-raise);
+  --d-warn-tint:rgba(254,190,8,.12);--d-warn-line:rgba(254,190,8,.4);--d-warn-ink:#FEBE08;
+  --alert-tint:rgba(255,143,146,.12);--alert-line:rgba(255,143,146,.4);--alert-ink:var(--k-red);}
+.drv-ticket.live{--tone:var(--k-green);}
+.drv-ticket.late{--tone:var(--k-red);}
+.drv-ticket .tk-band{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:16px 20px 0;font-size:var(--t-meta);font-weight:600;}
+.drv-ticket .tk-state{display:inline-flex;align-items:center;gap:8px;color:var(--tone);}
+.drv-ticket .tk-state::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone);}
+.drv-ticket.live .tk-state::before{animation:drvpulse 2s var(--ease) infinite;}
+.drv-ticket .tk-when{color:var(--tone);font-variant-numeric:tabular-nums;}
+.drv-ticket .tk-body{display:block;width:100%;padding:0;border:none;background:none;color:inherit;
+  text-align:left;font-family:var(--sans);cursor:pointer;}
+.drv-ticket .tk-time{display:flex;align-items:baseline;gap:8px;padding:8px 20px 0;}
+.drv-ticket .tk-clock{font-size:3.5rem;font-weight:600;line-height:1;letter-spacing:-.035em;
+  font-variant-numeric:tabular-nums;}
+.drv-ticket .tk-mer{font-size:var(--t-title);font-weight:600;color:var(--k-soft);}
+.drv-ticket .tk-day{margin-left:auto;font-size:var(--t-meta);font-weight:600;color:var(--k-soft);}
+/* the route: two stops on one line */
+.drv-ticket .tk-route{position:relative;display:block;margin:20px 20px 0;padding-left:26px;}
+.drv-ticket .tk-route::before{content:"";position:absolute;left:5px;top:12px;bottom:16px;width:2px;
+  background:repeating-linear-gradient(var(--k-line) 0 4px,transparent 4px 8px);}
+.drv-ticket .tk-stop{position:relative;display:block;}
+.drv-ticket .tk-stop + .tk-stop{margin-top:14px;}
+.drv-ticket .tk-pin{position:absolute;left:-26px;top:5px;width:12px;height:12px;border-radius:50%;}
+.drv-ticket .tk-stop.a .tk-pin{background:var(--tone);}
+.drv-ticket .tk-stop.b .tk-pin{border:2px solid #FFFFFF;}
+.drv-ticket .tk-stop.past .tk-place{color:var(--k-soft);font-weight:500;}
+.drv-ticket .tk-stop.now .tk-pin{background:var(--tone);border:none;}
+.drv-ticket .tk-place{display:block;font-size:var(--t-lead);font-weight:600;line-height:var(--lh-snug);
+  overflow-wrap:anywhere;}
+.drv-ticket .tk-sub{display:block;margin-top:3px;font-size:var(--t-meta);font-weight:500;color:var(--k-blue);}
+/* the perforation, with a notch cut at each end: the line between what
+   the job is and what you do about it */
+.drv-ticket .tk-stub{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+  margin-top:20px;padding:18px 20px 18px;border-top:2px dashed var(--k-line);}
+.drv-ticket .tk-stub::before,.drv-ticket .tk-stub::after{content:"";position:absolute;top:-11px;width:20px;height:20px;
+  border-radius:50%;background:var(--ground-page,#FFFFFF);}
+.drv-ticket .tk-stub::before{left:-10px;}
+.drv-ticket .tk-stub::after{right:-10px;}
+.drv-ticket .tk-party{min-width:0;font-size:var(--t-meta);line-height:1.5;color:var(--k-soft);}
+.drv-ticket .tk-guest{display:block;font-size:var(--t-body);font-weight:600;color:#FFFFFF;}
+.drv-ticket .tk-facts .fx{white-space:nowrap;}
+.drv-ticket .tk-facts .fx.seat{color:#FEBE08;font-weight:600;}
+.drv-ticket .tk-pay{flex:none;text-align:right;}
+.drv-ticket .tk-pk{display:block;font-size:var(--t-meta);font-weight:500;color:var(--k-soft);}
+.drv-ticket .tk-pv{display:block;margin-top:2px;font-size:var(--t-figure);font-weight:600;line-height:1;
+  letter-spacing:-.03em;font-variant-numeric:tabular-nums;}
+.drv-ticket .tk-body:active .tk-clock{opacity:.8;}
+.drv-ticket .tk-flight{padding:0 20px;}
+.drv-ticket .tk-flight .drv-flight{margin:0 0 16px;}
+/* the actions: at thumb height, 64px, the primary one in white */
+.drv-ticket .tk-acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;
+  background:var(--k-line);border-top:1px solid var(--k-line);}
+.drv-ticket .tk-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  min-height:68px;padding:8px 4px;border:none;background:var(--k-ground);color:#FFFFFF;
+  font-family:var(--sans);font-weight:600;font-size:var(--t-meta);text-decoration:none;cursor:pointer;
+  transition:background var(--dur-press) var(--ease-ui);}
+.drv-ticket .tk-act:active{background:var(--k-raise);}
+.drv-ticket .tk-act.go{background:#FFFFFF;color:#0A0A0A;}
+.drv-ticket .tk-act.go:active{background:#E9E9E9;}
+.drv-ticket :focus-visible{outline:2px solid #FFFFFF;outline-offset:-4px;border-radius:12px;}
+@media(hover:hover) and (pointer:fine){
+  .drv-ticket .tk-act:not(.go):hover{background:var(--k-raise);}
+  .drv-ticket .tk-body:hover .tk-place{text-decoration:underline;text-decoration-color:var(--k-line);text-underline-offset:4px;}
+}
+/* nothing booked: not a ticket, a slot for one */
+.drv-ticket.none{padding:22px 20px 20px;background:var(--surface);color:var(--ink);
+  border:1.5px dashed var(--line);box-shadow:none;}
+.drv-ticket.none .tn-t{margin:0;font-weight:600;font-size:var(--t-title);line-height:var(--lh-snug);}
+.drv-ticket.none .tn-x{margin:6px 0 0;font-size:var(--t-meta);line-height:1.55;color:var(--muted);}
+.drv-fail{border:1px solid var(--alert-line);background:var(--alert-tint);border-radius:var(--d-r-md);padding:28px 20px;}
+
+/* ── today ───────────────────────────────────────────────────────── */
+.drv-todaypanel .tdy-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
+.drv-todaypanel .tdy-left{margin:0;font-size:var(--t-meta);font-weight:600;color:var(--silver);}
+/* the figures: one line of three, the first of them the answer */
+.tdy-figs{display:grid;grid-template-columns:1.3fr 1fr 1fr;margin:0 0 18px;}
+.tdy-figs > div{min-width:0;padding:2px 14px 0;border-left:1px solid var(--line);}
+.tdy-figs > div:first-child{padding-left:0;border-left:none;}
+.tdy-figs dt{font-size:var(--t-meta);font-weight:500;color:var(--muted);}
+.tdy-figs dd{margin:4px 0 0;font-size:var(--t-title);font-weight:600;line-height:1.1;color:var(--ink);
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
+.tdy-figs dd.big{font-size:var(--t-figure);letter-spacing:-.03em;}
+/* the line: pickups as dots on the hours, now as a needle */
+.tdy-line{position:relative;margin:0 6px 18px;padding-top:24px;}
+.tdy-line .tl-track{position:relative;height:16px;}
+.tdy-line .tl-track::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;border-radius:1px;background:var(--line);}
+.tdy-line .tl-dot{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;
+  background:var(--d-info);box-shadow:0 0 0 2px var(--surface);}
+.tdy-line .tl-dot.done{top:4px;width:8px;height:8px;margin-left:-4px;background:var(--silver-deep);}
+.tdy-line .tl-dot.live{background:var(--signal);}
+.tdy-line .tl-dot.focus{top:-1px;width:18px;height:18px;margin-left:-9px;box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--d-info-line);}
+.tdy-line .tl-dot.focus.live{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--signal-line);}
+.tdy-line .tl-now{position:absolute;top:-22px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px;}
+.tdy-line .tl-now span{position:absolute;top:-2px;left:6px;font-size:var(--t-meta);font-weight:600;line-height:1;color:var(--ink);white-space:nowrap;}
+.tdy-line .tl-ticks{position:relative;height:20px;margin-top:8px;}
+.tdy-line .tl-ticks span{position:absolute;transform:translateX(-50%);font-size:var(--t-micro);font-weight:500;
+  color:var(--muted);font-variant-numeric:tabular-nums;}
+/* the rows: one panel, a line a ride */
+.tdy-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--d-r-md);
+  overflow:hidden;background:var(--surface);box-shadow:var(--d-card);}
+.tdy-list > li + li{border-top:1px solid var(--line);}
+.tdy-row{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;column-gap:12px;
+  width:100%;min-height:60px;padding:11px 16px;border:none;background:none;color:inherit;text-align:left;
+  font-family:var(--sans);cursor:pointer;transition:background var(--dur-press) var(--ease-ui);}
+.tdy-row:active{background:var(--raised);}
+.tdy-row .tr-time{font-size:var(--t-body);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.tdy-row .tr-main{min-width:0;}
+.tdy-row .tr-route{display:block;font-size:var(--t-body);font-weight:500;color:var(--ink);line-height:var(--lh-snug);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tdy-row .tr-meta{display:block;margin-top:2px;font-size:var(--t-meta);color:var(--muted);line-height:1.4;}
+.tdy-row .tr-pay{font-size:var(--t-body);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
+.tdy-row.focus{background:var(--d-info-tint);}
+.tdy-row.focus .tr-meta{color:var(--d-info-ink);font-weight:600;}
+.tdy-row.done .tr-time,.tdy-row.done .tr-route,.tdy-row.done .tr-pay{color:var(--silver);font-weight:500;}
+.tdy-row.done .tr-meta{color:var(--signal-ink);}
+.tdy-row.off .tr-route,.tdy-row.off .tr-pay{text-decoration:line-through;text-decoration-color:var(--soft);color:var(--muted);}
+.tdy-row.off .tr-meta{color:var(--alert-ink);}
+.tdy-gap{padding:7px 16px 7px 104px;background:var(--deep);font-size:var(--t-meta);font-weight:500;color:var(--muted);}
+.tdy-none{margin:0;padding:22px 16px;border:1.5px dashed var(--line);border-radius:var(--d-r-md);
+  text-align:center;font-weight:500;color:var(--silver);}
+@media(hover:hover) and (pointer:fine){ .tdy-row:not(.focus):hover{background:var(--raised);} }
+
+/* ── open rides, at a glance ─────────────────────────────────────── */
+.drv-poolglance{padding:18px;border:1px solid var(--line);border-radius:var(--d-r-md);background:var(--surface);box-shadow:var(--d-card);}
+.drv-poolglance .pg-fig{display:flex;align-items:center;gap:14px;margin:0 0 16px;}
+.drv-poolglance .pg-n{font-size:var(--t-figure-xl);font-weight:600;line-height:.9;letter-spacing:-.04em;color:var(--d-info-ink);}
+.drv-poolglance .pg-what{font-size:var(--t-body);font-weight:600;line-height:1.35;color:var(--ink);}
+.drv-poolglance .pg-sub{display:block;margin-top:3px;font-size:var(--t-meta);font-weight:500;color:var(--muted);}
+.drv-poolglance .pg-x{margin:0 0 16px;font-size:var(--t-meta);line-height:1.55;color:var(--silver);}
+.drv-poolglance .pg-go{min-height:48px;}
+.drv-poolglance .pg-two{display:flex;flex-direction:column;align-items:center;gap:6px;}
+.drv-poolglance .pg-two .drv-inline{margin:0;}
+
+/* ── coming up ─────────────────────────────────────────────────────── */
+.drv-ahead ul{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--d-r-md);overflow:hidden;background:var(--surface);}
+.drv-ahead li + li{border-top:1px solid var(--line);}
+.drv-ahead li button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 10px 8px 16px;
+  border:none;background:none;text-align:left;font-family:var(--sans);color:var(--ink);cursor:pointer;}
+.drv-ahead li button:active{background:var(--raised);}
+.drv-ahead .ah-day{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.drv-ahead .ah-n{font-weight:600;font-size:var(--t-body);}
+.drv-ahead .ah-d{font-size:var(--t-meta);color:var(--muted);font-weight:500;}
+.drv-ahead .ah-fig{font-size:var(--t-meta);font-weight:600;color:var(--silver);font-variant-numeric:tabular-nums;}
+.drv-ahead .drv-ic{color:var(--silver-deep);flex:none;}
+.drv-ahead .ah-none{margin:0;font-size:var(--t-meta);color:var(--muted);}
+.drv-ahead .ah-week{margin:6px 0 0;padding-left:2px;}
+@media(hover:hover) and (pointer:fine){ .drv-ahead li button:hover{background:var(--raised);} }
+
+/* ══ THE OFFER — a sheet from the bottom edge, in ink ═════════════════ */
+.drv-offer{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;
+  padding:12px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--scrim-heavy);
+  animation:drvscrim .2s ease-out;}
+@keyframes drvscrim{from{opacity:0;}}
+.drv-offer-in{position:relative;width:100%;max-width:440px;max-height:100%;overflow:auto;overscroll-behavior:contain;
+  border-radius:28px;background:var(--k-ground);color:#FFFFFF;padding:26px 20px 14px;
+  box-shadow:0 30px 60px -20px rgba(0,0,0,.6);
+  animation:drvsheet .42s cubic-bezier(.32,.72,0,1);}
+/* it arrives from where the thumb is, and the drawer curve settles it */
+@keyframes drvsheet{from{transform:translateY(105%);}}
+@media(min-width:600px){
+  .drv-offer{align-items:center;}
+  .drv-offer-in{animation:drvpop .28s cubic-bezier(.23,1,.32,1);}
+  @keyframes drvpop{from{opacity:0;transform:scale(.96);}}
+}
+.drv-offer-in .of-time{position:absolute;left:0;right:0;top:0;height:5px;background:var(--k-line);}
+.drv-offer-in .of-time span{display:block;height:100%;background:var(--k-green);transform-origin:left;
+  transition:transform .25s linear;}
+.drv-offer-in .of-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.drv-offer-in .of-k{margin:0;font-size:var(--t-meta);font-weight:600;color:var(--k-green);
+  display:inline-flex;align-items:center;gap:8px;}
+.drv-offer-in .of-k::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--k-green);animation:drvpulse 1.2s var(--ease) infinite;}
+.drv-offer-in .of-secs{font-size:var(--t-meta);font-weight:600;color:var(--k-soft);}
+.drv-offer-in .of-secs b{font-size:var(--t-lead);color:#FFFFFF;margin-right:1px;}
+.drv-offer-in .of-pay{margin:14px 0 0;}
+.drv-offer-in .of-pk{display:block;font-size:var(--t-meta);font-weight:500;color:var(--k-soft);}
+.drv-offer-in .of-pv{display:block;font-size:4rem;font-weight:600;line-height:1;letter-spacing:-.04em;margin-top:2px;}
+.drv-offer-in .of-when{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:10px 0 0;
+  font-size:var(--t-meta);font-weight:500;color:var(--k-soft);}
+.drv-offer-in .of-when .num{font-size:var(--t-title);font-weight:600;color:#FFFFFF;}
+.drv-offer-in .of-route{position:relative;margin:20px 0 0;padding:16px 0 0 26px;border-top:1px solid var(--k-line);}
+.drv-offer-in .of-route::before{content:"";position:absolute;left:5px;top:30px;bottom:12px;width:2px;
+  background:repeating-linear-gradient(var(--k-line) 0 4px,transparent 4px 8px);}
+.drv-offer-in .of-stop{position:relative;}
+.drv-offer-in .of-stop + .of-stop{margin-top:12px;}
+.drv-offer-in .of-pin{position:absolute;left:-26px;top:5px;width:12px;height:12px;border-radius:50%;}
+.drv-offer-in .of-stop.a .of-pin{background:var(--k-blue);}
+.drv-offer-in .of-stop.b .of-pin{border:2px solid #FFFFFF;}
+.drv-offer-in .of-place{font-size:var(--t-lead);font-weight:600;line-height:var(--lh-snug);overflow-wrap:anywhere;}
+.drv-offer-in .of-sub{margin-top:2px;font-size:var(--t-meta);font-weight:500;color:var(--k-blue);}
+.drv-offer-in .of-facts{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:16px 0 0;padding:0;}
+.drv-offer-in .of-facts li{padding:6px 11px;border-radius:var(--d-r-pill);background:var(--k-raise);
+  font-size:var(--t-meta);font-weight:600;color:var(--k-soft);}
+.drv-offer-in .of-facts li.seat{color:#FEBE08;}
+.drv-offer-in .of-refused{margin:16px 0 0;padding:12px 14px;border-radius:var(--d-r-sm);background:rgba(255,143,146,.12);
+  font-size:var(--t-meta);line-height:1.5;color:var(--k-red);}
+.drv-offer-in .of-acts{display:flex;flex-direction:column;gap:4px;margin-top:22px;}
+.drv-offer-in .of-accept{min-height:64px;border:none;border-radius:var(--d-r-pill);background:#FFFFFF;color:#0A0A0A;
+  font-family:var(--sans);font-weight:700;font-size:var(--t-lead);cursor:pointer;
+  transition:transform var(--dur-press) var(--ease-ui),background var(--dur-press) var(--ease-ui);}
+.drv-offer-in .of-accept:active:not(:disabled){transform:scale(.98);background:#E9E9E9;}
+.drv-offer-in .of-accept:disabled{opacity:.7;cursor:wait;}
+.drv-offer-in .of-pass{min-height:52px;border:none;background:none;color:var(--k-soft);
+  font-family:var(--sans);font-weight:600;font-size:var(--t-body);cursor:pointer;}
+.drv-offer-in .of-pass:active{color:#FFFFFF;}
+.drv-offer-in :focus-visible{outline:2px solid var(--k-blue);outline-offset:3px;}
+.drv-offer-in:focus{outline:none;}
+
+/* ══ OPEN RIDES ══════════════════════════════════════════════════════ */
+.drv-poolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin:0 0 6px;}
+.drv-poolbar .pb-sum{display:flex;align-items:center;gap:12px;margin:0;}
+.drv-poolbar .pb-n{font-size:var(--t-figure);font-weight:600;line-height:1;letter-spacing:-.03em;color:var(--d-info-ink);}
+.drv-poolbar .pb-t{display:flex;flex-direction:column;font-size:var(--t-meta);font-weight:600;color:var(--ink);}
+.drv-poolbar .pb-s{display:flex;flex-wrap:wrap;gap:0 10px;font-weight:500;color:var(--muted);}
+.drv-poolbar .pb-re{margin-left:2px;}
+.drv-poolday{display:flex;align-items:center;gap:10px;margin:26px 0 12px;font-size:var(--t-lead);font-weight:600;}
+.drv-poolday .pd-k{font-size:var(--t-lead);font-weight:600;color:var(--ink);}
+.drv-poolday .pd-n{font-size:var(--t-meta);font-weight:600;color:var(--muted);border:none;padding:0;}
+
+/* the card: a departure board's row, with a stub */
+.drv-pool{border-radius:20px;}
+.drv-pool .pc-top{display:grid;grid-template-columns:100px minmax(0,1fr);}
+.drv-pool .pc-when{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:16px 0 16px 16px;
+  background:none;border:none;}
+.drv-pool .pw-time{font-size:var(--t-title);font-weight:600;line-height:1;letter-spacing:-.02em;color:var(--ink);}
+.drv-pool .pw-time small{display:block;margin-top:4px;font-size:var(--t-meta);font-weight:600;color:var(--silver);letter-spacing:0;}
+.drv-pool .pw-day{margin-top:6px;font-size:var(--t-meta);font-weight:500;color:var(--silver);white-space:nowrap;}
+.drv-pool .pw-rel{margin:0;font-size:var(--t-meta);font-weight:600;color:var(--d-info-ink);}
+.drv-pool .pc-body{padding:16px 16px 16px 4px;}
+.drv-pool .pc-facts{margin-top:12px;}
+.drv-pool .pc-facts li{font-size:var(--t-meta);padding:5px 10px;background:var(--raised);border:none;font-weight:600;}
+.drv-pool .pc-facts li.seat{background:var(--d-warn-tint);color:var(--d-warn-ink);}
+.drv-pool .pc-money{position:relative;align-items:center;padding:14px 14px 14px 16px;border-top:2px dashed var(--line);background:var(--surface);}
+.drv-pool .pm-v{font-size:var(--t-figure-sm);margin:2px 0 0;}
+.drv-pool .pc-accept{min-height:52px;padding:0 30px;font-size:var(--t-body);}
+
+/* ══ THE RIDE ════════════════════════════════════════════════════════ */
+.drv-dhead{padding:6px var(--d-gut) 18px;border-bottom:none;background:none;max-width:var(--d-col);width:100%;margin:0 auto;}
+.drv-dhead h1{margin:10px 0 0;font-size:var(--t-head);line-height:var(--lh-snug);}
+.drv-dhead .ref{margin-top:6px;font-size:var(--t-meta);font-weight:500;color:var(--muted);}
+/* where the job stands, said first and in its hue */
+.drv-stage{--st:var(--d-info-ink);--st-t:var(--d-info-tint);--st-dot:var(--d-info);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin:0;
+  padding:12px 14px;border-radius:var(--d-r-sm);background:var(--st-t);color:var(--st);
+  font-weight:600;font-size:var(--t-body);}
+.drv-stage.live,.drv-stage.done{--st:var(--signal-ink);--st-t:var(--signal-tint);--st-dot:var(--signal);}
+.drv-stage.alert{--st:var(--alert-ink);--st-t:var(--alert-tint);--st-dot:var(--alert);}
+.drv-stage .st-say{display:inline-flex;align-items:center;gap:9px;}
+.drv-stage .st-say::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--st-dot);}
+.drv-stage.live .st-say::before{animation:drvpulse 2s var(--ease) infinite;}
+.drv-stage .st-when{font-size:var(--t-meta);font-variant-numeric:tabular-nums;}
+/* the walk, as five segments filling — a bar reads at a glance where
+   five 9px dots had to be looked at */
+.drv-rail{gap:6px;padding:4px var(--d-gut) 16px;}
+.drv-rail li + li::before{display:none;}
+.drv-rail .rd{width:100%;height:6px;border-radius:3px;background:var(--line);}
+.drv-rail li.done .rd{background:var(--signal);}
+.drv-rail li.now .rd{background:var(--signal);box-shadow:none;}
+.drv-rail li .rt{align-self:flex-start;text-align:left;}
+.drv-rail li.now .rt{font-weight:600;}
+/* the three ways out, in one row */
+.drv-acts3{display:flex;gap:8px;margin-top:16px;}
+.drv-acts3 .drv-navcta{flex:1.6;margin:0;gap:9px;min-height:56px;font-size:var(--t-body);}
+.drv-acts3 .a3{flex:1;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:56px;border-radius:var(--d-r-md);border:1px solid var(--silver-deep);background:var(--surface);
+  color:var(--ink);text-decoration:none;font-weight:600;font-size:var(--t-meta);
+  transition:background var(--dur-press) var(--ease-ui);}
+.drv-acts3 .a3:active{background:var(--raised);}
+.drv-where .wn{font-size:var(--t-head);font-weight:700;letter-spacing:-.02em;}
+.drv-pax{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:18px;}
+.drv-actionbar{box-shadow:0 -10px 30px -18px rgba(0,0,0,.25);}
+.drv-actionbar .drv-cta:not(.ghost){min-height:60px;font-size:var(--t-lead);font-weight:700;}
+
+/* ══ HISTORY ═════════════════════════════════════════════════════════ */
+.drv-hside .drv-weekbar{margin-top:0;}
+.drv-msum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:4px 0 18px;
+  border:1px solid var(--line);border-radius:var(--d-r-md);background:var(--surface);overflow:hidden;}
+.drv-msum > div{padding:12px 14px;min-width:0;}
+.drv-msum > div + div{border-left:1px solid var(--line);}
+.drv-msum dt{font-size:var(--t-meta);font-weight:500;color:var(--muted);}
+.drv-msum dd{margin:4px 0 0;font-size:var(--t-title);font-weight:600;line-height:1.1;letter-spacing:-.02em;
+  color:var(--ink);font-variant-numeric:tabular-nums;}
+/* the month as a calendar: tint by how full the day was (one hue,
+   three steps light to dark; ink on all three, 9.2:1 at the darkest) */
+.drv-mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 18px;}
+.drv-mgrid .mg-w{padding:0 0 4px;text-align:center;font-size:var(--t-micro);font-weight:600;color:var(--muted);}
+.drv-mgrid .mg-d{display:grid;place-items:center;min-height:44px;border:none;border-radius:10px;background:none;
+  font-family:var(--sans);font-size:var(--t-meta);font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;}
+.drv-mgrid .mg-d.ahead{color:var(--soft);}
+.drv-mgrid .mg-d.has{cursor:pointer;font-weight:600;color:var(--ink);transition:transform var(--dur-press) var(--ease-ui);}
+.drv-mgrid .mg-d.has:active{transform:scale(.94);}
+.drv-mgrid .s1,.drv-mgrid .mg-sw.s1{background:#E8EFFE;}
+.drv-mgrid .s2,.drv-mgrid .mg-sw.s2{background:#C7D7FD;}
+.drv-mgrid .s3,.drv-mgrid .mg-sw.s3{background:#8FB0FB;}
+.drv-mgrid .mg-d.now{box-shadow:inset 0 0 0 2px var(--ink);}
+.drv-mgrid .mg-key{grid-column:1 / -1;display:flex;align-items:center;gap:4px;margin:8px 0 0;
+  font-size:var(--t-meta);color:var(--muted);line-height:1.4;}
+.drv-mgrid .mg-sw{flex:none;width:14px;height:14px;border-radius:4px;}
+.drv-mgrid .mg-sw.s3{margin-right:6px;}
+.drv-find{gap:0;}
+.drv-find > .drv-ic{position:absolute;left:16px;color:var(--muted);pointer-events:none;}
+.drv-find input{padding-left:44px;}
+/* a day of the month */
+.drv-hday + .drv-hday{margin-top:22px;}
+.drv-hday .hd-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;
+  padding:0 2px 8px;border-bottom:1px solid var(--line);scroll-margin-top:84px;}
+.drv-hday .hd-head:focus{outline:none;}
+.drv-hday .hd-head:focus-visible{outline:2px solid var(--d-info-ink);outline-offset:4px;border-radius:6px;}
+.drv-hday .hd-d{display:flex;align-items:baseline;gap:8px;}
+.drv-hday .hd-n{font-size:var(--t-head);font-weight:700;letter-spacing:-.03em;color:var(--ink);line-height:1;}
+.drv-hday .hd-w{font-size:var(--t-meta);font-weight:600;color:var(--silver);}
+.drv-hday .hd-f{font-size:var(--t-meta);font-weight:600;color:var(--silver);font-variant-numeric:tabular-nums;}
+.drv-hend{margin-top:22px;}
+.drv-hside .drv-find{margin:0;}
+@media(max-width:1179.98px){ .drv-hside{margin-bottom:26px;} }
+.drv-hrow .hm{overflow-wrap:normal;}
+@media(min-width:1180px){ .drv-hside{max-height:none;} }
+
+/* ══ THE RECEIPT ROW — History and Earnings ══════════════════════════
+   The head of the row is the time the ride ran, set like the roster's:
+   the clock as the figure on the first line, the meridiem small under
+   it. It was a guest's initial in a grey circle, which identified nothing
+   a driver searches by. */
+.drv-hrow,.drv-hrow.tap{display:grid;grid-template-columns:64px minmax(0,1fr) auto;column-gap:12px;align-items:center;
+  padding:12px 2px;border-bottom:1px solid var(--line);}
+.drv-hrow.tap{border-bottom:1px solid var(--line);min-height:60px;}
+.drv-hav{width:min-content;height:auto;border-radius:0;background:none;display:block;
+  font-size:var(--t-meta);font-weight:500;color:var(--muted);line-height:1.25;text-align:left;}
+.drv-hav::first-line{font-size:var(--t-body);font-weight:600;color:var(--ink);}
+.drv-hmain .hr{font-weight:500;}
+.drv-hrow.off .hr,.drv-hrow.off .drv-hf{text-decoration:line-through;text-decoration-color:var(--soft);color:var(--muted);}
+.drv-hrow.off .hm{color:var(--alert-ink);}
+.drv-hrow.off .drv-hav::first-line{color:var(--muted);}
+@media(hover:hover) and (pointer:fine){ .drv-hrow.tap:hover{opacity:1;background:var(--raised);} }
+.drv-hrow.tap:active{background:var(--raised);}
+
+/* ══ EARNINGS ════════════════════════════════════════════════════════ */
+.drv-etot{text-align:left;margin:20px 0 34px;}
+.drv-etot .ev{font-size:3.5rem;letter-spacing:-.04em;line-height:1;margin:6px 0 6px;}
+.drv-chart .bfill{border-radius:5px 5px 0 0;}
+.drv-payout{background:var(--deep);border-color:var(--line);}
+
+/* ══ PROFILE ═════════════════════════════════════════════════════════ */
+.drv-me{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 16px;margin:0 0 24px;}
+.drv-me .me-face{grid-row:1 / span 2;width:72px;height:72px;border-radius:50%;object-fit:cover;
+  background:var(--raised);border:1px solid var(--line);}
+.drv-me .me-face.ph{display:grid;place-items:center;font-size:var(--t-head);font-weight:600;color:var(--silver);}
+.drv-me .me-rec{display:flex;flex-wrap:wrap;gap:2px 14px;margin:4px 0 0;font-size:var(--t-meta);color:var(--muted);}
+.drv-me .me-rec b{font-weight:600;color:var(--ink);}
+.drv-me .drv-badge{grid-column:2;justify-self:start;}
+/* ride alerts */
+.drv-alerts{margin-top:30px;}
+.drv-alerts .al-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;padding:14px 0;border-top:1px solid var(--line);}
+.drv-alerts .al-main{flex:1 1 240px;min-width:0;}
+.drv-alerts .al-t{display:flex;align-items:center;gap:10px;margin:0;font-weight:600;font-size:var(--t-body);color:var(--ink);}
+.drv-alerts .al-x{margin:4px 0 0;font-size:var(--t-meta);line-height:1.55;color:var(--silver);}
+.drv-alerts .al-go{width:auto;flex:none;min-height:46px;padding:0 20px;}
+.drv-alerts .al-st{padding:3px 10px;border-radius:var(--d-r-pill);font-size:var(--t-meta);font-weight:600;
+  background:var(--raised);color:var(--silver);}
+.drv-alerts .al-st.on{background:var(--signal-tint);color:var(--signal-ink);}
+.drv-alerts .al-st.ask{background:var(--d-warn-tint);color:var(--d-warn-ink);}
+.drv-alerts .al-st.off{background:var(--alert-tint);color:var(--alert-ink);}
+
+@media(prefers-reduced-motion:reduce){
+  /* the offer still arrives and the time still drains — as a fade and a
+     stepped bar, not a slide (the global rule above removes the rest) */
+  .drv-offer-in{animation:drvscrim .2s ease-out !important;}
+}
+
+/* ══ THE PAPERWORK, AS ONE PANEL ═════════════════════════════════════
+   Five documents were five bordered cards stacked down the gate and the
+   profile — the card-per-thing habit THE DISPATCH LANGUAGE retires. One
+   surface now, a row a document. The two states that are the driver's
+   move keep their hue, as a tint across the row (not sent: yellow; sent
+   back: red) where they had it on the card's edge. */
+.drv-docs .dlist{border:1px solid var(--line);border-radius:var(--d-r-md);overflow:hidden;background:var(--surface);}
+.drv-docs .drow{border:none;border-radius:0;padding:14px 16px;}
+.drv-docs .drow + .drow{margin-top:0;border-top:1px solid var(--line);}
+.drv-docs .drow.missing{background:var(--d-warn-tint);}
+.drv-docs .drow.rejected{background:var(--alert-tint);}
+.drv-docs .dl{font-weight:500;}

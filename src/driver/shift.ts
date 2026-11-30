@@ -10,9 +10,22 @@ export interface Shift {
   /** flip the switch, exactly as the header's toggle does */
   toggle: () => void;
   vehicleClass: VehicleClass | null;
+  /**
+   * What Cabby's is still waiting on, as the shell already works it out —
+   * the car details a guest looks for, and the paperwork — so the home
+   * screen can list it without a second copy of the rule. Empty when
+   * nothing is missing, or when the paperwork could not be read (a band
+   * that nags because it could not count is worse than none).
+   */
+  attention: { car: string[]; docs: string[] };
+  /** open rides that fit this car, from the offer watch; null = not known */
+  openCount: number | null;
 }
 
-export const ShiftContext = createContext<Shift>({ online: false, toggle: () => {}, vehicleClass: null });
+export const ShiftContext = createContext<Shift>({
+  online: false, toggle: () => {}, vehicleClass: null,
+  attention: { car: [], docs: [] }, openCount: null,
+});
 
 export const useShift = () => useContext(ShiftContext);
 

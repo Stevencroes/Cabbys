@@ -22,13 +22,26 @@ vi.mock("react-router-dom", async (orig) => ({
   ...(await orig<typeof import("react-router-dom")>()),
   useNavigate: () => navigate,
 }));
+const offers: { offer: unknown; openCount: number | null } = { offer: null, openCount: null };
 vi.mock("./useRideOffers", () => ({
   useRideOffers: () => ({
-    offer: null, missed: null, busy: false, refused: null,
+    offer: offers.offer, missed: null, busy: false, refused: null,
     accept: () => Promise.resolve(null), dismiss: () => {}, clearMissed: () => {},
+    reopen: () => {}, openCount: offers.openCount,
   }),
 }));
-vi.mock("./lib/chime", () => ({ primeAudio: () => {}, chime: () => Promise.resolve() }));
+const primed: number[] = [];
+vi.mock("./lib/chime", () => ({
+  primeAudio: () => { primed.push(1); }, chime: () => Promise.resolve(), startRinging: () => () => {},
+}));
+const asked: number[] = [];
+const notified: string[] = [];
+vi.mock("./lib/notify", () => ({
+  askForAlerts: () => { asked.push(1); return Promise.resolve("granted"); },
+  notifyOffer: (job: { id: string }) => { notified.push(job.id); return Promise.resolve(true); },
+  clearOfferNotice: () => Promise.resolve(),
+  onOfferTapped: () => () => {},
+}));
 
 import DriverShell from "./DriverShell";
 import { DRIVER_DOCUMENTS } from "./lib/documents";
@@ -78,6 +91,11 @@ beforeEach(() => {
   state.documentsError = null;
   calls.length = 0;
   navigate.mockClear();
+  offers.offer = null;
+  offers.openCount = null;
+  primed.length = 0;
+  asked.length = 0;
+  notified.length = 0;
 });
 
 describe("The driver shell", () => {
@@ -100,9 +118,20 @@ describe("The driver shell", () => {
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   });
 
+  // Home is the shift now, not the week — the tab is named for what it
+  // opens on, and the week planner under it keeps it lit.
   it("names the first tab for what it now shows", () => {
     renderShell();
-    expect(screen.getByRole("link", { name: /schedule/i })).toHaveAttribute("href", "/drive");
+    expect(screen.getByRole("link", { name: /^today$/i })).toHaveAttribute("href", "/drive");
+  });
+
+  it("keeps Today lit on the week planner, which lives under it", () => {
+    render(
+      <MemoryRouter initialEntries={["/drive/week"]}>
+        <DriverShell driver={driver}><p>screen</p></DriverShell>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: /^today$/i })).toHaveAttribute("aria-current", "page");
   });
 
   // Five grey words told apart by a 4px dot was the whole tab bar. Each
@@ -110,7 +139,7 @@ describe("The driver shell", () => {
   // still its name, so the mark is hidden from a screen reader.
   it("gives every tab a mark beside its word, never instead of it", () => {
     renderShell();
-    for (const name of ["Schedule", "Pool", "Earnings", "History", "Profile"]) {
+    for (const name of ["Today", "Pool", "Earnings", "History", "Profile"]) {
       const tab = screen.getByRole("link", { name: new RegExp(`^${name}$`) });
       const mark = tab.querySelector("svg");
       expect(mark).not.toBeNull();
@@ -243,5 +272,79 @@ describe("The driver shell", () => {
     state.assigned = [job("driver_assigned")];
     renderShell();
     await waitFor(() => expect(screen.queryByText(/assigned/i)).toBeNull());
+  });
+
+  // The switch is a pill with its state as its word, not a bare toggle
+  // beside a grey label — "Online, switch, on" to a screen reader.
+  it("names the switch by the state it is in", () => {
+    renderShell();
+    expect(screen.getByRole("switch", { name: "Offline" })).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByRole("switch", { name: "Online" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  // Going online is the one tap that makes sense of both questions:
+  // "may this chime?" (audio must be unlocked by a gesture) and "may
+  // offers notify you?" — asked then, never on a first visit.
+  it("unlocks sound and asks about notifications when a driver goes online", async () => {
+    renderShell();
+    expect(asked).toHaveLength(0);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(primed.length).toBeGreaterThan(0);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("does not ask about notifications on the way offline", () => {
+    render(
+      <MemoryRouter>
+        <DriverShell driver={{ ...driver, isOnline: true }}><p>screen</p></DriverShell>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("switch"));
+    expect(asked).toHaveLength(0);
+  });
+
+  // A driver already online when the portal opened never touches the
+  // switch, and their first offer used to be silent. Any first tap
+  // anywhere in the portal unlocks sound now.
+  it("unlocks sound on the first tap anywhere, not only on the switch", () => {
+    renderShell();
+    fireEvent.pointerDown(screen.getByText("screen"));
+    expect(primed).toHaveLength(1);
+    fireEvent.pointerDown(screen.getByText("screen"));
+    expect(primed).toHaveLength(1); // once is enough
+  });
+
+  it("puts an offer in the notification shade too", async () => {
+    offers.offer = { ...job("confirmed"), id: "o1" };
+    renderShell();
+    await waitFor(() => expect(notified).toEqual(["o1"]));
+  });
+
+  // Open rides that fit the car, as the offer watch last read them —
+  // only while online, the only time it is reading.
+  it("counts the open rides on the Pool tab while online, and only then", () => {
+    offers.openCount = 3;
+    const { unmount } = render(
+      <MemoryRouter>
+        <DriverShell driver={{ ...driver, isOnline: true }}><p>screen</p></DriverShell>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: /^pool \(3 open\)$/i })).toBeInTheDocument();
+    unmount();
+    renderShell(); // offline
+    expect(screen.getByRole("link", { name: /^pool$/i })).toBeInTheDocument();
+  });
+
+  // Home lists what is missing under "Needs you", with the day around it;
+  // the band over the foot would say the same thing twice.
+  it("leaves the car band to home's own list when home is open", async () => {
+    render(
+      <MemoryRouter initialEntries={["/drive"]}>
+        <DriverShell driver={carless()}><p>screen</p></DriverShell>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByText("screen")).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: /can't spot you/i })).toBeNull();
   });
 });

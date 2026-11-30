@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const calls: { from: string[]; rpc: [string, unknown][]; eq: [string, unknown][] } = { from: [], rpc: [], eq: [] };
+const calls: {
+  from: string[]; rpc: [string, unknown][]; eq: [string, unknown][];
+  range: [string, string, unknown][]; order: [string, unknown][]; limit: number[];
+} = { from: [], rpc: [], eq: [], range: [], order: [], limit: [] };
 let rpcResult: unknown = { ok: true, ride_id: "r1" };
 let rpcError: unknown = null;
 let singleResult: unknown = null;
@@ -30,7 +33,19 @@ vi.mock("../../lib/supabase", () => {
         return Object.assign(p, b);
       },
       in: chain,
-      order: () => Promise.resolve({ data: orderError ? null : orderResult, error: orderError }),
+      gte: (col: string, val: unknown) => { calls.range.push(["gte", col, val]); return b; },
+      lt: (col: string, val: unknown) => { calls.range.push(["lt", col, val]); return b; },
+      // order ends loadAssigned and loadOpen, and is chained past (to
+      // limit) by the ride loaders — so it is both thenable and chainable
+      order: (col: string, opts: unknown) => {
+        calls.order.push([col, opts]);
+        const p = Promise.resolve({ data: orderError ? null : orderResult, error: orderError });
+        return Object.assign(p, b);
+      },
+      limit: (n: number) => {
+        calls.limit.push(n);
+        return Promise.resolve({ data: orderError ? null : orderResult, error: orderError });
+      },
       maybeSingle: () => Promise.resolve({ data: singleError ? null : singleResult, error: singleError }),
       update: (patch: Record<string, unknown>) => {
         updates.push(patch);
@@ -69,7 +84,7 @@ import {
   loadOpen, loadAssigned, claimRide, setRideStatus, loadDriverById, setOnline,
   saveDriverPhone, releaseRide, canRelease, vehicleLabel, identifiable,
   isImminent, IMMINENT_MINUTES, loadDriverDocuments, uploadDriverDocument,
-  getAuthedUser, applyAsDriver,
+  getAuthedUser, applyAsDriver, loadCompletedRange, loadCancelledRange, monthBounds,
   type DriverProfile,
 } from "./driver";
 
@@ -78,7 +93,7 @@ const pdf = (bytes = 1024, type = "application/pdf") =>
   ({ name: "licence.pdf", type, size: bytes } as unknown as File);
 
 beforeEach(() => {
-  calls.from = []; calls.rpc = []; calls.eq = [];
+  calls.from = []; calls.rpc = []; calls.eq = []; calls.range = []; calls.order = []; calls.limit = [];
   rpcResult = { ok: true, ride_id: "r1" }; rpcError = null;
   singleResult = null; singleError = null; orderResult = []; orderError = null;
   updateError = null; updates.length = 0;
@@ -519,5 +534,49 @@ describe("the application's paperwork", () => {
     const res = await uploadDriverDocument("drivers-licence", pdf());
     expect(res.ok).toBe(false);
     expect(res.ok === false && res.detail).toMatch(/can't find a driver record/i);
+  });
+});
+
+describe("a month of rides, by range", () => {
+  // Midnight on the 1st in Aruba is 04:00 UTC. Reading the bounds off the
+  // browser's clock would file the last evening of every month under the
+  // next one.
+  it("bounds a month on Aruba's clock, the 1st inclusive and the next 1st exclusive", () => {
+    expect(monthBounds("2026-08-20")).toEqual({
+      from: "2026-08-01T04:00:00.000Z", to: "2026-09-01T04:00:00.000Z",
+    });
+    expect(monthBounds("2026-12-05").to).toBe("2027-01-01T04:00:00.000Z");
+  });
+
+  it("reads one driver's completed rides inside the range, by when they were booked for", async () => {
+    orderResult = [{ id: "r1", status: "completed", scheduled_at: "2026-08-14T14:00:00.000Z",
+      completed_at: "2026-08-14T14:40:00.000Z", pickup_location: "A", dropoff_location: "B", fare_total: 179 }];
+    const { jobs, error } = await loadCompletedRange("d1", "2026-08-01T04:00:00.000Z", "2026-09-01T04:00:00.000Z");
+    expect(error).toBeNull();
+    expect(calls.from).toEqual(["rides"]);
+    expect(calls.eq).toEqual([["driver_id", "d1"], ["status", "completed"]]);
+    expect(calls.range).toEqual([
+      ["gte", "scheduled_at", "2026-08-01T04:00:00.000Z"],
+      ["lt", "scheduled_at", "2026-09-01T04:00:00.000Z"],
+    ]);
+    expect(calls.order).toEqual([["scheduled_at", { ascending: false }]]);
+    // a ceiling no month reaches, not a page size
+    expect(calls.limit[0]).toBeGreaterThanOrEqual(1000);
+    expect(jobs[0].completedAt).toBe("2026-08-14T14:40:00.000Z");
+    // the driver's pay, never the guest's fare
+    expect(jobs[0].payoutUsd).toBeCloseTo(75);
+  });
+
+  it("reads the cancelled ones the same way", async () => {
+    await loadCancelledRange("d1", "2026-08-01T04:00:00.000Z", "2026-09-01T04:00:00.000Z");
+    expect(calls.eq).toEqual([["driver_id", "d1"], ["status", "cancelled"]]);
+    expect(calls.range).toHaveLength(2);
+  });
+
+  // History is opened to settle a dispute; a failed read is never "no rides".
+  it("reports a failed read as a failure, not as an empty month", async () => {
+    orderError = { message: "permission denied for table rides" };
+    const res = await loadCompletedRange("d1", "a", "b");
+    expect(res).toEqual({ jobs: [], error: "permission denied for table rides" });
   });
 });

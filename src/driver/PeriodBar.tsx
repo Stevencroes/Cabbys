@@ -31,6 +31,13 @@ interface PeriodBarProps {
    * the range becomes that button whenever the period is not this one.
    */
   onBack?: () => void;
+  /**
+   * The furthest period worth walking to — History passes today, because
+   * nothing has been driven in a month that hasn't happened. The forward
+   * arrow is left out at that period rather than drawn as a control that
+   * leads nowhere; its place is kept, so the label does not jump sideways.
+   */
+  latest?: string;
 }
 
 /** "Today", "Yesterday", "Tomorrow", else "Fri 11 Sep". */
@@ -41,7 +48,7 @@ function dayLabel(iso: string, today: string): string {
   return formatDateShort(iso);
 }
 
-export default function PeriodBar({ cursor, period = "week", onChange, onBack }: PeriodBarProps) {
+export default function PeriodBar({ cursor, period = "week", onChange, onBack, latest }: PeriodBarProps) {
   const today = todayInAruba();
   const step = (n: number) => onChange(
     period === "month" ? addMonths(cursor, n) : addDays(cursor, n * (period === "week" ? 7 : 1)),
@@ -71,6 +78,10 @@ export default function PeriodBar({ cursor, period = "week", onChange, onBack }:
   const on = period === "month" ? "Next month" : period === "day" ? "Next day" : "Next week";
   const current = where === "Today" || where === "This week" || where === "This month";
   const home = period === "month" ? "Back to this month" : period === "day" ? "Back to today" : "Back to this week";
+  const atEnd = latest !== undefined && (
+    period === "month" ? cursor.slice(0, 7) >= latest.slice(0, 7)
+    : period === "week" ? weekStart(cursor) >= weekStart(latest)
+    : cursor >= latest);
 
   return (
     <div className="drv-weekbar">
@@ -85,9 +96,13 @@ export default function PeriodBar({ cursor, period = "week", onChange, onBack }:
           <span className="wm">{where}</span>
         )}
       </div>
-      <button type="button" className="wnav" aria-label={on} onClick={() => step(1)}>
-        <DIcon name="chevron-right" />
-      </button>
+      {atEnd ? (
+        <span className="wnav-spacer" aria-hidden="true" />
+      ) : (
+        <button type="button" className="wnav" aria-label={on} onClick={() => step(1)}>
+          <DIcon name="chevron-right" />
+        </button>
+      )}
     </div>
   );
 }

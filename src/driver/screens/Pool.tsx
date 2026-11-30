@@ -150,11 +150,13 @@ export default function Pool() {
   return (
     <div className="drv-view">
       <div className="drv-pad">
-        <div className="kick">Open pool · unassigned</div>
-        <h1 className="big">Free to <em>claim.</em></h1>
-        <p className="sub" style={{ marginTop: 8 }}>
-          First to accept gets the job.
-        </p>
+        {/* No eyebrow over the title any more ("Open pool · unassigned"):
+            the heading says what the screen is, and the one rule a driver
+            needs — first to accept gets it — is the line under it. */}
+        <header className="drv-pagehead">
+          <h1 className="drv-hi">Open rides</h1>
+          <p className="drv-date">First to accept gets the job. Only rides your car can take are listed.</p>
+        </header>
 
         {/* No car type on the account: nothing can be matched, so the pool
             stays empty on purpose — said, so it isn't read as no work. */}
@@ -168,12 +170,12 @@ export default function Pool() {
         {/* Offline: the list stays readable, but nothing can be taken from
             it — claim_ride refuses an offline driver. One way back on. */}
         {!online && vehicleClass !== null && (
-          <div className="drv-refused ok drv-golive" role="status">
-            <div className="rk">You're offline</div>
-            <p>Go online to accept rides.</p>
-            <button type="button" className="drv-cta green" style={{ marginTop: 12 }} onClick={toggle}>
-              Go online
-            </button>
+          <div className="drv-offbar" role="status">
+            <div>
+              <p className="ob-k">You're offline</p>
+              <p className="ob-v">You can look, but not take. Go online to accept rides.</p>
+            </div>
+            <button type="button" className="drv-cta green ob-go" onClick={toggle}>Go online</button>
           </div>
         )}
 
@@ -184,8 +186,8 @@ export default function Pool() {
               {jobDate(booked.scheduledAt)} · {jobTime(booked.scheduledAt)} — it's in your schedule.
             </p>
             <button type="button" className="drv-cta ghost" style={{ marginTop: 12 }}
-              onClick={() => navigate("/drive")}>
-              See the schedule
+              onClick={() => navigate("/drive/week")}>
+              See it in the week
             </button>
           </div>
         )}
@@ -198,30 +200,25 @@ export default function Pool() {
         )}
 
         {count > 0 && (
-          <>
-            <div className="drv-stats">
-              <div className="drv-srow">
-                <div className="drv-scell">
-                  <div className="drv-sk">Jobs open</div>
-                  <div className="drv-sv">{count}</div>
-                </div>
-                <div className="drv-scell">
-                  <div className="drv-sk">Best pays</div>
-                  <div className="drv-sv"><small>$</small>{Math.round(best)}</div>
-                </div>
-              </div>
-            </div>
+          <div className="drv-poolbar">
+            {/* The pool in one line: how many, the best of them, and how
+                old the list is — with the way to a fresher one. It was a
+                two-tile stat block, a timestamp and a toggle, stacked. */}
+            <p className="pb-sum" aria-live="polite">
+              <span className="pb-n num">{count}</span>
+              <span className="pb-t">
+                <span>open for your car</span>
+                <span className="pb-s">
+                  {best > 0 && <span>Best pays ${Math.round(best)}</span>}
+                  {checkedAt !== null && <span>Checked at {jobTime(new Date(checkedAt).toISOString())}</span>}
+                </span>
+              </span>
+              <button type="button" className="drv-inline go pb-re" onClick={() => void recheck()} disabled={rechecking}>
+                {rechecking ? "Checking…" : "Refresh"}
+              </button>
+            </p>
 
-            {checkedAt !== null && (
-              <p className="drv-checked" aria-live="polite">
-                <span>Checked at {jobTime(new Date(checkedAt).toISOString())}</span>
-                <button type="button" className="drv-inline go" onClick={() => void recheck()} disabled={rechecking}>
-                  {rechecking ? "Checking…" : "Refresh"}
-                </button>
-              </p>
-            )}
-
-            <div className="drv-seg drv-span" role="group" aria-label="Order the pool">
+            <div className="drv-views drv-order" role="group" aria-label="Order the pool">
               <button
                 type="button" className={order === "soonest" ? "on" : ""}
                 aria-pressed={order === "soonest"} onClick={() => setOrder("soonest")}
@@ -231,7 +228,7 @@ export default function Pool() {
                 aria-pressed={order === "paid"} onClick={() => setOrder("paid")}
               >Best paid</button>
             </div>
-          </>
+          </div>
         )}
 
         {jobs === null ? (
@@ -263,11 +260,11 @@ export default function Pool() {
         ) : (
           <>
             {groups.map(([day, list]) => (
-              <div key={day}>
-                <div className="drv-poolday">
+              <section key={day} aria-label={day}>
+                <h2 className="drv-poolday">
                   <span className="pd-k">{day}</span>
-                  <span className="pd-n">{list.length}</span>
-                </div>
+                  <span className="pd-n num">{list.length}</span>
+                </h2>
                 {/* side by side wherever two fit at the width the card
                     was drawn for, rather than one card stretched */}
                 <div className="drv-poolgrid">
@@ -283,7 +280,7 @@ export default function Pool() {
                     />
                   ))}
                 </div>
-              </div>
+              </section>
             ))}
             <p className="sub foot" style={{ marginTop: 18 }}>
               No guest names or numbers shown until a job is yours.

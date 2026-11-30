@@ -8,7 +8,7 @@
 //    tapping at the same moment cannot both win.
 import { supabase } from "../../lib/supabase";
 import { driverPayoutUsd, rowSeatsUsd } from "../../lib/quote";
-import { arubaInstant } from "../../lib/datetime";
+import { addMonths, arubaInstant } from "../../lib/datetime";
 import { vehicleDisplayName } from "../../data/vehicles";
 import {
   DOC_MAX_BYTES, documentPath,
@@ -489,6 +489,67 @@ export async function loadCompleted(driverId: string, limit = 60): Promise<JobLi
     jobs: (data as Row[]).map((r) => ({ ...toAssigned(r), completedAt: nStr(r.completed_at) })),
     error: null,
   };
+}
+
+/**
+ * One stretch of the calendar, by when each ride was BOOKED FOR.
+ *
+ * History used to ask loadCompleted for 60 rides, then 120, then 180 as
+ * a driver kept tapping "Show earlier trips" — every tap re-reading every
+ * ride already on screen, and a dispute about March meaning a scroll
+ * through everything since. It reads one month at a time now, so a page
+ * costs what the month holds and nothing more.
+ *
+ * `from` is inclusive and `to` exclusive, both ISO instants (see
+ * monthBounds). Filtered on scheduled_at rather than completed_at on
+ * purpose: a range has to hold cancelled rides too, which were never
+ * completed, and the two loaders must slice the calendar the same way.
+ * Same select and the same row mapping as loadCompleted / loadCancelled,
+ * which stay as they are for the screens that want "the latest N".
+ *
+ * The limit is a ceiling, not a page: no driver drives a thousand rides
+ * in a month, so a month never comes back cut short.
+ */
+const RANGE_CEILING = 1000;
+
+function rangeQuery(driverId: string, status: "completed" | "cancelled", from: string, to: string) {
+  return supabase
+    .from("rides")
+    .select("*")
+    .eq("driver_id", driverId)
+    .eq("status", status)
+    .gte("scheduled_at", from)
+    .lt("scheduled_at", to)
+    .order("scheduled_at", { ascending: false })
+    .limit(RANGE_CEILING);
+}
+
+export async function loadCompletedRange(driverId: string, from: string, to: string): Promise<JobList> {
+  const { data, error } = await rangeQuery(driverId, "completed", from, to);
+  if (error) return { jobs: [], error: error.message };
+  if (!Array.isArray(data)) return { jobs: [], error: null };
+  return {
+    jobs: (data as Row[]).map((r) => ({ ...toAssigned(r), completedAt: nStr(r.completed_at) })),
+    error: null,
+  };
+}
+
+export async function loadCancelledRange(driverId: string, from: string, to: string): Promise<JobList> {
+  const { data, error } = await rangeQuery(driverId, "cancelled", from, to);
+  if (error) return { jobs: [], error: error.message };
+  if (!Array.isArray(data)) return { jobs: [], error: null };
+  return { jobs: (data as Row[]).map(toAssigned), error: null };
+}
+
+/**
+ * The month `iso` falls in, as the two instants a range query takes:
+ * midnight on the 1st in Aruba, and midnight on the 1st of the next. In
+ * UTC both are 04:00 — reading them off the browser's clock would file
+ * the last evening of every month under the next one.
+ */
+export function monthBounds(iso: string): { from: string; to: string } {
+  const first = `${iso.slice(0, 7)}-01`;
+  return { from: arubaInstant(first, "00:00"), to: arubaInstant(addMonths(first, 1), "00:00") };
 }
 
 /**

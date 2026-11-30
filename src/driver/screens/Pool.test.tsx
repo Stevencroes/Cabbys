@@ -27,7 +27,7 @@ import Pool from "./Pool";
 import { ShiftContext, type Shift } from "../shift";
 
 /** The shift the shell would provide: online, matched on a sedan. */
-let shift: Shift = { online: true, toggle: vi.fn(), vehicleClass: "sedan" };
+let shift: Shift = { online: true, toggle: vi.fn(), vehicleClass: "sedan", attention: { car: [], docs: [] }, openCount: null };
 
 const job = (id: string, pickup = "Queen Beatrix International Airport") => ({
   id, status: "confirmed", scheduledAt: "2026-09-01T18:35:00.000Z",
@@ -44,7 +44,7 @@ const renderPool = (handedBack?: string) => render(
 );
 
 beforeEach(() => {
-  shift = { online: true, toggle: vi.fn(), vehicleClass: "sedan" };
+  shift = { online: true, toggle: vi.fn(), vehicleClass: "sedan", attention: { car: [], docs: [] }, openCount: null };
   state.open = [job("r1")];
   state.error = null;
   state.claim = { ok: true, rideId: "r1" };

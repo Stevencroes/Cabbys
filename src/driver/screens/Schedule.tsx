@@ -1,5 +1,11 @@
 // The roster — a week at a time, Monday to Sunday.
 //
+// Home is the shift now (Dashboard.tsx): the next job, today, the pool and
+// anything that needs the driver. This is the planner one tap from it, at
+// /drive/week — so the "Up next" card and the called-off alert that used
+// to head this screen moved there, where a driver between two rides
+// actually looks, and the week below is unchanged.
+//
 // Transfers are pre-booked days ahead, so a driver's work is a diary, not
 // a feed. What this screen replaced was three soft buckets — Today,
 // Tomorrow, Later — and "Later" is not a day of the week: a driver asked
@@ -12,12 +18,9 @@
 // questions a driver brings to it between two rides, in the order they
 // bring them:
 //
-//   1. What's next? — the job in flight, else the one running late, else
-//      the next one ahead, wherever it falls (Up next, Agenda.tsx). This
-//      was a 16px "Today 2:30 PM" in the last of four stat tiles.
-//   2. What does the week look like? — seven days in a strip, each with
+//   1. What does the week look like? — seven days in a strip, each with
 //      its work as dots, and one line of what the week holds and pays.
-//   3. What does each day hold? — an agenda: every day of the week with
+//   2. What does each day hold? — an agenda: every day of the week with
 //      its jobs as rows down its own clock, the gaps between pickups
 //      named, a line where "now" is on today, and an empty day said
 //      rather than skipped, because an empty Thursday is information.
@@ -46,30 +49,21 @@
 // incomplete instead of drawing those days as free and the week as $0.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { jobTime, minutesUntil, shortAirport, statusChip, type ChipTone } from "../JobCard";
-import { AgendaRow, NextUp } from "../Agenda";
+import { jobTime, minutesUntil, statusChip, type ChipTone } from "../JobCard";
+import { AgendaRow } from "../Agenda";
+import ViewSwitch from "../ViewSwitch";
 import PeriodBar from "../PeriodBar";
 import DIcon from "../Icons";
 import {
-  loadAssigned, loadCancelled, loadCompleted, minutesUntilPickup,
+  loadAssigned, loadCancelled, loadCompleted,
   type AssignedJob, type DriverProfile,
 } from "../lib/driver";
 import {
   todayInAruba, addDays, arubaDayOf, dayOfMonth, monthShort, weekDays,
-  weekStart, weekdayLong, weekdayShort, ARUBA_OFFSET_MINUTES, MONTHS_LONG,
+  weekStart, weekdayLong, weekdayShort,
 } from "../../lib/datetime";
 
 type View = "week" | "day";
-
-function greeting(hourAruba: number): string {
-  if (hourAruba < 12) return "Good morning";
-  if (hourAruba < 18) return "Good afternoon";
-  return "Good evening";
-}
-
-function arubaHourNow(now = Date.now()): number {
-  return new Date(now + ARUBA_OFFSET_MINUTES * 60_000).getUTCHours();
-}
 
 /** "Today", "Tomorrow", "Yesterday", else "Saturday". */
 function dayName(iso: string, today: string): string {
@@ -276,44 +270,12 @@ export default function Schedule({ driver }: { driver: DriverProfile }) {
   const weekPaid = days.reduce((s, d) => s + paidOn(d), 0);
   const weekBooked = days.reduce((s, d) => s + openOn(d).reduce((t, j) => t + (j.payoutUsd ?? 0), 0), 0);
 
-  /**
-   * The one job the top of the screen is about. In flight first — the
-   * shell's live bar says so too, but this is the screen a driver lands
-   * on — then one of today's still assigned and already past its time,
-   * then the next one ahead. Anywhere ahead, not only inside the week
-   * being browsed.
-   */
+  /** the next job still ahead — the one the roster marks "Next" */
   const byTime = useMemo(
     () => [...(jobs ?? [])].sort((a, b) => String(a.scheduledAt ?? "").localeCompare(String(b.scheduledAt ?? ""))),
     [jobs],
   );
-  const running = byTime.find((j) => j.status !== "driver_assigned") ?? null;
   const next = byTime.find((j) => j.status === "driver_assigned" && (minutesUntil(j.scheduledAt, now) ?? 0) >= 0) ?? null;
-  // Today's only. A job still "assigned" from Monday is not running late
-  // on Saturday — it is a ride nobody closed, and leading the screen with
-  // "5 days late" would bury the real next job under paperwork. It keeps
-  // its Overdue chip on its own day, and holds that day's fold open.
-  const overdue = byTime.find((j) => j.status === "driver_assigned"
-    && arubaDayOf(j.scheduledAt) === today
-    && (minutesUntil(j.scheduledAt, now) ?? 0) < 0) ?? null;
-  const focus = running ?? overdue ?? next;
-
-  /**
-   * Cancellations a driver has not driven past yet.
-   *
-   * The ones behind them are history and sit quietly on the roster. The
-   * ones ahead are the whole point: a 6am airport run called off last
-   * night is the single most expensive thing this screen can fail to
-   * mention.
-   */
-  const calledOff = useMemo(
-    () => gone
-      .filter((j) => (minutesUntilPickup(j, now) ?? -1) > 0)
-      .sort((a, b) => String(a.scheduledAt ?? "").localeCompare(String(b.scheduledAt ?? ""))),
-    [gone, now],
-  );
-
-  const firstName = (driver.fullName || "Driver").split(" ")[0];
   const thisWeek = weekStart(today);
   const onThisWeek = days[0] === thisWeek;
 
@@ -358,64 +320,16 @@ export default function Schedule({ driver }: { driver: DriverProfile }) {
   return (
     <div className="drv-view">
       <div className="drv-pad">
-        <h1 className="big drv-hello">{greeting(arubaHourNow(now))}, {firstName}.</h1>
-        <p className="sub drv-today">
-          {weekdayLong(today)} {dayOfMonth(today)} {MONTHS_LONG[Number(today.slice(5, 7)) - 1]} · Aruba time
-        </p>
+        <header className="drv-homehead">
+          <div>
+            <h1 className="drv-hi">The week</h1>
+            <p className="drv-date">Plan ahead, or look back at what was driven.</p>
+          </div>
+          <ViewSwitch />
+        </header>
 
-        {/* What's next, and anything called off ahead — the aside: above
-            the roster on a phone, beside it on a desk (THE COLUMNS in
-            driver.css), so the list keeps a readable width. */}
-        <div className="drv-cols">
-          <aside className="drv-aside" aria-label="What's next">
-            {calledOff.length > 0 && (
-              <div className="drv-called" role="alert">
-                <div className="ck">{calledOff.length === 1 ? "A ride was cancelled" : `${calledOff.length} rides were cancelled`}</div>
-                <ul>
-                  {calledOff.slice(0, 3).map((j) => (
-                    <li key={j.id}>
-                      {dayName(arubaDayOf(j.scheduledAt), today)} {jobTime(j.scheduledAt)} · {shortAirport(j.pickup)} → {shortAirport(j.dropoff)}
-                    </li>
-                  ))}
-                </ul>
-                <p>Don't drive to {calledOff.length === 1 ? "it" : "them"}. They stay on your roster, marked cancelled.</p>
-              </div>
-            )}
-
-            {jobs === null ? (
-              <div className="drv-up skel" aria-hidden="true">
-                <span className="sk sk-band" />
-                <span className="sk sk-fig" />
-                <span className="sk sk-line" />
-                <span className="sk sk-line short" />
-              </div>
-            ) : failed ? null : focus ? (
-              <NextUp
-                job={focus}
-                dayName={dayName(arubaDayOf(focus.scheduledAt) || today, today)}
-                minutes={minutesUntil(focus.scheduledAt, now) ?? 0}
-                laterThatDay={
-                  openOn(arubaDayOf(focus.scheduledAt)).filter((j) => j.id !== focus.id
-                    && String(j.scheduledAt ?? "") > String(focus.scheduledAt ?? "")).length
-                }
-                onOpen={() => openRide(focus.id)}
-              />
-            ) : (
-              <div className="drv-up none">
-                <p className="un">Nothing booked ahead.</p>
-                <p className="ut">
-                  {driver.isOnline
-                    ? "You're online — new rides come to you. Or take one from the pool now."
-                    : "Go online to receive ride offers, or take one from the pool."}
-                </p>
-                <button type="button" className="drv-cta ghost" onClick={() => navigate("/drive/pool")}>
-                  Open the pool
-                </button>
-              </div>
-            )}
-          </aside>
-
-          <section className="drv-main" aria-label="Your roster">
+        <div>
+          <section className="drv-roster" aria-label="Your roster">
             {/* ── the week: walk it, then pick a day out of it ── */}
             <PeriodBar cursor={cursor} onChange={(d) => go(d)} onBack={() => go(today, view)} />
 
@@ -537,25 +451,14 @@ export default function Schedule({ driver }: { driver: DriverProfile }) {
                 </button>
               </>
             ) : !weekAny ? (
-              // With nothing ahead at all, the card above already says so
-              // and already holds the way to the pool; saying both twice,
-              // 300px apart, is the screen repeating itself. The week's own
-              // emptiness is then one line.
-              <div className={`drv-empty${focus ? "" : " quiet"}`}>
+              // An empty week is said, and — this week or ahead — given the
+              // one next move there is.
+              <div className="drv-empty quiet">
                 <div className="es">{onThisWeek ? "Nothing booked this week." : "That week is clear."}</div>
-                {focus && (
-                  <>
-                    <p className="et">
-                      {driver.isOnline
-                        ? "You're online. New rides come to you, or claim one from the pool."
-                        : "Go online to start receiving job requests."}
-                    </p>
-                    {cursor >= thisWeek && (
-                      <button type="button" className="drv-cta ghost" onClick={() => navigate("/drive/pool")}>
-                        Open the pool
-                      </button>
-                    )}
-                  </>
+                {cursor >= thisWeek && (
+                  <button type="button" className="drv-inline go" onClick={() => navigate("/drive/pool")}>
+                    Find a ride in the pool
+                  </button>
                 )}
               </div>
             ) : (

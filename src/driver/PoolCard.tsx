@@ -35,19 +35,29 @@ interface PoolCardProps {
 export default function PoolCard({ job, onAccept, busy, leaving, disabled, offline }: PoolCardProps) {
   const soon = (job.scheduledAt ? relativeWhen(job.scheduledAt) : "") || "Unscheduled";
 
+  // A departure board, not a form: the time is the column the eye runs
+  // down when comparing four cards, so it stands at the left edge at the
+  // size of a figure, with the day and "in 2h" under it; the route and the
+  // party take the rest; and the money sits on a stub torn off below,
+  // beside the one button. (The old card put the time in a grey band
+  // across the top, the route in the middle and the pay in a second grey
+  // band — three stripes, and nothing to scan down.)
+  const time = jobTime(job.scheduledAt);
+  const [clock, meridiem] = time.includes(" ") ? time.split(" ") : [time, ""];
   return (
     <article className={`drv-pool${leaving ? " going" : ""}`}>
-      <div className="pc-when">
-        <span className="pw-day">{jobDateShort(job.scheduledAt) || "No date"}</span>
-        <span className="pw-time">{jobTime(job.scheduledAt)}</span>
-        <span className="pw-rel">{soon}</span>
-      </div>
-
-      <div className="pc-body">
-        <JobLegs job={job} meet={meetingPointFor(job.pickup)?.at} />
-        <ul className="pc-facts">
-          {jobFacts(job).map((f) => <li key={f}>{f}</li>)}
-        </ul>
+      <div className="pc-top">
+        <div className="pc-when">
+          <span className="pw-time num">{clock}{meridiem && <small> {meridiem}</small>}</span>
+          <span className="pw-day">{jobDateShort(job.scheduledAt) || "No date"}</span>
+          <span className="pw-rel">{soon}</span>
+        </div>
+        <div className="pc-body">
+          <JobLegs job={job} meet={meetingPointFor(job.pickup)?.at} />
+          <ul className="pc-facts">
+            {jobFacts(job).map((f) => <li key={f} className={/child seat/.test(f) ? "seat" : undefined}>{f}</li>)}
+          </ul>
+        </div>
       </div>
 
       <div className="pc-money">

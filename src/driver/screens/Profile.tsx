@@ -43,6 +43,7 @@ import { isValidPhone, normalizePhone } from "../../lib/contact";
 import { whatsappLink } from "../../lib/whatsapp";
 import { supportHref } from "../../lib/supportRequest";
 import Documents from "../Documents";
+import RideAlerts from "../RideAlerts";
 
 interface ProfileProps {
   driver: DriverProfile;
@@ -167,16 +168,22 @@ export default function Profile({ driver, onSaved }: ProfileProps) {
   return (
     <div className="drv-view">
       <div className="drv-pad">
-        <div className="kick">Profile</div>
-        <h1 className="big">{name || "Driver"}</h1>
-        <p className="sub" style={{ marginTop: 8 }}>
-          {driver.rating != null ? `${driver.rating.toFixed(1)} ★ · ` : ""}
-          {driver.tripsCount} trip{driver.tripsCount === 1 ? "" : "s"} completed
-        </p>
-
-        <div style={{ marginTop: 18 }}>
+        {/* Who they are, as a guest will see them: the face, the name,
+            the record and where they stand — one block, not a label, a
+            title, a line and a badge stacked down the screen. */}
+        <header className="drv-me">
+          {driver.photoUrl
+            ? <img className="me-face" src={driver.photoUrl} alt="" />
+            : <span className="me-face ph" aria-hidden="true">{(name || "D").trim().charAt(0).toUpperCase()}</span>}
+          <div className="me-id">
+            <h1 className="drv-hi">{name || "Driver"}</h1>
+            <p className="me-rec">
+              {driver.rating != null && <span><b className="num">{driver.rating.toFixed(1)}</b> rating</span>}
+              <span><b className="num">{driver.tripsCount}</b> trip{driver.tripsCount === 1 ? "" : "s"} completed</span>
+            </p>
+          </div>
           <span className={`drv-badge ${driver.status}`}>{driver.status}</span>
-        </div>
+        </header>
 
         {/* Who they are and the car, then the paperwork and the way out:
             one column on a phone, side by side on a desk (THE COLUMNS). */}
@@ -405,6 +412,9 @@ export default function Profile({ driver, onSaved }: ProfileProps) {
                 working driver so the gate comes back. A driver who has been
                 sent a document back reads why here, and replaces it. */}
             <Documents uid={driver.id} />
+
+            {/* how an offer reaches them, and a way to hear it before one does */}
+            <RideAlerts />
 
             <div className="drv-help-acts">
               {help && (

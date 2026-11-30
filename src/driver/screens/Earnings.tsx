@@ -49,16 +49,6 @@ const SCOPES: { key: Period; label: string }[] = [
   { key: "month", label: "Month" },
 ];
 
-/**
- * The hour a ride closed, as the row's mark. slice(0, 2) used to do this,
- * which turned "4:30 AM" into "4:" and "12:40 PM" into "12" — two
- * different shapes in one column, one of them ending in punctuation.
- */
-function hourMark(iso: string | null | undefined): string {
-  const t = arubaTime(iso);
-  return t ? t.split(":")[0] : "·";
-}
-
 /** Aruba's wall-clock time for a stored instant. */
 function arubaTime(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -167,15 +157,19 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
   return (
     <div className="drv-view">
       <div className="drv-pad">
-        {/* The screen's heading, set as the quiet line above everything —
-            it was a <div>, which left Earnings the one screen in the
-            portal with no heading for a screen reader to land on. */}
-        <h1 className="kick">Earnings</h1>
+        {/* The screen's heading. It was a quiet label above everything
+            (and before that a <div>, which left Earnings with no heading
+            for a screen reader to land on); it is the page title now, the
+            same as every other screen in the portal. */}
+        <header className="drv-pagehead">
+          <h1 className="drv-hi">Earnings</h1>
+          <p className="drv-date">What you've been paid for completed rides. Your pay only.</p>
+        </header>
 
         {/* The three questions a driver asks this screen, in the order
             they ask them. Switching always lands on the period containing
             today — stepping back is what the arrows are for. */}
-        <div className="drv-seg drv-span" role="group" aria-label="Which period">
+        <div className="drv-views drv-scope" role="group" aria-label="Which period">
           {SCOPES.map((sc) => (
             <button
               key={sc.key}
@@ -291,13 +285,15 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
                       <RideRow
                         key={r.id}
                         job={r}
-                        mark={hourMark(r.completedAt ?? r.scheduledAt)}
+                        // the clock it closed at, set as the row's figure — it
+                        // was the bare hour ("4"), which said less than the
+                        // time already in the line beside it
+                        mark={arubaTime(r.completedAt ?? r.scheduledAt) || "—"}
                         meta={[
                           // The date earns its place the moment the span is wider
                           // than a day: forty rides reading "12:00 PM · The Scout"
                           // tell a driver nothing about which of them is which.
                           span.length > 1 ? formatDateShort(arubaDayOf(r.completedAt ?? r.scheduledAt)) : null,
-                          arubaTime(r.completedAt ?? r.scheduledAt),
                           r.vehicle,
                         ].filter(Boolean).join(" · ")}
                         onOpen={() => navigate(`/drive/ride/${r.id}`)}
