@@ -161,7 +161,7 @@ describe("Ride detail", () => {
   // opened a ride they'd claimed for Friday was simply stuck in it.
   it("can be left without completing the job", async () => {
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: /back to the schedule/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /back to today/i }));
     expect(navigate).toHaveBeenCalledWith("/drive");
   });
 
@@ -260,8 +260,10 @@ describe("Ride detail", () => {
     expect(screen.queryByRole("button", { name: /i'm on my way/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /undo/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /can't do this job/i })).toBeNull();
+    // and says so first, in the stage line at the head of the screen
+    expect(document.querySelector(".drv-stage")?.textContent).toMatch(/^Cancelled/);
     // the top bar and the action bar both offer the way out
-    expect(screen.getAllByRole("button", { name: /back to the schedule/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /back to today/i }).length).toBeGreaterThan(0);
   });
 
   // §6/§8 — the driver must not be left to interpret an address. This is
@@ -342,10 +344,24 @@ describe("Ride detail", () => {
 
   // The money rows are the other half of the pool's fix: the driver's
   // payout leads, the guest's total is named as the guest's.
-  it("leads with the payout and labels the guest's fare as the guest's", async () => {
+  // The owner: only what the driver is paid, never the guest's fare.
+  it("shows the driver's pay and nothing about the guest's fare", async () => {
     renderDetail();
     expect(await screen.findByText("$44")).toBeInTheDocument();  // (104 / 1.79) × 0.75
     expect(screen.getByText("You earn")).toBeInTheDocument();
-    expect(screen.getByText(/Guest pays/)).toBeInTheDocument();
+    expect(screen.queryByText(/Guest pays/)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/25%|Cabby's share|commission/i);
+  });
+
+  // Where the job stands is the first line on the screen, as a sentence —
+  // it used to be readable only off five small dots further down.
+  it("says where the job stands before anything else", async () => {
+    state.ride = ride({ status: "en_route" });
+    const { unmount } = renderDetail();
+    expect(await screen.findByText("On your way to the pickup")).toBeInTheDocument();
+    unmount();
+    state.ride = ride({ status: "in_progress" });
+    renderDetail();
+    expect(await screen.findByText(/guest aboard/i)).toBeInTheDocument();
   });
 });

@@ -62,7 +62,7 @@ vi.mock("../../lib/supabase", () => {
 
 import {
   assignRide, checkIsAdmin, clashesFor, loadAllDrivers, loadAllDriverDocuments,
-  loadUpcomingRides, needsDriver, reviewDocument, setDriverStatus,
+  loadUpcomingRides, needsDriver, reviewDocument, setDriverStatus, setDriverVehicleClass,
   signedDocumentUrl, DOCUMENT_LINK_SECONDS,
 } from "./admin";
 import { makeRide } from "./fixtures";
@@ -295,5 +295,26 @@ describe("driver documents, from the board", () => {
     const res = await reviewDocument("d1", "drivers-licence", "accepted", null, null);
     expect(res.ok).toBe(false);
     expect(res.ok === false && res.detail).toMatch(/didn't move/i);
+  });
+});
+
+// The owner: rides for a certain car go only to drivers with that car —
+// which an operator sets, never the driver.
+describe("setDriverVehicleClass", () => {
+  it("sends the class to the operator-only function, and clears with null", async () => {
+    rpcResult = { ok: true };
+    expect((await setDriverVehicleClass("u1", "suv")).ok).toBe(true);
+    expect(calls.rpc[calls.rpc.length - 1]).toEqual(["admin_set_driver_vehicle_class", { p_driver_user_id: "u1", p_class: "suv" }]);
+    await setDriverVehicleClass("u1", null);
+    expect(calls.rpc[calls.rpc.length - 1]).toEqual(["admin_set_driver_vehicle_class", { p_driver_user_id: "u1", p_class: null }]);
+  });
+
+  it("says a refusal in words, and never sends an empty id", async () => {
+    rpcResult = { ok: false, error: "bad_class" };
+    const res = await setDriverVehicleClass("u1", "limo");
+    expect(res.ok === false && res.detail).toMatch(/four car types/i);
+    const before = calls.rpc.length;
+    expect((await setDriverVehicleClass("", "suv")).ok).toBe(false);
+    expect(calls.rpc.length).toBe(before);
   });
 });

@@ -16,7 +16,8 @@
 
 export type DIconName =
   | "chevron-left" | "chevron-right" | "chevron-down" | "close"
-  | "schedule" | "pool" | "earnings" | "history" | "profile";
+  | "schedule" | "pool" | "earnings" | "history" | "profile"
+  | "today" | "navigate" | "phone" | "chat" | "bell" | "search" | "arrow-right" | "alert" | "check";
 
 const PATHS: Record<DIconName, string> = {
   "chevron-left": '<path d="M15 18l-6-6 6-6"/>',
@@ -32,6 +33,17 @@ const PATHS: Record<DIconName, string> = {
   // the clock turned back
   history: '<path d="M3.8 12a8.2 8.2 0 1 0 2.4-5.8"/><path d="M3.5 4v4h4"/><path d="M12 8v4.2l2.8 1.8"/>',
   profile: '<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/>',
+  // the shift: a clock face with the hand at "now", inside the day's sun
+  today: '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 2"/>',
+  // a heading arrow, the shape every maps app draws for "go"
+  navigate: '<path d="M4.5 11.2 19.5 4.5l-6.7 15-1.9-6.4z"/>',
+  phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5Z"/>',
+  chat: '<path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12Z"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  "arrow-right": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  alert: '<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.2M12 17h.01"/>',
+  check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
 };
 
 export default function DIcon({ name, size = 20 }: { name: DIconName; size?: number }) {

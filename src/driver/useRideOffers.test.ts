@@ -1,14 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-const state: { open: unknown[] } = { open: [] };
+const state: { open: unknown[]; error: string | null; permission: string } = { open: [], error: null, permission: "default" };
 let polls = 0;
 
 vi.mock("./lib/driver", async (orig) => ({
   ...(await orig<typeof import("./lib/driver")>()),
-  loadOpen: () => { polls++; return Promise.resolve({ jobs: state.open, error: null }); },
+  loadOpen: () => { polls++; return Promise.resolve({ jobs: state.error ? [] : state.open, error: state.error }); },
   claimRide: () => Promise.resolve({ ok: true, rideId: "r1" }),
 }));
+
+vi.mock("./lib/notify", () => ({ alertPermission: () => state.permission }));
 
 import { useRideOffers } from "./useRideOffers";
 
@@ -25,7 +27,7 @@ function setVisibility(value: "visible" | "hidden") {
   document.dispatchEvent(new Event("visibilitychange"));
 }
 
-beforeEach(() => { state.open = []; polls = 0; vi.useFakeTimers(); });
+beforeEach(() => { state.open = []; state.error = null; state.permission = "default"; polls = 0; vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); setVisibility("visible"); });
 
 describe("Watching the pool", () => {
@@ -79,5 +81,75 @@ describe("Watching the pool", () => {
     act(() => setVisibility("visible"));
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(polls).toBeGreaterThan(asleep);
+  });
+
+  // The pool tab's badge. Unknown is not zero: offline, before the first
+  // look, and after a failed read, there is no count to show.
+  it("counts the open rides that fit the car, and only when it knows", async () => {
+    state.open = [job("a"), { ...job("b"), vehicleClass: "sprinter" }, { ...job("c"), vehicleClass: "sedan" }];
+    const { result, rerender } = renderHook(({ on }) => useRideOffers(on, "sedan"), { initialProps: { on: true } });
+    expect(result.current.openCount).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(result.current.openCount).toBe(2); // the Sprinter booking is not this car's
+
+    state.error = "network request failed";
+    await act(async () => { await vi.advanceTimersByTimeAsync(12_000); });
+    expect(result.current.openCount).toBeNull();
+
+    rerender({ on: false });
+    expect(result.current.openCount).toBeNull();
+  });
+
+  // Opened from a tapped notification (/drive?offer=<id>): the one ride
+  // the driver came for goes up, even though the first look adopts the
+  // backlog silently.
+  it("puts up the ride the portal was opened for", async () => {
+    state.open = [job("old"), job("wanted")];
+    const { result } = renderHook(() => useRideOffers(true, null, "wanted"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(result.current.offer?.id).toBe("wanted");
+  });
+
+  it("puts up nothing when the ride it was opened for has gone", async () => {
+    state.open = [job("old")];
+    const { result } = renderHook(() => useRideOffers(true, null, "taken"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(result.current.offer).toBeNull();
+  });
+
+  // Tapped while the portal is alive: the lapsed offer comes back up.
+  it("reopens a lapsed offer from its notification", async () => {
+    const { result } = renderHook(() => useRideOffers(true));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    state.open = [job("new")];
+    await act(async () => { await vi.advanceTimersByTimeAsync(12_000); });
+    act(() => result.current.dismiss());
+    expect(result.current.offer).toBeNull();
+    expect(result.current.missed?.id).toBe("new");
+
+    act(() => result.current.reopen("new"));
+    expect(result.current.offer?.id).toBe("new");
+    expect(result.current.missed).toBeNull();
+    // and a ride the pool no longer holds stays down
+    act(() => result.current.dismiss());
+    act(() => result.current.reopen("gone"));
+    expect(result.current.offer).toBeNull();
+  });
+
+  // With notifications allowed there IS someone behind another app to
+  // reach, so the watch keeps going for longer — and still stops.
+  it("keeps watching longer in the background once notifications can reach the driver", async () => {
+    state.permission = "granted";
+    renderHook(() => useRideOffers(true));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    act(() => setVisibility("hidden"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(300_000); });
+    const fiveMinutesIn = polls;
+    await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+    expect(polls).toBeGreaterThan(fiveMinutesIn); // past the plain two minutes
+    await act(async () => { await vi.advanceTimersByTimeAsync(600_000); });
+    const asleep = polls;
+    await act(async () => { await vi.advanceTimersByTimeAsync(300_000); });
+    expect(polls).toBe(asleep);
   });
 });

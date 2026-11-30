@@ -1,76 +1,68 @@
-// History — the receipt drawer.
+// History — the receipt drawer, a month at a time.
 //
 // Drivers open this for one reason: disputes. "I did that Arikok run on
-// Tuesday and I wasn't paid." Everything here follows from that one
-// sentence, and the flat list this replaced answered almost none of it.
+// Tuesday the 17th and I wasn't paid." It used to answer that with one
+// list that grew sixty rides at a time — "Show earlier trips", again and
+// again, each tap re-reading everything already on screen — so a dispute
+// about September meant scrolling through October and November to reach
+// it, and the bottom of the list was wherever a driver gave up.
 //
-//  · They arrive knowing a PLACE, not a date — "the Arikok run" — so
-//    there is a search box, and it matches either end of the route, the
-//    car, or the booking reference.
-//  · They are arguing about a PERIOD, so the rides are banded by month
-//    with the month's own count and total on the band. A dispute about
-//    August is settled by a line that says August.
-//  · They want to see the RIDE, not a summary of it — the guest, the
-//    fare, the commission that came off it. Every row opens.
+// It is built around the MONTH now, because that is the unit a payout is
+// argued in:
 //
-// Two drawers, not four. The brief asks for upcoming / active / completed
-// / cancelled; the first two already have a home — upcoming IS the roster
-// and active is the bar pinned above the tabs from anywhere in the portal
-// — and rebuilding them here would be the second version of a screen this
-// portal already has. What has no other home is work that is FINISHED,
-// and that comes in two kinds: driven, and called off.
+//  · ‹ and › walk the months (PeriodBar, the same control the roster and
+//    Earnings use), opening on this one. Each month is one range read
+//    (loadCompletedRange / loadCancelledRange) — what that month holds,
+//    nothing more, and the month is in the address (?month=2026-09), so
+//    opening a ride and coming back lands on the same month.
+//  · The month is summed at the top — rides, what they paid the driver,
+//    and the average — and drawn as a calendar, each day that had work
+//    marked with its count. Tapping a day jumps to it. "Tuesday the 17th"
+//    is one tap, not a scroll.
+//  · Search finds a place, a car, a guest or a booking reference inside
+//    the month. A search that misses offers the month before, keeping the
+//    words, because "the Arikok run" is often a month further back than
+//    the driver thinks.
+//  · Rides are grouped by the day they were booked for, newest first.
+//    Cancelled ones stay on their day — the record of what was called off
+//    is part of the argument — but drawn quietly, and never counted in a
+//    total: a ride that was called off paid nothing.
 //
-// The list is also finite and says so. It used to ask for 60 rides and
-// render them with nothing to say whether that was all of them, which for
-// a driver two months into a busy season is the difference between "I was
-// never paid" and "I scrolled to the bottom of a page."
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+// Money is the driver's pay only, as everywhere in the portal: never the
+// guest's fare, never Cabby's share.
+//
+// Two failures, said as failures. The finished rides could not be read:
+// the month is not shown at all, rather than shown empty — "no trips in
+// August" over a read that failed is the sentence that starts the
+// argument this screen exists to end. Only the cancelled ones failed: the
+// month shows, with a line saying the called-off rides are missing.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import RideRow from "../RideRow";
+import PeriodBar from "../PeriodBar";
 import DIcon from "../Icons";
-import { loadCancelled, loadCompleted, type AssignedJob, type DriverProfile } from "../lib/driver";
+import { jobTime } from "../JobCard";
 import {
-  formatDate, formatTime, arubaDayOf, ARUBA_OFFSET_MINUTES, todayInAruba, addDays,
+  loadCancelledRange, loadCompletedRange, monthBounds,
+  type AssignedJob, type DriverProfile,
+} from "../lib/driver";
+import {
+  todayInAruba, arubaDayOf, addMonths, monthDays, dayOfMonth, weekdayShort, weekdayLong, monthShort,
   MONTHS_LONG,
 } from "../../lib/datetime";
 
-/** How many finished rides to ask for, and how much further each tap goes. */
-const PAGE = 60;
+const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
 
-/** Aruba's wall-clock time for a stored instant. */
-function arubaTime(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const t = new Date(iso).getTime();
-  if (isNaN(t)) return "";
-  return formatTime(new Date(t + ARUBA_OFFSET_MINUTES * 60_000).toISOString().slice(11, 16));
-}
-
-/** "Today · 11:20 AM", "Yesterday · 9:05 AM", else the full date. */
-function whenLabel(iso: string | null | undefined): string {
-  const date = arubaDayOf(iso);
-  if (!date) return "—";
-  const today = todayInAruba();
-  const day =
-    date === today ? "Today"
-    : date === addDays(today, -1) ? "Yesterday"
-    : formatDate(date);
-  return `${day} · ${arubaTime(iso)}`;
-}
-
-/** "August 2026" — the band a ride files under. */
-function monthOf(iso: string | null | undefined): string {
-  const date = arubaDayOf(iso);
-  if (!date) return "Undated";
-  return `${MONTHS_LONG[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
+/** "November" — the month's own name, for sentences about it. */
+function monthName(iso: string): string {
+  return MONTHS_LONG[Number(iso.slice(5, 7)) - 1];
 }
 
 /**
- * Does this ride answer what was typed?
- *
- * Deliberately generous: either end of the route, the car, and the
- * booking reference, matched case-insensitively anywhere in the string.
- * A driver looking for "arikok" should not have to know whether we filed
- * it as "Arikok National Park".
+ * Does this ride answer what was typed? Deliberately generous: either end
+ * of the route, the car, the guest and the booking reference, anywhere in
+ * the string. A driver looking for "arikok" should not have to know we
+ * filed it as "Arikok National Park".
  */
 function matches(job: AssignedJob, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -79,148 +71,173 @@ function matches(job: AssignedJob, query: string): boolean {
     .some((v) => (v ?? "").toLowerCase().includes(q));
 }
 
-type Drawer = "completed" | "cancelled";
+/** The day a ride is filed under — the day it was booked for, which is
+    the axis the month was read on (see loadCompletedRange). */
+const dayOf = (j: AssignedJob) => arubaDayOf(j.scheduledAt) || arubaDayOf(j.completedAt);
+
+interface Month {
+  done: AssignedJob[];
+  gone: AssignedJob[];
+  /** the cancelled rides could not be read — the month is still shown */
+  goneFailed: string | null;
+}
 
 export default function History({ driver }: { driver: DriverProfile }) {
   const navigate = useNavigate();
-  const [drawer, setDrawer] = useState<Drawer>("completed");
-  const [rides, setRides] = useState<AssignedJob[] | null>(null);
-  const [limit, setLimit] = useState(PAGE);
-  /** true while a "show more" is in flight, so the button can say so */
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [query, setQuery] = useState("");
-  /**
-   * The drawer could not be read — which is not "No trips yet". The error
-   * used to be destructured away, so a driver opening History to settle
-   * a dispute on hotel wifi was told they had never completed a trip:
-   * the exact sentence that starts the argument this screen exists to
-   * end. Same rule as the roster and the pool.
-   */
-  const [failed, setFailed] = useState<string | null>(null);
-  /** a "show more" that did not land — the page already shown stays */
-  const [moreFailed, setMoreFailed] = useState<string | null>(null);
-  /** bumped by "Try again" */
-  const [attempt, setAttempt] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const today = todayInAruba();
+  const thisMonth = today.slice(0, 7);
+  const raw = params.get("month") ?? "";
+  // never ahead of this month: nothing has been driven there yet
+  const month = /^\d{4}-\d{2}$/.test(raw) && raw <= thisMonth ? raw : thisMonth;
+  const cursor = `${month}-01`;
 
-  const load = useCallback(
-    (want: number) => (drawer === "completed"
-      ? loadCompleted(driver.id, want)
-      : loadCancelled(driver.id, want)),
-    [driver.id, drawer],
-  );
+  const [data, setData] = useState<Month | null>(null);
+  /** the finished rides could not be read — not "no trips" */
+  const [failed, setFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [query, setQuery] = useState("");
+  const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let stale = false;
-    setRides(null);
+    setData(null);
     setFailed(null);
-    setMoreFailed(null);
-    setLimit(PAGE);
-    void load(PAGE).then(({ jobs, error }) => {
+    const { from, to } = monthBounds(cursor);
+    void Promise.all([
+      loadCompletedRange(driver.id, from, to),
+      loadCancelledRange(driver.id, from, to),
+    ]).then(([done, gone]) => {
       if (stale) return;
-      setFailed(error);
-      setRides(jobs);
+      if (done.error) { setFailed(done.error); return; }
+      // A ride called off for a date still AHEAD is not history yet: it is
+      // on the roster, marked cancelled, and home says "don't drive to it".
+      // Listing it here put tomorrow at the top of a record of the past.
+      const now = Date.now();
+      const behind = gone.jobs.filter((j) => !j.scheduledAt || new Date(j.scheduledAt).getTime() <= now);
+      setData({ done: done.jobs, gone: behind, goneFailed: gone.error });
     });
     return () => { stale = true; };
-  }, [load, attempt]);
+  }, [driver.id, cursor, attempt]);
 
-  /** There may be more behind this page — ask for the next one. */
-  async function more() {
-    setLoadingMore(true);
-    setMoreFailed(null);
-    const want = limit + PAGE;
-    const { jobs, error } = await load(want);
-    setLoadingMore(false);
-    // A failed page is not a shorter list: replacing the rides with []
-    // would empty the screen, and keeping a short answer would read as
-    // "that's every trip". Keep what is shown and say the next page failed.
-    if (error) { setMoreFailed(error); return; }
-    setRides(jobs);
-    setLimit(want);
+  const goMonth = useCallback((iso: string) => {
+    const m = iso.slice(0, 7);
+    setParams(m === thisMonth ? {} : { month: m }, { replace: true });
+  }, [setParams, thisMonth]);
+
+  const found = useMemo(() => {
+    const done = (data?.done ?? []).filter((r) => matches(r, query));
+    const gone = (data?.gone ?? []).filter((r) => matches(r, query));
+    return { done, gone };
+  }, [data, query]);
+
+  /** the month's days, newest first, each with its rides newest first */
+  const days = useMemo(() => {
+    const m = new Map<string, AssignedJob[]>();
+    for (const r of [...found.done, ...found.gone]) {
+      const d = dayOf(r);
+      if (!d) continue;
+      const bucket = m.get(d);
+      if (bucket) bucket.push(r); else m.set(d, [r]);
+    }
+    for (const rides of m.values()) {
+      rides.sort((a, b) => String(b.scheduledAt ?? "").localeCompare(String(a.scheduledAt ?? "")));
+    }
+    return [...m.entries()].sort(([a], [b]) => b.localeCompare(a));
+  }, [found]);
+
+  // the month as a whole, for the summary and the calendar — the search
+  // narrows the list, not what the month was
+  const allDone = data?.done ?? [];
+  const earned = allDone.reduce((s, r) => s + (r.payoutUsd ?? 0), 0);
+  const perDay = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of allDone) {
+      const d = dayOf(r);
+      if (d) m.set(d, (m.get(d) ?? 0) + 1);
+    }
+    return m;
+    // allDone is data.done; the month's read is what changes it
+  }, [data]);
+  const busiest = Math.max(0, ...perDay.values());
+
+  /** jump to a day in the list, and put focus on its heading */
+  function jump(d: string) {
+    setQuery("");
+    // after the search clears and the list re-renders with every day
+    requestAnimationFrame(() => {
+      const el = list.current?.querySelector<HTMLElement>(`[data-day="${d}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      el.focus({ preventScroll: true });
+    });
   }
 
-  const found = useMemo(() => (rides ?? []).filter((r) => matches(r, query)), [rides, query]);
-
-  /** the rides banded by month, newest month first — loadCompleted
-      already returns them newest-first, so insertion order is the order */
-  const months = useMemo(() => {
-    const m = new Map<string, AssignedJob[]>();
-    for (const r of found) {
-      const key = monthOf(drawer === "completed" ? r.completedAt ?? r.scheduledAt : r.scheduledAt);
-      const band = m.get(key);
-      if (band) band.push(r); else m.set(key, [r]);
-    }
-    return [...m.entries()];
-  }, [found, drawer]);
-
-  const total = found.reduce((s, r) => s + (r.payoutUsd ?? 0), 0);
-  /** a short page means the database had nothing more to give */
-  const exhausted = rides !== null && rides.length < limit;
+  const name = monthName(cursor);
+  const loading = data === null && failed === null;
 
   return (
     <div className="drv-view">
       <div className="drv-pad">
-        <div className="kick">History</div>
-        <h1 className="big">
-          {drawer === "completed" ? "Completed." : "Called off."}
-        </h1>
+        <header className="drv-pagehead">
+          <h1 className="drv-hi">History</h1>
+          <p className="drv-date">Every ride you've driven, a month at a time.</p>
+        </header>
 
-        <div className="drv-seg drv-span" role="group" aria-label="Which history">
-          <button
-            type="button" className={drawer === "completed" ? "on" : ""}
-            aria-pressed={drawer === "completed"} onClick={() => setDrawer("completed")}
-          >Completed</button>
-          <button
-            type="button" className={drawer === "cancelled" ? "on" : ""}
-            aria-pressed={drawer === "cancelled"} onClick={() => setDrawer("cancelled")}
-          >Cancelled</button>
-        </div>
-
-        {/* The figures and the search are the aside: above the list on a
-            phone, beside it on a desk (THE COLUMNS), where a receipt list
-            the width of the page would be a row of words and a gap. */}
         <div className="drv-cols">
-          {!failed && rides !== null && rides.length > 0 && (
-            <aside className="drv-aside" aria-label="Find a trip">
-              <div className="drv-stats">
-                <div className="drv-srow">
-                  <div className="drv-scell">
-                    <div className="drv-sk">{query ? "Trips found" : "Trips shown"}</div>
-                    <div className="drv-sv">{found.length}</div>
-                  </div>
-                  <div className="drv-scell">
-                    {/* A cancelled ride paid nothing, and a column headed
-                        "Paid for them" reading $0 invites the question it
-                        was supposed to answer. */}
-                    <div className="drv-sk">{drawer === "completed" ? "Paid for them" : "Would have paid"}</div>
-                    <div className="drv-sv"><small>$</small>{Math.round(total).toLocaleString("en-US")}</div>
-                  </div>
-                </div>
-              </div>
+          <aside className="drv-aside drv-hside" aria-label={`${name} at a glance`}>
+            <PeriodBar cursor={cursor} period="month" onChange={goMonth} onBack={() => goMonth(today)} latest={today} />
 
-              <div className="drv-find">
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search a place, a car, a reference"
-                  aria-label={drawer === "completed" ? "Search your completed trips" : "Search your cancelled rides"}
+            {failed ? null : (
+              <>
+                <dl className="drv-msum" aria-busy={loading}>
+                  <div>
+                    <dt>Rides</dt>
+                    <dd>{loading ? "—" : allDone.length}</dd>
+                  </div>
+                  <div>
+                    <dt>You earned</dt>
+                    <dd>{loading ? "—" : usd(earned)}</dd>
+                  </div>
+                  <div>
+                    <dt>Per ride</dt>
+                    <dd>{loading || allDone.length === 0 ? "—" : usd(earned / allDone.length)}</dd>
+                  </div>
+                </dl>
+
+                <MonthGrid
+                  cursor={cursor}
+                  today={today}
+                  perDay={loading ? null : perDay}
+                  busiest={busiest}
+                  onPick={jump}
                 />
-                {query && (
-                  <button type="button" onClick={() => setQuery("")} aria-label="Clear the search"><DIcon name="close" size={18} /></button>
-                )}
-              </div>
-            </aside>
-          )}
 
-          <div className="drv-main">
-            {rides === null ? (
-              <div className="drv-empty" aria-busy="true"><p className="et">Loading your trips.</p></div>
-            ) : failed ? (
-              // Not "no trips" — the drawer could not be read at all.
+                <div className="drv-find">
+                  <DIcon name="search" size={18} />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={`Search ${name}`}
+                    aria-label={`Search your rides in ${name}`}
+                    enterKeyHint="search"
+                  />
+                  {query && (
+                    <button type="button" onClick={() => setQuery("")} aria-label="Clear the search"><DIcon name="close" size={18} /></button>
+                  )}
+                </div>
+              </>
+            )}
+          </aside>
+
+          <div className="drv-main" ref={list}>
+            {failed ? (
+              // Not "no trips" — the month could not be read at all.
               <div className="drv-empty" role="alert">
-                <div className="es">Can't read your trips.</div>
+                <div className="es">Can't read your rides for {name}.</div>
                 <p className="et">
-                  Every trip you've driven is still on record — this portal just can't load them.
+                  Every ride you've driven is still on record — this portal just can't load them.
                   Check your signal, then try again.
                 </p>
                 <p className="et mono">{failed}</p>
@@ -228,78 +245,133 @@ export default function History({ driver }: { driver: DriverProfile }) {
                   Try again
                 </button>
               </div>
-            ) : rides.length === 0 ? (
-              <div className="drv-empty">
-                <div className="es">{drawer === "completed" ? "No trips yet." : "Nothing cancelled."}</div>
-                <p className="et">
-                  {drawer === "completed"
-                    ? "Every completed job lands here with its fare, as your own record."
-                    : "No ride of yours has been called off. They land here when one is."}
-                </p>
-              </div>
-            ) : found.length === 0 ? (
-              // Not "no trips" — the drawer is full, this search just missed.
-              <div className="drv-empty">
-                <div className="es">Nothing matches “{query}”.</div>
-                <p className="et">Try a place name, the car, or the booking reference.</p>
+            ) : loading ? (
+              <div className="drv-agenda-load" aria-busy="true">
+                <span className="sr-only">Loading {name}.</span>
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="sk-row" aria-hidden="true">
+                    <span className="sk sk-time" /><span className="sk sk-body" />
+                  </div>
+                ))}
               </div>
             ) : (
               <>
-                {months.map(([month, list]) => (
-                  <section key={month}>
-                    <div className="drv-band">
-                      <span className="bk">{month}</span>
-                      <span className="bn">{list.length}</span>
-                      <span className="bv">
-                        ${Math.round(list.reduce((s, r) => s + (r.payoutUsd ?? 0), 0)).toLocaleString("en-US")}
-                      </span>
-                    </div>
-                    {list.map((r) => (
-                      <RideRow
-                        key={r.id}
-                        job={r}
-                        mark={(r.contactName || "·").trim().charAt(0).toUpperCase()}
-                        meta={[
-                          whenLabel(drawer === "completed" ? r.completedAt ?? r.scheduledAt : r.scheduledAt),
-                          r.vehicle,
-                          drawer === "cancelled" ? "Cancelled" : null,
-                        ].filter(Boolean).join(" · ")}
-                        onOpen={() => navigate(`/drive/ride/${r.id}`)}
-                      />
-                    ))}
-                  </section>
-                ))}
-
-                {moreFailed && (
+                {data?.goneFailed && (
                   <div className="drv-refused" role="alert">
-                    <div className="rk">Couldn't load earlier trips</div>
-                    <p>The trips above are all still here. Check your signal and try again.</p>
+                    <div className="rk">Cancelled rides didn't load</div>
+                    <p>Everything you drove in {name} is here; a ride that was called off may be missing.</p>
                   </div>
                 )}
-                {/* Say where the bottom is. A list that just stops is a list a
-                    driver has to guess the end of. */}
-                {exhausted ? (
-                  <p className="sub foot" style={{ marginTop: 20 }}>
-                    {drawer === "completed"
-                      ? "That's every trip you've completed."
-                      : "That's every ride that was called off."}
-                  </p>
+
+                {allDone.length === 0 && (data?.gone.length ?? 0) === 0 ? (
+                  <div className="drv-empty quiet">
+                    <div className="es">No rides in {name}.</div>
+                    <button type="button" className="drv-inline go" onClick={() => goMonth(addMonths(cursor, -1))}>
+                      Look in {monthName(addMonths(cursor, -1))}
+                    </button>
+                  </div>
+                ) : days.length === 0 ? (
+                  // the month is full, this search just missed
+                  <div className="drv-empty quiet">
+                    <div className="es">Nothing in {name} matches “{query}”.</div>
+                    <button type="button" className="drv-inline go" onClick={() => goMonth(addMonths(cursor, -1))}>
+                      Look in {monthName(addMonths(cursor, -1))}
+                    </button>
+                  </div>
                 ) : (
-                  <button
-                    type="button"
-                    className="drv-cta ghost"
-                    style={{ marginTop: 20 }}
-                    disabled={loadingMore}
-                    onClick={() => void more()}
-                  >
-                    {loadingMore ? "…" : "Show earlier trips"}
-                  </button>
+                  days.map(([d, rides]) => {
+                    const paid = rides.filter((r) => r.status === "completed");
+                    return (
+                      <section key={d} className="drv-hday" aria-label={`${weekdayShort(d)} ${dayOfMonth(d)} ${monthShort(d)}`}>
+                        <h2 className="hd-head" data-day={d} tabIndex={-1}>
+                          <span className="hd-d">
+                            <span className="hd-n num">{dayOfMonth(d)}</span>
+                            <span className="hd-w">{d === today ? "Today" : weekdayLong(d)}</span>
+                          </span>
+                          <span className="hd-f">
+                            {paid.length} ride{paid.length === 1 ? "" : "s"} · {usd(paid.reduce((s, r) => s + (r.payoutUsd ?? 0), 0))}
+                          </span>
+                        </h2>
+                        {rides.map((r) => (
+                          <RideRow
+                            key={r.id}
+                            job={r}
+                            mark={jobTime(r.scheduledAt)}
+                            off={r.status === "cancelled"}
+                            // who and which booking — the two things a payout
+                            // dispute is settled with (the car is on the ride)
+                            meta={[
+                              r.status === "cancelled" ? "Called off" : null,
+                              r.contactName,
+                              r.bookingRef,
+                            ].filter(Boolean).join(" · ")}
+                            onOpen={() => navigate(`/drive/ride/${r.id}`)}
+                          />
+                        ))}
+                      </section>
+                    );
+                  })
+                )}
+
+                {days.length > 0 && (
+                  <p className="sub foot drv-hend">
+                    {query ? `Rides in ${name} that match “${query}”.` : `That's every ride booked for ${name}.`}
+                  </p>
                 )}
               </>
             )}
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+interface GridProps {
+  cursor: string;
+  today: string;
+  /** rides per day, or null while the month is still loading */
+  perDay: Map<string, number> | null;
+  busiest: number;
+  onPick: (day: string) => void;
+}
+
+/**
+ * The month as a calendar: one cell a day, Monday first. A day that had
+ * work is a button (its count in its label), its ground one of three steps of
+ * the blue by how full it was (one hue, light to dark — the dataviz
+ * sequential rule); a day without is a plain date, not a control, because
+ * a tap there would jump to nothing.
+ */
+function MonthGrid({ cursor, today, perDay, busiest, onPick }: GridProps) {
+  const days = monthDays(cursor);
+  const lead = (new Date(`${days[0]}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
+  const step = (n: number) => (busiest <= 1 ? 1 : n / busiest > 0.66 ? 3 : n / busiest > 0.33 ? 2 : 1);
+  return (
+    <div className="drv-mgrid" role="group" aria-label="Jump to a day">
+      {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((w) => <span key={w} className="mg-w" aria-hidden="true">{w}</span>)}
+      {Array.from({ length: lead }, (_, i) => <span key={`l${i}`} className="mg-pad" aria-hidden="true" />)}
+      {days.map((d) => {
+        const n = perDay?.get(d) ?? 0;
+        const cls = `mg-d${d === today ? " now" : ""}${d > today ? " ahead" : ""}`;
+        return n > 0 ? (
+          <button
+            key={d}
+            type="button"
+            className={`${cls} has s${step(n)}`}
+            onClick={() => onPick(d)}
+            aria-label={`${weekdayShort(d)} ${dayOfMonth(d)}: ${n} ride${n === 1 ? "" : "s"}`}
+          >
+            <span className="mg-n">{dayOfMonth(d)}</span>
+          </button>
+        ) : (
+          <span key={d} className={cls} aria-hidden="true"><span className="mg-n">{dayOfMonth(d)}</span></span>
+        );
+      })}
+      <p className="mg-key">
+        <span className="mg-sw s1" aria-hidden="true" /><span className="mg-sw s2" aria-hidden="true" /><span className="mg-sw s3" aria-hidden="true" />
+        Days you drove — the darker, the busier. Tap one to jump to it.
+      </p>
     </div>
   );
 }

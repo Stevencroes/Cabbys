@@ -10,7 +10,9 @@
 // nobody has configured for it. It stands down while the portal is
 // behind another app — see BACKGROUND_GRACE_MS.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { claimRide, loadOpen, type OpenJob } from "./lib/driver";
+import { carFits, claimRide, loadOpen, type OpenJob, type VehicleClass } from "./lib/driver";
+import { claimRefusal } from "./shift";
+import { alertPermission } from "./lib/notify";
 
 const POLL_MS = 12_000;
 /**
@@ -27,6 +29,18 @@ const POLL_MS = 12_000;
  * is long enough to cover that and short enough to stop a pocket.
  */
 const BACKGROUND_GRACE_MS = 120_000;
+/**
+ * The same watch, for a driver who has allowed notifications.
+ *
+ * The two minutes above were set when an offer could only reach somebody
+ * looking at the portal, so behind another app there was nobody to
+ * interrupt. With notifications on there is: the offer goes to the lock
+ * screen and the shade (lib/notify.ts). Ten minutes covers a long Maps
+ * session or a coffee; past that the browser has usually suspended the
+ * page anyway (iOS does it within seconds), and only server push could
+ * reach the driver — which this is not.
+ */
+const NOTIFYING_GRACE_MS = 600_000;
 /**
  * After the 20-second offer lapses, the job stays reachable in a slim bar
  * for another minute and a half. Twenty seconds is the right length for a
@@ -47,10 +61,37 @@ export interface OfferState {
   accept: (job?: OpenJob) => Promise<OpenJob | null>;
   dismiss: () => void;
   clearMissed: () => void;
+  /** a ride the driver came back for — from a notification — put back up */
+  reopen: (rideId: string) => void;
+  /**
+   * How many open rides fit this driver's car, as of the last look. Null
+   * when that is not known — offline (nobody is looking), before the first
+   * look, or when the pool could not be read — never a 0 that only means
+   * "didn't ask".
+   */
+  openCount: number | null;
 }
 
-export function useRideOffers(online: boolean): OfferState {
+/**
+ * `vehicleClass` — only rides this driver's car can serve are offered. The
+ * pool view already filters by class once docs/driver-matching-schema.sql
+ * has run; this keeps an offer for a Sprinter off a sedan's screen even
+ * before it has, and a driver with no class set is offered nothing.
+ */
+export function useRideOffers(
+  online: boolean,
+  vehicleClass: VehicleClass | null = null,
+  /** a ride id the portal was opened for (a tapped notification, /drive?offer=) */
+  wanted: string | null = null,
+): OfferState {
   const [offer, setOffer] = useState<OpenJob | null>(null);
+  const [openCount, setOpenCount] = useState<number | null>(null);
+  /** the last pool read, so a tapped notification can find its ride */
+  const last = useRef<OpenJob[]>([]);
+  const want = useRef(wanted);
+  /** the offer on screen, readable from a callback without re-creating it */
+  const showing = useRef<OpenJob | null>(null);
+  showing.current = offer;
   const [missed, setMissed] = useState<OpenJob | null>(null);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
@@ -58,7 +99,7 @@ export function useRideOffers(online: boolean): OfferState {
   const known = useRef<Set<string> | null>(null);
 
   useEffect(() => {
-    if (!online) { setOffer(null); setMissed(null); known.current = null; return; }
+    if (!online) { setOffer(null); setMissed(null); setOpenCount(null); known.current = null; return; }
 
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -79,14 +120,25 @@ export function useRideOffers(online: boolean): OfferState {
       if (stopped) return;
       if (document.visibilityState === "visible") seenAt = Date.now();
       // asleep in a pocket: stand down until something looks at us again
-      if (Date.now() - seenAt > BACKGROUND_GRACE_MS) return;
+      const grace = alertPermission() === "granted" ? NOTIFYING_GRACE_MS : BACKGROUND_GRACE_MS;
+      if (Date.now() - seenAt > grace) return;
 
-      const { jobs } = await loadOpen();
+      const { jobs: all, error } = await loadOpen();
       if (stopped) return;
+      const jobs = all.filter((j) => carFits(vehicleClass, j));
+      last.current = jobs;
+      // unread is not empty: a failed read leaves the count unknown
+      setOpenCount(error ? null : jobs.length);
 
       if (known.current === null) {
-        // first sweep: adopt the backlog silently, offer nothing
+        // first sweep: adopt the backlog silently, offer nothing — except
+        // the one ride the driver opened the portal FOR, from a tapped
+        // notification. If it has gone (taken, or cancelled) there is
+        // nothing to put up, and the pool says what is left.
         known.current = new Set(jobs.map((j) => j.id));
+        const asked = want.current ? jobs.find((j) => j.id === want.current) : undefined;
+        want.current = null;
+        if (asked) setOffer(asked);
       } else {
         const fresh = jobs.find((j) => !known.current!.has(j.id));
         for (const j of jobs) known.current.add(j.id);
@@ -102,7 +154,7 @@ export function useRideOffers(online: boolean): OfferState {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [online]);
+  }, [online, vehicleClass]);
 
   // Dismissing hands the job to the grace bar rather than dropping it.
   const dismiss = useCallback(() => {
@@ -111,6 +163,21 @@ export function useRideOffers(online: boolean): OfferState {
   }, []);
 
   const clearMissed = useCallback(() => setMissed(null), []);
+
+  /**
+   * The driver tapped the notification for this ride. It may still be the
+   * offer on screen, it may have lapsed into the grace bar, or the bar may
+   * have retired it while they were away — in which case the last pool
+   * read still knows it. A ride in none of those is gone, and nothing is
+   * put up for it.
+   */
+  const reopen = useCallback((rideId: string) => {
+    if (showing.current) return; // an offer is already up; one decision at a time
+    const back = last.current.find((j) => j.id === rideId);
+    if (!back) return;
+    setOffer(back);
+    setMissed((m) => (m?.id === rideId ? null : m));
+  }, []);
 
   // the grace bar retires itself
   useEffect(() => {
@@ -130,13 +197,9 @@ export function useRideOffers(online: boolean): OfferState {
 
     if (res.ok) { setOffer(null); setMissed(null); return target; }
     if (res.error === "already_taken") { setOffer(null); setMissed(null); return null; }
-    setRefused(
-      res.error === "not_approved"
-        ? "Your account isn't approved to take jobs yet."
-        : res.detail ?? "The claim was refused.",
-    );
+    setRefused(claimRefusal(res.error, res.detail));
     return null;
   }, [offer]);
 
-  return { offer, missed, busy, refused, accept, dismiss, clearMissed };
+  return { offer, missed, busy, refused, accept, dismiss, clearMissed, reopen, openCount };
 }

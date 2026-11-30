@@ -8,7 +8,7 @@
 //    tapping at the same moment cannot both win.
 import { supabase } from "../../lib/supabase";
 import { driverPayoutUsd, rowSeatsUsd } from "../../lib/quote";
-import { arubaInstant } from "../../lib/datetime";
+import { addMonths, arubaInstant } from "../../lib/datetime";
 import { vehicleDisplayName } from "../../data/vehicles";
 import {
   DOC_MAX_BYTES, documentPath,
@@ -42,6 +42,37 @@ export interface DriverProfile {
   rating: number | null;
   tripsCount: number;
   isOnline: boolean;
+  /** sedan | suv | transit | sprinter, set by an operator; null until it
+      is. Decides which open rides this driver sees and may claim (see
+      docs/driver-matching-schema.sql). */
+  vehicleClass: VehicleClass | null;
+}
+
+export const VEHICLE_CLASSES = ["sedan", "suv", "transit", "sprinter"] as const;
+export type VehicleClass = (typeof VEHICLE_CLASSES)[number];
+
+/** The class a ride asked for, from whichever column its insert tier wrote
+    — the TypeScript twin of public.ride_vehicle_class(). */
+export function rideVehicleClass(cls: unknown, type: unknown): string | null {
+  const pick = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().toLowerCase() : null);
+  return pick(cls) ?? pick(type);
+}
+
+function toVehicleClass(v: unknown): VehicleClass | null {
+  const c = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return (VEHICLE_CLASSES as readonly string[]).includes(c) ? (c as VehicleClass) : null;
+}
+
+/**
+ * Can this driver take this ride? The pool view already filters by class
+ * once docs/driver-matching-schema.sql has run; this is the same rule on
+ * the client, so a stale list or an offer can't put a Sprinter booking in
+ * front of a sedan. A ride with no class on record matches anyone, as in
+ * SQL. A driver with no class set matches nothing.
+ */
+export function carFits(driverClass: VehicleClass | null, job: Pick<OpenJob, "vehicleClass">): boolean {
+  if (!job.vehicleClass) return true;
+  return driverClass !== null && job.vehicleClass === driverClass;
 }
 
 /** A claimable job. Deliberately has no passenger contact and no pin. */
@@ -52,6 +83,8 @@ export interface OpenJob {
   pickup: string;
   dropoff: string;
   vehicle: string | null;
+  /** the class id the guest booked ("sedan"…), for matching to a driver */
+  vehicleClass: string | null;
   passengers: number | null;
   luggage: number | null;
   childSeats: number | null;
@@ -127,6 +160,7 @@ function toOpen(r: Row): OpenJob {
     dropoff: str(r.dropoff_location),
     // the guest-facing name, not the stored id (see vehicleDisplayName)
     vehicle: vehicleDisplayName(nStr(r.vehicle_class) ?? nStr(r.vehicle_type)),
+    vehicleClass: rideVehicleClass(r.vehicle_class, r.vehicle_type),
     passengers: nNum(r.passengers_count),
     luggage: nNum(r.luggage_count),
     childSeats: nNum(r.child_seats),
@@ -303,6 +337,7 @@ export function toDriverProfile(r: Row, uid: string): DriverProfile {
     rating: nNum(r.rating),
     tripsCount: nNum(r.trips_count) ?? 0,
     isOnline: r.is_online === true,
+    vehicleClass: toVehicleClass(r.vehicle_class),
   };
 }
 
@@ -457,6 +492,67 @@ export async function loadCompleted(driverId: string, limit = 60): Promise<JobLi
 }
 
 /**
+ * One stretch of the calendar, by when each ride was BOOKED FOR.
+ *
+ * History used to ask loadCompleted for 60 rides, then 120, then 180 as
+ * a driver kept tapping "Show earlier trips" — every tap re-reading every
+ * ride already on screen, and a dispute about March meaning a scroll
+ * through everything since. It reads one month at a time now, so a page
+ * costs what the month holds and nothing more.
+ *
+ * `from` is inclusive and `to` exclusive, both ISO instants (see
+ * monthBounds). Filtered on scheduled_at rather than completed_at on
+ * purpose: a range has to hold cancelled rides too, which were never
+ * completed, and the two loaders must slice the calendar the same way.
+ * Same select and the same row mapping as loadCompleted / loadCancelled,
+ * which stay as they are for the screens that want "the latest N".
+ *
+ * The limit is a ceiling, not a page: no driver drives a thousand rides
+ * in a month, so a month never comes back cut short.
+ */
+const RANGE_CEILING = 1000;
+
+function rangeQuery(driverId: string, status: "completed" | "cancelled", from: string, to: string) {
+  return supabase
+    .from("rides")
+    .select("*")
+    .eq("driver_id", driverId)
+    .eq("status", status)
+    .gte("scheduled_at", from)
+    .lt("scheduled_at", to)
+    .order("scheduled_at", { ascending: false })
+    .limit(RANGE_CEILING);
+}
+
+export async function loadCompletedRange(driverId: string, from: string, to: string): Promise<JobList> {
+  const { data, error } = await rangeQuery(driverId, "completed", from, to);
+  if (error) return { jobs: [], error: error.message };
+  if (!Array.isArray(data)) return { jobs: [], error: null };
+  return {
+    jobs: (data as Row[]).map((r) => ({ ...toAssigned(r), completedAt: nStr(r.completed_at) })),
+    error: null,
+  };
+}
+
+export async function loadCancelledRange(driverId: string, from: string, to: string): Promise<JobList> {
+  const { data, error } = await rangeQuery(driverId, "cancelled", from, to);
+  if (error) return { jobs: [], error: error.message };
+  if (!Array.isArray(data)) return { jobs: [], error: null };
+  return { jobs: (data as Row[]).map(toAssigned), error: null };
+}
+
+/**
+ * The month `iso` falls in, as the two instants a range query takes:
+ * midnight on the 1st in Aruba, and midnight on the 1st of the next. In
+ * UTC both are 04:00 — reading them off the browser's clock would file
+ * the last evening of every month under the next one.
+ */
+export function monthBounds(iso: string): { from: string; to: string } {
+  const first = `${iso.slice(0, 7)}-01`;
+  return { from: arubaInstant(first, "00:00"), to: arubaInstant(addMonths(first, 1), "00:00") };
+}
+
+/**
  * Minutes until pickup, or null when the ride has no time on it.
  * Shared so "is this happening now?" means the same thing everywhere.
  */
@@ -507,7 +603,7 @@ export async function loadOpen(): Promise<OpenPool> {
   return { jobs: (data as Row[]).map(toOpen), error: null };
 }
 
-export type ClaimReason = "already_taken" | "not_approved" | "unknown";
+export type ClaimReason = "already_taken" | "not_approved" | "offline" | "wrong_vehicle" | "unknown";
 
 export type ClaimResult =
   | { ok: true; rideId: string }
@@ -527,7 +623,9 @@ export async function claimRide(rideId: string): Promise<ClaimResult> {
   const r = (data ?? {}) as Row;
   if (r.ok === true) return { ok: true, rideId: str(r.ride_id) || rideId };
   const why = str(r.error);
-  if (why === "already_taken" || why === "not_approved") return { ok: false, error: why };
+  if (why === "already_taken" || why === "not_approved" || why === "offline" || why === "wrong_vehicle") {
+    return { ok: false, error: why };
+  }
   return { ok: false, error: "unknown", detail: why || "The claim was refused without a reason." };
 }
 

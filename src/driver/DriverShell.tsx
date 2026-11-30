@@ -10,8 +10,8 @@
 // navigation in the same place. It used to be the phone layout on every
 // screen: a 560px column centred in a 1440px window, with the five tabs
 // spread across the full width of the bottom edge, 280px apart.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   isImminent, loadAssigned, loadDriverDocuments, missingIdentity, setOnline,
   type AssignedJob, type DriverProfile, type OpenJob,
@@ -21,6 +21,8 @@ import { jobDateShort, jobTime, shortPlace, statusChip } from "./JobCard";
 import RideOffer from "./RideOffer";
 import { useRideOffers } from "./useRideOffers";
 import { primeAudio } from "./lib/chime";
+import { askForAlerts, clearOfferNotice, notifyOffer, onOfferTapped } from "./lib/notify";
+import { ShiftContext } from "./shift";
 import DIcon, { type DIconName } from "./Icons";
 import { arubaDayOf, todayInAruba } from "../lib/datetime";
 import "../styles/driver.css";
@@ -37,8 +39,13 @@ function dayOf(job: OpenJob): string {
   return arubaDayOf(job.scheduledAt) || todayInAruba();
 }
 
+/**
+ * Five places. The first was "Schedule" and opened on the week; home is
+ * the shift now (Dashboard) and the week is a view under it, so the tab
+ * is named for what it opens on and stays lit on /drive/week too.
+ */
 const TABS: { to: string; label: string; end: boolean; icon: DIconName }[] = [
-  { to: "/drive", label: "Schedule", end: true, icon: "schedule" },
+  { to: "/drive", label: "Today", end: true, icon: "today" },
   { to: "/drive/pool", label: "Pool", end: false, icon: "pool" },
   { to: "/drive/earnings", label: "Earnings", end: false, icon: "earnings" },
   { to: "/drive/history", label: "History", end: false, icon: "history" },
@@ -61,16 +68,23 @@ function listGaps(gaps: string[]): string {
   return `${gaps.slice(0, -1).join(", ")} and ${gaps[gaps.length - 1]}`;
 }
 
+/** /drive?offer=<id> — the portal opened from a tapped offer notification. */
+function offerInUrl(): string | null {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get("offer");
+}
+
 export default function DriverShell({ driver, children, bare }: ShellProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [online, setOnlineState] = useState(driver.isOnline);
+  const [wanted] = useState(offerInUrl);
   const [booked, setBooked] = useState<OpenJob | null>(null);
   /** the last on/off tap didn't reach the database */
   const [offFailed, setOffFailed] = useState(false);
   /** the job the driver is in the middle of, if there is one */
   const [live, setLive] = useState<AssignedJob | null>(null);
-  const offers = useRideOffers(online);
+  const offers = useRideOffers(online, driver.vehicleClass, wanted);
   const gaps = missingIdentity(driver);
   /**
    * What Cabby's is still waiting on from them, by name.
@@ -99,6 +113,48 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
     });
     return () => { stop = true; };
   }, [driver.id]);
+
+  /**
+   * Sound has to be unlocked by a tap before an offer can chime, and the
+   * online switch used to be the only tap that did it. A driver who opened
+   * the portal already online never pressed it, and their first offer of
+   * the day was silent. Any first touch anywhere in the portal now unlocks
+   * it — once; the listener removes itself.
+   */
+  useEffect(() => {
+    const unlock = () => primeAudio();
+    document.addEventListener("pointerdown", unlock, { once: true, capture: true });
+    document.addEventListener("keydown", unlock, { once: true, capture: true });
+    return () => {
+      document.removeEventListener("pointerdown", unlock, { capture: true });
+      document.removeEventListener("keydown", unlock, { capture: true });
+    };
+  }, []);
+
+  // An offer that lands while the portal is behind another app goes to the
+  // notification shade too (notifyOffer only posts when the page is
+  // hidden). It comes down again once the offer is answered or gone, so
+  // the shade never holds a ride that is no longer on the table.
+  const offerId = offers.offer?.id ?? null;
+  const pending = offerId ?? offers.missed?.id ?? null;
+  useEffect(() => {
+    if (offers.offer) void notifyOffer(offers.offer);
+  }, [offerId]); // the offer object is re-read each poll; its id is the event
+  useEffect(() => {
+    if (pending === null) void clearOfferNotice();
+  }, [pending]);
+  // Tapped while the portal is still alive: the worker focuses this window
+  // and names the ride, and the offer goes back up.
+  const reopen = offers.reopen;
+  useEffect(() => onOfferTapped(reopen), [reopen]);
+  // The ?offer= that brought the portal up has done its job once read;
+  // left in the address it would put the same ride up again on a reload.
+  useEffect(() => {
+    if (!wanted) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("offer");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, [wanted]);
 
   /**
    * A job in flight outranks whatever screen is open.
@@ -145,14 +201,31 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
     setOnlineState(next);
     setOffFailed(false);
     // the one deliberate tap before work can arrive: use it to unlock
-    // audio, so the first offer is allowed to chime
-    if (next) primeAudio();
+    // audio, so the first offer is allowed to chime, and — the one moment
+    // the question makes sense — to ask whether offers may notify. Asked
+    // only while the answer is still open; never on a first visit.
+    if (next) {
+      primeAudio();
+      void askForAlerts();
+    }
     const ok = await setOnline(next);
     if (!ok) {
       setOnlineState(!next);
       setOffFailed(true);
     }
   }, [online]);
+
+  const shift = useMemo(
+    () => ({
+      online,
+      toggle: () => void toggle(),
+      vehicleClass: driver.vehicleClass,
+      attention: { car: gaps, docs: docGaps },
+      openCount: offers.openCount,
+    }),
+    // gaps is derived fresh each render; its contents are what matter
+    [online, toggle, driver.vehicleClass, gaps.join("|"), docGaps, offers.openCount],
+  );
 
   /**
    * Where a claim lands. A job starting in twenty minutes should open the
@@ -167,7 +240,7 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
       navigate(`/drive/ride/${claimed.id}`);
     } else {
       setBooked(claimed);
-      navigate(`/drive?day=${dayOf(claimed)}&view=day`);
+      navigate(`/drive/week?day=${dayOf(claimed)}&view=day`);
     }
   }
 
@@ -175,9 +248,13 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
   // the last thing on the page, or it sits on top of it: on a phone the
   // "can't spot you" band covered the last card on every screen and there
   // was no scrolling it clear. The class reserves that room (driver.css).
-  const nocar = !live && !bare && gaps.length > 0;
-  const nodocs = !live && !bare && gaps.length === 0 && docGaps.length > 0;
-  const banded = nocar || nodocs || (live !== null && !bare) || booked !== null
+  // Home lists these itself, under "Needs you" (Dashboard), with the rest
+  // of the day around them — the band would be the same fact twice on one
+  // screen. Everywhere else the band is still how they get said.
+  const home = pathname === "/drive" || pathname === "/drive/";
+  const nocar = !live && !bare && !home && gaps.length > 0;
+  const nodocs = !live && !bare && !home && gaps.length === 0 && docGaps.length > 0;
+  const banded = nocar || nodocs || (live !== null && !bare && !home) || booked !== null
     || (!offers.offer && offers.missed !== null);
 
   return (
@@ -195,26 +272,60 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
               Cabby<span className="ap">'</span>s
               <small>Driver</small>
             </span>
-            <div className="drv-onoff">
-              <span className={`st${online ? " on" : ""}`}>{online ? "Online" : "Offline"}</span>
-              <button
-                type="button"
-                className={`drv-tgl${online ? " on" : ""}`}
-                onClick={() => void toggle()}
-                role="switch"
-                aria-checked={online}
-                aria-label={online ? "Go offline" : "Go online"}
-              />
-            </div>
+            {/* The shift switch: one pill, the whole of it the control,
+                its word the state. It was a 28px toggle beside a grey word,
+                which in sunlight read as "a switch is somewhere up there";
+                the pill is 44px tall, green and labelled when the driver
+                is taking work, grey and labelled when not. role=switch
+                with the word as its name, so a screen reader hears
+                "Online, switch, on". */}
+            <button
+              type="button"
+              className={`drv-shift${online ? " on" : ""}`}
+              onClick={() => void toggle()}
+              role="switch"
+              aria-checked={online}
+            >
+              <span className="sh-track" aria-hidden="true"><span className="sh-knob" /></span>
+              <span className="sh-word">{online ? "Online" : "Offline"}</span>
+            </button>
           </div>
 
           <nav className="drv-nav" aria-label="Driver">
-            {TABS.map((t) => (
-              <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? "on" : "")}>
-                <DIcon name={t.icon} />
-                {t.label}
-              </NavLink>
-            ))}
+            {TABS.map((t) => {
+              const count = t.to === "/drive/pool" && online ? offers.openCount : null;
+              const inner = (
+                <>
+                  <span className="nv-ic">
+                    <DIcon name={t.icon} />
+                    {/* open rides that fit the car, as the offer watch last
+                        saw them — only while online, when it is looking */}
+                    {count != null && count > 0 && (
+                      <span className="nv-badge" aria-hidden="true">{count > 9 ? "9+" : count}</span>
+                    )}
+                  </span>
+                  {t.label}
+                  {count != null && count > 0 && <span className="sr-only">({count} open)</span>}
+                </>
+              );
+              // Today is lit on /drive and on the week planner under it. A
+              // NavLink can only be active for its own path (and drops any
+              // aria-current it isn't the source of), so this one decides
+              // for itself.
+              if (t.to === "/drive") {
+                const lit = pathname === "/drive" || pathname === "/drive/" || pathname.startsWith("/drive/week");
+                return (
+                  <Link key={t.to} to={t.to} className={lit ? "on" : ""} aria-current={lit ? "page" : undefined}>
+                    {inner}
+                  </Link>
+                );
+              }
+              return (
+                <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? "on" : "")}>
+                  {inner}
+                </NavLink>
+              );
+            })}
           </nav>
 
           {/* Who is signed in, on the desk rail only — the same line the
@@ -233,7 +344,7 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
               <button type="button" onClick={() => setOffFailed(false)} aria-label="Dismiss"><DIcon name="close" size={18} /></button>
             </div>
           )}
-          {children}
+          <ShiftContext.Provider value={shift}>{children}</ShiftContext.Provider>
         </main>
       </div>
 
@@ -270,8 +381,9 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
       )}
 
       {/* A job in flight, from anywhere in the portal. Not shown on the
-          ride screen itself, which IS the job. */}
-      {live && !bare && (
+          ride screen itself, which IS the job — nor on home, where the
+          ticket at the top of the screen is that same job, actions and all. */}
+      {live && !bare && !home && (
         <button type="button" className="drv-live" onClick={() => navigate(`/drive/ride/${live.id}`)}>
           <span className="lp" aria-hidden="true" />
           <span className="li">

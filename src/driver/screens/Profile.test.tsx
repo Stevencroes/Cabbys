@@ -33,7 +33,7 @@ const driver = {
   id: "d1", fullName: "Steven Croes", email: "ana@example.com", phone: "+2975607336",
   vehicle: "Mercedes V-Class", plate: "A-42871", make: null, model: null, colour: null, year: null,
     seats: null, bags: null, photoUrl: "https://cdn.example/face.jpg",
-  status: "approved" as const, rating: 4.9, tripsCount: 214, isOnline: true,
+  status: "approved" as const, rating: 4.9, tripsCount: 214, isOnline: true, vehicleClass: "sedan" as const,
 };
 
 /** the car block's own Change/Add, told apart from the phone row's */

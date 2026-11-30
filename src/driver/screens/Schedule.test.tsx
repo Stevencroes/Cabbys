@@ -25,7 +25,7 @@ import Schedule from "./Schedule";
 const driver = {
   id: "d1", fullName: "Steven Croes", email: "ana@example.com", phone: null, vehicle: null, plate: null, make: null, model: null, colour: null, year: null,
     seats: null, bags: null, photoUrl: null,
-  status: "approved" as const, rating: 4.9, tripsCount: 12, isOnline: true,
+  status: "approved" as const, rating: 4.9, tripsCount: 12, isOnline: true, vehicleClass: "sedan" as const,
 };
 
 const job = (id: string, day: string, time: string, pickup: string) => ({
@@ -61,7 +61,8 @@ const plainDayIndex = (() => {
   for (let i = week.length - 1; i >= 0; i--) if (!named.has(week[i])) return i;
   throw new Error("a Monday-first week always holds one");
 })();
-const renderSchedule = () => render(<MemoryRouter><Schedule driver={driver} /></MemoryRouter>);
+const renderSchedule = () =>
+  render(<MemoryRouter initialEntries={["/drive/week"]}><Schedule driver={driver} /></MemoryRouter>);
 
 /**
  * The week's agenda, and only it. The Up next card above it carries the
@@ -121,9 +122,10 @@ describe("The weekly roster", () => {
     state.assigned = [job("c", nextMonday, "11:00", "Arikok National Park")];
     renderSchedule();
 
-    // not in this week's roster — though Up next already names it, which
-    // is the point of a card that looks past the week being browsed
-    expect(await screen.findByRole("region", { name: /up next/i })).toHaveTextContent("Arikok National Park");
+    // not in this week's roster (home's next-job ticket is where a job
+    // past the week being browsed gets named — Dashboard.test.tsx)
+    await screen.findByRole("group", { name: /days of the week/i });
+    await waitFor(() => expect(document.querySelector(".drv-ledger")).not.toBeNull());
     expect(within(roster()).queryByText("Arikok National Park")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /next week/i }));
     expect(await within(roster()).findByText("Arikok National Park")).toBeInTheDocument();
@@ -160,24 +162,6 @@ describe("The weekly roster", () => {
     expect(await screen.findByText(/the day is clear|nothing was driven/i)).toBeInTheDocument();
   });
 
-  // A ride cancelled under a driver used to leave their world without a
-  // word — loadAssigned filtered it out and nothing else asked. On the
-  // morning of a 6am airport run that is indistinguishable from the
-  // roster being wrong, and a driver who trusts the roster drives to the
-  // airport for a ride called off the night before.
-  it("says out loud when a ride still ahead has been cancelled", async () => {
-    state.cancelled = [
-      { ...job("x", week[5], "06:00", "Queen Beatrix International Airport"), status: "cancelled",
-        scheduledAt: new Date(Date.now() + 2 * 86_400_000).toISOString() },
-    ];
-    renderSchedule();
-    expect(await screen.findByRole("alert")).toHaveTextContent(/a ride was cancelled/i);
-    expect(screen.getByText(/don't drive to it/i)).toBeInTheDocument();
-  });
-
-  // Behind them it is history, not an alarm — but it still has to be on
-  // the roster rather than absent from it, or the day reads as a gap
-  // nobody can explain.
   it("keeps a cancelled ride on the day, and out of the day's count", async () => {
     state.assigned = [job("a", week[2], "08:00", "Queen Beatrix International Airport")];
     state.cancelled = [
@@ -225,9 +209,17 @@ describe("The weekly roster", () => {
     const struck = [...rows].filter((c) => c.classList.contains("off"));
     expect(struck).toHaveLength(1);
     expect(struck[0].textContent).toContain("Bucuti & Tara Beach Resort");
-    // and the late one says so, on its own row and at the top of the screen
+    // and the late one says so on its own row (home says it at the top —
+    // Dashboard.test.tsx)
     expect(within(roster()).getByText("Overdue")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /running late/i })).toHaveTextContent("Queen Beatrix International Airport");
+  });
+
+  // The week is a view under Today, not a separate place: one tap back.
+  it("is one tap from today, and says which of the two it is", async () => {
+    renderSchedule();
+    const views = await screen.findByRole("navigation", { name: /today or the week/i });
+    expect(within(views).getByRole("link", { name: "Today" })).toHaveAttribute("href", "/drive");
+    expect(within(views).getByRole("link", { name: "Week" })).toHaveAttribute("href", "/drive/week");
   });
 
   it("does not call an unreadable schedule an empty one", async () => {
@@ -236,31 +228,6 @@ describe("The weekly roster", () => {
     expect(await screen.findByText(/can't read your schedule/i)).toBeInTheDocument();
     expect(screen.getByText(/permission denied for table rides/)).toBeInTheDocument();
     expect(screen.queryByText(/nothing booked this week/i)).toBeNull();
-  });
-
-  // A driver between rides wants one answer before any other: what's next.
-  // It was a 16px "Today 2:30 PM" in the last of four stat tiles.
-  it("leads with the next job — when, where, and what it pays — and opens it", async () => {
-    const t = todayInAruba();
-    state.assigned = [{
-      ...job("n", t, "23:59", "Queen Beatrix International Airport"),
-      scheduledAt: new Date(Date.now() + 2 * 3_600_000 + 15 * 60_000).toISOString(),
-      flightNumber: null,
-    }];
-    renderSchedule();
-    const up = await screen.findByRole("region", { name: /up next/i });
-    expect(up).toHaveTextContent(/in 2h 1[45]m/);
-    expect(up).toHaveTextContent("Queen Beatrix International Airport");
-    expect(up).toHaveTextContent("$38");
-    fireEvent.click(within(up).getByRole("button"));
-    expect(navigate).toHaveBeenCalledWith("/drive/ride/n");
-  });
-
-  it("says when nothing is booked ahead, and offers the pool", async () => {
-    renderSchedule();
-    expect(await screen.findByText(/nothing booked ahead/i)).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: /open the pool/i })[0]);
-    expect(navigate).toHaveBeenCalledWith("/drive/pool");
   });
 
   // The finished rides are where the week's money is. Dropping their error
@@ -317,8 +284,6 @@ describe("The weekly roster", () => {
       renderSchedule();
       await within(await screen.findByRole("region", { name: /your roster/i })).findByText("Baby Beach");
       expect(within(roster()).queryByRole("button", { name: /earlier this week/i })).toBeNull();
-      // and Monday's leftover does not take over the top of the screen
-      expect(screen.getByRole("region", { name: /up next/i })).toHaveTextContent("Arikok National Park");
     });
 
     it("marks where now falls on today", async () => {

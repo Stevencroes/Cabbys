@@ -12,6 +12,11 @@ const state: { board: Board } = { board: makeBoard() };
 const navigate = vi.fn();
 
 vi.mock("../BoardContext", () => ({ useBoard: () => state.board }));
+const setClass = vi.fn();
+vi.mock("../lib/admin", async (orig) => ({
+  ...(await orig<typeof import("../lib/admin")>()),
+  setDriverVehicleClass: (...a: unknown[]) => setClass(...a),
+}));
 vi.mock("react-router-dom", async (orig) => ({
   ...(await orig<typeof import("react-router-dom")>()),
   useNavigate: () => navigate,
@@ -24,6 +29,41 @@ const renderList = () => render(<MemoryRouter><Drivers /></MemoryRouter>);
 beforeEach(() => {
   state.board = makeBoard({ drivers: [makeDriver()] });
   navigate.mockClear();
+});
+
+// The owner looked for the car type on this list and it wasn't here — it
+// lived only on a driver's own page. Setting up a fleet happens row by row.
+describe("car type, from the list", () => {
+  it("sets a driver's car type in place, without opening the driver", async () => {
+    setClass.mockResolvedValue({ ok: true });
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    state.board = makeBoard({ drivers: [makeDriver({ id: "d1", fullName: "Ana Croes", vehicleClass: null })], refresh });
+    renderList();
+    const select = screen.getByRole("combobox", { name: /car type for ana croes/i });
+    fireEvent.click(select);
+    fireEvent.change(select, { target: { value: "suv" } });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(setClass).toHaveBeenCalledWith("d1", "suv");
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("counts approved drivers with no car type, and says what that costs them", () => {
+    state.board = makeBoard({ drivers: [
+      makeDriver({ id: "d1", status: "approved", vehicleClass: null }),
+      makeDriver({ id: "d2", status: "approved", vehicleClass: "sedan" }),
+      makeDriver({ id: "d3", status: "pending", vehicleClass: null }),
+    ] });
+    renderList();
+    expect(screen.getByText(/1 approved driver has no car type/i)).toBeInTheDocument();
+  });
+
+  it("says a refused save in words", async () => {
+    setClass.mockResolvedValue({ ok: false, detail: "That isn't one of the four car types." });
+    state.board = makeBoard({ drivers: [makeDriver({ id: "d1", fullName: "Ana Croes" })] });
+    renderList();
+    fireEvent.change(screen.getByRole("combobox", { name: /car type for ana croes/i }), { target: { value: "suv" } });
+    expect(await screen.findByText(/car type not saved/i)).toBeInTheDocument();
+  });
 });
 
 describe("the driver directory", () => {

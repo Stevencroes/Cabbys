@@ -83,7 +83,7 @@ export function makeDriver(over: Partial<DriverProfile> = {}): DriverProfile {
     status: "approved",
     rating: 4.9,
     tripsCount: 128,
-    isOnline: false,
+    isOnline: false, vehicleClass: "sedan" as const,
     ...over,
   };
 }

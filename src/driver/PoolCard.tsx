@@ -11,13 +11,12 @@
 // Three bands, in the order the decision is actually made:
 //   when → where → what it pays.
 //
-// The money band is the reason this file exists twice over. A driver must
-// never be shown the guest's fare as though it were theirs, so the big
-// figure is the PAYOUT, it is labelled "You earn", and the guest's total
-// sits under it in small type with the commission named. Both numbers
-// visible, neither able to be mistaken for the other.
+// The money band shows one figure: what the driver earns. It used to sit
+// over the guest's fare and Cabby's 25%, and the owner asked for both to
+// go — a driver deciding on a job is deciding on their pay. The payout is
+// the only number, labelled "You earn", so it can't be taken for anything
+// else.
 import { JobLegs, jobDateShort, jobFacts, jobTime, relativeWhen } from "./JobCard";
-import { awgToUsd, COMMISSION_RATE } from "../lib/quote";
 import { meetingPointFor } from "../data/meetingPoints";
 import type { OpenJob } from "./lib/driver";
 
@@ -28,46 +27,54 @@ interface PoolCardProps {
   /** another driver got there first — the card leaves rather than blinks */
   leaving?: boolean;
   disabled?: boolean;
+  /** offline: no Accept at all — claim_ride would answer 'offline', and
+      the pool says how to go online above the list */
+  offline?: boolean;
 }
 
-export default function PoolCard({ job, onAccept, busy, leaving, disabled }: PoolCardProps) {
+export default function PoolCard({ job, onAccept, busy, leaving, disabled, offline }: PoolCardProps) {
   const soon = (job.scheduledAt ? relativeWhen(job.scheduledAt) : "") || "Unscheduled";
-  const guestUsd = job.fareAwg != null ? Math.round(awgToUsd(job.fareAwg)) : null;
 
+  // A departure board, not a form: the time is the column the eye runs
+  // down when comparing four cards, so it stands at the left edge at the
+  // size of a figure, with the day and "in 2h" under it; the route and the
+  // party take the rest; and the money sits on a stub torn off below,
+  // beside the one button. (The old card put the time in a grey band
+  // across the top, the route in the middle and the pay in a second grey
+  // band — three stripes, and nothing to scan down.)
+  const time = jobTime(job.scheduledAt);
+  const [clock, meridiem] = time.includes(" ") ? time.split(" ") : [time, ""];
   return (
     <article className={`drv-pool${leaving ? " going" : ""}`}>
-      <div className="pc-when">
-        <span className="pw-day">{jobDateShort(job.scheduledAt) || "No date"}</span>
-        <span className="pw-time">{jobTime(job.scheduledAt)}</span>
-        <span className="pw-rel">{soon}</span>
-      </div>
-
-      <div className="pc-body">
-        <JobLegs job={job} meet={meetingPointFor(job.pickup)?.at} />
-        <ul className="pc-facts">
-          {jobFacts(job).map((f) => <li key={f}>{f}</li>)}
-        </ul>
+      <div className="pc-top">
+        <div className="pc-when">
+          <span className="pw-time num">{clock}{meridiem && <small> {meridiem}</small>}</span>
+          <span className="pw-day">{jobDateShort(job.scheduledAt) || "No date"}</span>
+          <span className="pw-rel">{soon}</span>
+        </div>
+        <div className="pc-body">
+          <JobLegs job={job} meet={meetingPointFor(job.pickup)?.at} />
+          <ul className="pc-facts">
+            {jobFacts(job).map((f) => <li key={f} className={/child seat/.test(f) ? "seat" : undefined}>{f}</li>)}
+          </ul>
+        </div>
       </div>
 
       <div className="pc-money">
         <div className="pm-fig">
           <span className="pm-k">You earn</span>
           <span className="pm-v">{job.payoutUsd != null ? `$${Math.round(job.payoutUsd)}` : "—"}</span>
-          {/* Said plainly, every time: the big number is not the fare. */}
-          <span className="pm-s">
-            {guestUsd != null
-              ? `Guest pays $${guestUsd} · less ${Math.round(COMMISSION_RATE * 100)}% Cabby's`
-              : `After ${Math.round(COMMISSION_RATE * 100)}% Cabby's`}
-          </span>
         </div>
-        <button
-          type="button"
-          className="drv-cta green pc-accept"
-          onClick={onAccept}
-          disabled={disabled || busy}
-        >
-          {busy ? "Claiming…" : "Accept"}
-        </button>
+        {!offline && (
+          <button
+            type="button"
+            className="drv-cta green pc-accept"
+            onClick={onAccept}
+            disabled={disabled || busy}
+          >
+            {busy ? "Claiming…" : "Accept"}
+          </button>
+        )}
       </div>
     </article>
   );

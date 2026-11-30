@@ -42,23 +42,12 @@ import {
   ARUBA_OFFSET_MINUTES, arubaDayOf, todayInAruba, formatTime, weekDays, monthDays,
   formatDateShort, dayOfMonth, weekdayLong, weekdayShort,
 } from "../../lib/datetime";
-import { awgToUsd, COMMISSION_RATE } from "../../lib/quote";
 
 const SCOPES: { key: Period; label: string }[] = [
   { key: "day", label: "Today" },
   { key: "week", label: "Week" },
   { key: "month", label: "Month" },
 ];
-
-/**
- * The hour a ride closed, as the row's mark. slice(0, 2) used to do this,
- * which turned "4:30 AM" into "4:" and "12:40 PM" into "12" — two
- * different shapes in one column, one of them ending in punctuation.
- */
-function hourMark(iso: string | null | undefined): string {
-  const t = arubaTime(iso);
-  return t ? t.split(":")[0] : "·";
-}
 
 /** Aruba's wall-clock time for a stored instant. */
 function arubaTime(iso: string | null | undefined): string {
@@ -150,14 +139,9 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
   const jobs = shown.length;
   const peak = Math.max(...days.map(paidOn), 0);
 
-  /**
-   * The arithmetic behind the figure, which a driver reconciling a payout
-   * is doing in their head anyway. The fares are what the guests paid;
-   * the difference is the commission, derived rather than re-calculated,
-   * so the three lines cannot disagree with each other or with the total.
-   */
-  const fares = shown.reduce((s, r) => s + (r.fareAwg != null ? awgToUsd(r.fareAwg) : 0), 0);
-  const fee = fares - total;
+  // No guest fares and no commission line: the owner asked that a driver
+  // only ever sees what they are paid. The breakdown that sat under the
+  // total (guest fares, Cabby's 25%, you earned) went with it.
 
   const periodLabel =
     scope === "day" ? "One day"
@@ -173,15 +157,19 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
   return (
     <div className="drv-view">
       <div className="drv-pad">
-        {/* The screen's heading, set as the quiet line above everything —
-            it was a <div>, which left Earnings the one screen in the
-            portal with no heading for a screen reader to land on. */}
-        <h1 className="kick">Earnings</h1>
+        {/* The screen's heading. It was a quiet label above everything
+            (and before that a <div>, which left Earnings with no heading
+            for a screen reader to land on); it is the page title now, the
+            same as every other screen in the portal. */}
+        <header className="drv-pagehead">
+          <h1 className="drv-hi">Earnings</h1>
+          <p className="drv-date">What you've been paid for completed rides. Your pay only.</p>
+        </header>
 
         {/* The three questions a driver asks this screen, in the order
             they ask them. Switching always lands on the period containing
             today — stepping back is what the arrows are for. */}
-        <div className="drv-seg drv-span" role="group" aria-label="Which period">
+        <div className="drv-views drv-scope" role="group" aria-label="Which period">
           {SCOPES.map((sc) => (
             <button
               key={sc.key}
@@ -223,20 +211,9 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
                   <div className="ed">
                     {loading
                       ? "Loading your completed trips."
-                      : `${spanLabel} · ${jobs} job${jobs === 1 ? "" : "s"} · after ${Math.round(COMMISSION_RATE * 100)}% Cabby's`}
+                      : `${spanLabel} · ${jobs} job${jobs === 1 ? "" : "s"}`}
                   </div>
                 </div>
-
-                {/* What the figure is made of. A driver reconciling a payout does
-                    this arithmetic in their head; doing it for them is the whole
-                    reason they believe the number at the top. */}
-                {jobs > 0 && (
-                  <dl className="drv-made">
-                    <div><dt>Guest fares</dt><dd>${Math.round(fares).toLocaleString("en-US")}</dd></div>
-                    <div><dt>Cabby's {Math.round(COMMISSION_RATE * 100)}%</dt><dd className="off">−${Math.round(fee).toLocaleString("en-US")}</dd></div>
-                    <div className="sum"><dt>You earned</dt><dd>${Math.round(total).toLocaleString("en-US")}</dd></div>
-                  </dl>
-                )}
 
                 {/* Bars are buttons. A driver who can open Tuesday and count the
                     three rides that made it never has to ask you what the total
@@ -308,13 +285,15 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
                       <RideRow
                         key={r.id}
                         job={r}
-                        mark={hourMark(r.completedAt ?? r.scheduledAt)}
+                        // the clock it closed at, set as the row's figure — it
+                        // was the bare hour ("4"), which said less than the
+                        // time already in the line beside it
+                        mark={arubaTime(r.completedAt ?? r.scheduledAt) || "—"}
                         meta={[
                           // The date earns its place the moment the span is wider
                           // than a day: forty rides reading "12:00 PM · The Scout"
                           // tell a driver nothing about which of them is which.
                           span.length > 1 ? formatDateShort(arubaDayOf(r.completedAt ?? r.scheduledAt)) : null,
-                          arubaTime(r.completedAt ?? r.scheduledAt),
                           r.vehicle,
                         ].filter(Boolean).join(" · ")}
                         onOpen={() => navigate(`/drive/ride/${r.id}`)}
@@ -396,9 +375,8 @@ export default function Earnings({ driver }: { driver: DriverProfile }) {
                 <div className="pv">${Math.round(days.reduce((s, d) => s + paidOn(d), 0)).toLocaleString("en-US")}</div>
               )}
               <div className="pd">
-                Cabby's confirms your payout schedule directly. This is your completed work
-                {scope === "month" ? " over the month" : scope === "day" ? " that day" : " Monday to Sunday"},
-                after the {Math.round(COMMISSION_RATE * 100)}% commission.
+                Cabby's confirms your payout schedule directly. This is what you earned
+                {scope === "month" ? " over the month" : scope === "day" ? " that day" : " Monday to Sunday"}.
               </div>
             </div>
           </>

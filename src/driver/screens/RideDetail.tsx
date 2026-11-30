@@ -47,12 +47,13 @@
 // approximate map of the right resort beats an accurate map of nowhere.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { jobDate, jobTime, relativeWhen, shortPlace } from "../JobCard";
+import { jobDate, jobTime, minutesUntil, shortPlace } from "../JobCard";
+import { countdown } from "../Agenda";
+import { callHref, navigateHref, whatsappHref } from "../lib/links";
 import {
   canRelease, loadRide, releaseRide, setRideStatus,
   type AssignedJob, type RideStatus,
 } from "../lib/driver";
-import { awgToUsd, COMMISSION_RATE } from "../../lib/quote";
 import { coordOf, islandPath, pinMapUrl, project, type Coord } from "../../lib/route";
 import { buildLine, googleMapsEnabled, lastMapFailure, onMapFailure, reportGoogleMapsFailure } from "../../lib/googleMaps";
 import { mapDebugOn } from "../../lib/mapDebug";
@@ -98,6 +99,26 @@ const UNDO: Partial<Record<string, { to: RideStatus; label: string }>> = {
 };
 
 const MAP_HEIGHT = 170;
+
+/**
+ * Where the job stands, said as the sentence a driver would say, with the
+ * hue it wears (THE FOUR STATUS COLOURS): blue in the diary, green under
+ * way, red late or called off. This is the first thing on the screen — it
+ * used to be a 14px date line above the route, and the state itself was
+ * only readable off five small dots further down.
+ */
+function stageOf(status: string, minutes: number | null): { tone: string; say: string; when: string } {
+  switch (status) {
+    case "en_route": return { tone: "live", say: "On your way to the pickup", when: "" };
+    case "arrived": return { tone: "live", say: "Waiting at the pickup", when: "" };
+    case "in_progress": return { tone: "live", say: "Guest aboard — to the drop-off", when: "" };
+    case "completed": return { tone: "done", say: "Completed", when: "" };
+    case "cancelled": return { tone: "alert", say: "Cancelled", when: "" };
+    default:
+      if (minutes != null && minutes < 0) return { tone: "alert", say: "Pickup time has passed", when: countdown(minutes) };
+      return { tone: "next", say: "Booked", when: minutes != null ? `Pickup ${countdown(minutes)}` : "" };
+  }
+}
 
 /**
  * What the booking was told, as separate facts.
@@ -244,7 +265,7 @@ export default function RideDetail() {
           <div className="gi mark">?</div>
           <h1>This job isn't yours.</h1>
           <p>It may have been reassigned, or the link is out of date.</p>
-          <button type="button" className="drv-cta ghost" onClick={() => navigate("/drive")}>Back to the schedule</button>
+          <button type="button" className="drv-cta ghost" onClick={() => navigate("/drive")}>Back to today</button>
         </div>
       </div>
     );
@@ -289,12 +310,11 @@ export default function RideDetail() {
   // `google.com/maps/dir/?api=1` is the documented cross-platform form:
   // Android and iOS both hand it to the installed Maps app, and a browser
   // gets directions. It is the one URL Google promises not to break.
-  const navHref = `https://www.google.com/maps/dir/?api=1&destination=${
-    encodeURIComponent(fix?.exact ? `${fix.at.lat},${fix.at.lon}` : target)
-  }`;
+  // (built in lib/links.ts, which the home screen's ticket shares)
+  const navHref = navigateHref(ride);
   const initial = (ride.contactName || "?").trim().charAt(0).toUpperCase();
   const phone = ride.contactPhone ? normalizePhone(ride.contactPhone) : null;
-  const away = relativeWhen(ride.scheduledAt);
+  const stage = stageOf(ride.status, minutesUntil(ride.scheduledAt));
   const help = whatsappLink(
     `Hello Cabby's — I need a hand with booking ${ride.bookingRef ?? ride.id}.`,
   );
@@ -312,7 +332,7 @@ export default function RideDetail() {
         ["I'm outside", `Hello${ride.contactName ? ` ${ride.contactName.split(" ")[0]}` : ""}, this is your Cabby's driver — I'm outside at ${meet?.at ?? ride.pickup}.`],
         ["On my way", `Hello${ride.contactName ? ` ${ride.contactName.split(" ")[0]}` : ""}, this is your Cabby's driver — on my way to you now.`],
         ["Where are you?", `Hello${ride.contactName ? ` ${ride.contactName.split(" ")[0]}` : ""}, this is your Cabby's driver — I'm at the pickup. Whereabouts are you?`],
-      ].map(([label, text]) => [label, `https://wa.me/${phone.replace(/[^\d]/g, "")}?text=${encodeURIComponent(text)}`])
+      ].map(([label, text]) => [label, whatsappHref(phone, text)])
     : [];
 
   const told = splitNotes(ride.bookingNotes);
@@ -325,13 +345,16 @@ export default function RideDetail() {
 
   return (
     <div className="drv-view">
-      <RideBar onBack={() => navigate("/drive")} away={away} />
+      <RideBar onBack={() => navigate("/drive")} ref_={ride.bookingRef ?? undefined} />
 
       <div className="drv-dhead">
-        <div className="dk">{jobDate(ride.scheduledAt)} · {jobTime(ride.scheduledAt)}</div>
-        <h1>{shortPlace(ride.pickup)} →<br />{shortPlace(ride.dropoff)}</h1>
+        <p className={`drv-stage ${stage.tone}`}>
+          <span className="st-say">{stage.say}</span>
+          {stage.when && <span className="st-when">{stage.when}</span>}
+        </p>
+        <h1>{shortPlace(ride.pickup)} <span aria-hidden="true">→</span><span className="sr-only">to</span> {shortPlace(ride.dropoff)}</h1>
         <div className="ref">
-          {[ride.bookingRef, ride.vehicle].filter(Boolean).join(" · ") || "—"}
+          {[`${jobDate(ride.scheduledAt)} · ${jobTime(ride.scheduledAt)}`, ride.vehicle].filter(Boolean).join(" · ")}
         </div>
       </div>
 
@@ -386,9 +409,26 @@ export default function RideDetail() {
               <div className="wn">{target || "—"}</div>
               {meet && <div className="wp">{meet.at}</div>}
               {meet?.how && <div className="wh">{meet.how}</div>}
-              <a className="drv-cta green drv-navcta" href={navHref} target="_blank" rel="noreferrer">
-                Navigate ↗
-              </a>
+              {/* Directions and the guest, in one row at thumb height —
+                  the same three the home screen's ticket carries. Call and
+                  Chat used to sit beside the guest's name as two 42px
+                  circles, a long reach from the Navigate button above. */}
+              <div className="drv-acts3">
+                <a className="drv-cta green drv-navcta" href={navHref} target="_blank" rel="noreferrer">
+                  <DIcon name="navigate" size={20} />Navigate
+                </a>
+                {phone && (
+                  <a className="a3" href={callHref(phone)} aria-label={`Call ${ride.contactName || "guest"}`}>
+                    <DIcon name="phone" size={20} /><span>Call</span>
+                  </a>
+                )}
+                {phone && (
+                  <a className="a3" href={whatsappHref(phone)} target="_blank" rel="noreferrer"
+                    aria-label={`Message ${ride.contactName || "guest"}`}>
+                    <DIcon name="chat" size={20} /><span>Chat</span>
+                  </a>
+                )}
+              </div>
             </div>
 
             <div className="drv-pax">
@@ -397,21 +437,6 @@ export default function RideDetail() {
                 <span className="pn">{ride.contactName || "Guest"}</span>
                 <span className="pm">{party || "—"}</span>
               </span>
-              {phone && (
-                <span className="pc">
-                  <a href={`tel:${phone}`} aria-label={`Call ${ride.contactName || "guest"}`}>
-                    <Phone /><b>Call</b>
-                  </a>
-                  <a
-                    href={`https://wa.me/${phone.replace(/[^\d]/g, "")}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`Message ${ride.contactName || "guest"}`}
-                  >
-                    <Chat /><b>Chat</b>
-                  </a>
-                </span>
-              )}
             </div>
 
             {/* Above the guest's own line, because it is the same fact with
@@ -488,19 +513,11 @@ export default function RideDetail() {
                 </div>
               )}
               {ride.vehicle && <div className="drv-r"><span className="rl">Vehicle</span><span className="rv">{ride.vehicle}</span></div>}
-              {/* The driver's money leads. The guest's total is shown under it
-                  rather than hidden — a driver who can see both trusts the
-                  first number, and this is the one screen with room for it. */}
+              {/* Only the driver's pay. The guest's fare and Cabby's share
+                  used to sit under it; the owner asked for both to go. */}
               <div className="drv-r">
                 <span className="rl">You earn</span>
                 <span className="rv hl">{ride.payoutUsd != null ? `$${Math.round(ride.payoutUsd)}` : "—"}</span>
-              </div>
-              <div className="drv-r">
-                <span className="rl">Guest pays</span>
-                <span className="rv">
-                  {ride.fareAwg != null ? `$${Math.round(awgToUsd(ride.fareAwg))}` : "—"}
-                  <small className="rsub"> · less {Math.round(COMMISSION_RATE * 100)}% Cabby's</small>
-                </span>
               </div>
             </div>
 
@@ -602,7 +619,7 @@ export default function RideDetail() {
             </button>
           ) : (
             <button type="button" className="drv-cta ghost" onClick={() => navigate("/drive")}>
-              {ride.status === "completed" ? "Completed ✓" : "Back to the schedule"}
+              {ride.status === "completed" ? "Completed — back to today" : "Back to today"}
             </button>
           )}
           {undo && (
@@ -620,13 +637,13 @@ export default function RideDetail() {
  * The way out. This route renders bare — no top bar, no tabs — so without
  * this there is no way back to the roster short of finishing the job.
  */
-function RideBar({ onBack, away }: { onBack: () => void; away?: string }) {
+function RideBar({ onBack, ref_ }: { onBack: () => void; ref_?: string }) {
   return (
     <div className="drv-dbar">
-      <button type="button" onClick={onBack} aria-label="Back to the schedule">
-        <DIcon name="chevron-left" size={18} /> Schedule
+      <button type="button" onClick={onBack} aria-label="Back to today">
+        <DIcon name="chevron-left" size={18} /> Today
       </button>
-      <span className="dbr">{away}</span>
+      {ref_ && <span className="dbr">{ref_}</span>}
     </div>
   );
 }
@@ -738,24 +755,5 @@ function PinMap({ fix, place }: { fix: Fix; place: string }) {
         <span className="drv-pinnote">Sketch — not to scale</span>
       ) : null}
     </div>
-  );
-}
-
-/* Two glyphs the old screen borrowed from the typeface — "✆" and "✉" —
-   which render as anything from a dingbat to a blank box depending on the
-   phone. Drawn, so they are the same on every one. */
-function Phone() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
-      <path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5Z" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function Chat() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
-      <path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12Z" strokeLinejoin="round" />
-    </svg>
   );
 }

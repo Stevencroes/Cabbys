@@ -402,6 +402,33 @@ export async function setDriverStatus(
 }
 
 /**
+ * Set which class of ride a driver is matched on (sedan, suv, transit,
+ * sprinter), or clear it. Operator-only on purpose: a driver choosing
+ * their own class could choose the best-paid one. Needs
+ * docs/driver-matching-schema.sql; until it has run, the call answers
+ * with Postgres's "function does not exist", which is shown as is so the
+ * fix is named rather than guessed at.
+ */
+const CLASS_REASONS: Record<string, string> = {
+  not_admin: "This account isn't an admin any more. Sign in again, or ask whoever set you up.",
+  bad_class: "That isn't one of the four car types.",
+  no_driver: "There's no driver record for that account — it may have been removed.",
+};
+
+export async function setDriverVehicleClass(driverUserId: string, cls: string | null): Promise<{ ok: true } | { ok: false; detail: string }> {
+  if (!driverUserId) return { ok: false, detail: "That driver has no account linked yet." };
+  const { data, error } = await supabase.rpc("admin_set_driver_vehicle_class", {
+    p_driver_user_id: driverUserId,
+    p_class: cls,
+  });
+  if (error) return { ok: false, detail: error.message || "The change didn't reach the server." };
+  const r = (data ?? {}) as Row;
+  if (r.ok === true) return { ok: true };
+  const why = str(r.error);
+  return { ok: false, detail: CLASS_REASONS[why] ?? (why || "The change was refused.") };
+}
+
+/**
  * Put a driver on an unassigned ride.
  *
  * Hands back what was actually stamped onto the ride, because that — not

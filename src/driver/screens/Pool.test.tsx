@@ -24,6 +24,10 @@ vi.mock("react-router-dom", async (orig) => ({
 }));
 
 import Pool from "./Pool";
+import { ShiftContext, type Shift } from "../shift";
+
+/** The shift the shell would provide: online, matched on a sedan. */
+let shift: Shift = { online: true, toggle: vi.fn(), vehicleClass: "sedan", attention: { car: [], docs: [] }, openCount: null };
 
 const job = (id: string, pickup = "Queen Beatrix International Airport") => ({
   id, status: "confirmed", scheduledAt: "2026-09-01T18:35:00.000Z",
@@ -36,10 +40,11 @@ const job = (id: string, pickup = "Queen Beatrix International Airport") => ({
 const renderPool = (handedBack?: string) => render(
   <MemoryRouter initialEntries={[
     handedBack ? { pathname: "/drive/pool", state: { released: handedBack } } : "/drive/pool",
-  ]}><Pool /></MemoryRouter>,
+  ]}><ShiftContext.Provider value={shift}><Pool /></ShiftContext.Provider></MemoryRouter>,
 );
 
 beforeEach(() => {
+  shift = { online: true, toggle: vi.fn(), vehicleClass: "sedan", attention: { car: [], docs: [] }, openCount: null };
   state.open = [job("r1")];
   state.error = null;
   state.claim = { ok: true, rideId: "r1" };
@@ -67,11 +72,53 @@ describe("Open pool", () => {
   // Showing the right number is half of it; a bare "$38" beside a route
   // is still a number a driver has to guess the owner of. The label and
   // the guest's total under it are what make it unmistakable.
-  it("names whose money the big figure is, and what the guest paid", async () => {
+  // The owner: a driver sees what they're paid — never the guest's fare,
+  // never Cabby's 25%.
+  it("shows only the driver's pay — no guest fare, no commission", async () => {
     renderPool();
     expect(await screen.findByText("You earn")).toBeInTheDocument();
-    expect(screen.getByText(/Guest pays \$50 · less 25% Cabby's/)).toBeInTheDocument();
-    expect(screen.getByText(/every figure below is your payout, not the guest's fare/i)).toBeInTheDocument();
+    expect(screen.getByText("$38")).toBeInTheDocument();
+    const text = document.body.textContent ?? "";
+    expect(text).not.toMatch(/guest pays|guest's fare|25%|commission/i);
+  });
+
+  // The owner: offline means not taking work, from the pool as well.
+  it("offers no Accept while offline, and one way back on", async () => {
+    shift = { ...shift, online: false, toggle: vi.fn() };
+    renderPool();
+    expect(await screen.findByText(/you're offline/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^accept$/i })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /go online/i }));
+    expect(shift.toggle).toHaveBeenCalledOnce();
+  });
+
+  // The owner: a ride for a certain car only reaches drivers with that car.
+  it("lists only rides this driver's car can serve", async () => {
+    state.open = [
+      { ...job("r1"), vehicleClass: "sedan" },
+      { ...job("r2", "Eagle Beach"), vehicleClass: "sprinter" },
+      { ...job("r3", "Palm Beach"), vehicleClass: null },
+    ];
+    renderPool();
+    await screen.findAllByRole("button", { name: /^accept$/i });
+    expect(screen.getAllByRole("button", { name: /^accept$/i })).toHaveLength(2);
+    expect(screen.queryByText(/eagle beach/i)).toBeNull();
+  });
+
+  it("says why the pool is empty when the car type isn't set", async () => {
+    shift = { ...shift, vehicleClass: null };
+    state.open = [{ ...job("r1"), vehicleClass: "sedan" }];
+    renderPool();
+    expect(await screen.findByText(/your car type isn't set yet/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^accept$/i })).toBeNull();
+  });
+
+  it("explains an offline or wrong-car refusal in words", async () => {
+    state.open = [job("r1")];
+    state.claim = { ok: false, error: "wrong_vehicle" };
+    renderPool();
+    fireEvent.click(await screen.findByRole("button", { name: /^accept$/i }));
+    expect(await screen.findByText(/needs a different car/i)).toBeInTheDocument();
   });
 
   it("opens the live screen when the job is about to happen", async () => {
