@@ -267,15 +267,18 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   border-radius:var(--r-pill);font-family:var(--sans);font-weight:400;font-size:var(--t-meta);letter-spacing:.01em;
   text-decoration:none;color:var(--nav-dim);white-space:nowrap;transition:color var(--dur-ui) var(--ease-ui);}
 .nlinks a:hover,.nlinks a:focus-visible{color:var(--nav-ink);}
-.nlinks a[aria-current="location"]{color:var(--nav-ink);}
+/* colour only, no weight: a bolder word is a wider word, and the pill is
+   measured from these links — it would twitch a few px at every section */
+.nlinks a[aria-current="location"]{color:var(--on-sheen);}
 /* The oval: the section on screen, marked on the bar (Nav.tsx). One mark
    that slides between links rather than a fill on each, so moving down the
-   page reads as one thing travelling. A faint fill and hairline — the bar's
-   silver is Book now's alone. It replaces the hover underline, which drew
-   a second, different mark under the same words. */
+   page reads as one thing travelling. In Book now's own silver, by the
+   owner's choice, with --on-sheen for the word on it, as every silver
+   surface takes. It replaces the hover underline, which drew a second,
+   different mark under the same words. */
 .nl-oval{position:absolute;left:0;top:50%;height:34px;width:var(--w,0px);
   transform:translate(var(--x,0px),-50%);border-radius:var(--r-pill);
-  background:rgba(215,217,216,.08);box-shadow:inset 0 0 0 1px rgba(215,217,216,.16);
+  background:var(--sheen);
   opacity:0;pointer-events:none;
   transition:transform 420ms var(--ease-reveal),width 420ms var(--ease-reveal),opacity var(--dur-ui) var(--ease-ui);}
 .nl-oval.on{opacity:1;}
@@ -521,20 +524,16 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
 
 /* ── over the booking card: the bar steps back ────────────────────────
    At the top of the landing page the pill and the booking card were two
-   glass panels each holding a silver pill — Book now and See prices —
-   and read as equals; the owner found the hierarchy off. While the hero
-   is under the bar (.on-hero, Nav.tsx) the card is the one place to act:
-   the pill drops its shadow and most of its ground, and Book now becomes
-   an outline, so See prices is the only filled button on the screen. Past
-   the hero the pill is solid and Book now silver again, the way in from
-   anywhere. */
+   glass panels of equal weight; the owner found the hierarchy off. While
+   the hero is under the bar (.on-hero, Nav.tsx) the pill drops its shadow
+   and most of its ground, so the card is the heavier panel. Book now keeps
+   its silver throughout: it was an outline here for a while, and the
+   owner asked for the colour back. */
 @media(min-width:901px){
   .nav.pill.on-hero .nav-inner{background-color:rgba(2,11,20,.34);box-shadow:none;}
 }
 .nbtn{transition:transform var(--dur-ui) var(--ease-ui),box-shadow var(--dur-ui) var(--ease-ui),
   color var(--dur-ui) var(--ease-ui);}
-.nav.on-hero .nbtn{background:transparent;color:var(--nav-ink);box-shadow:inset 0 0 0 1px rgba(215,217,216,.36);}
-.nav.on-hero .nbtn:hover{box-shadow:inset 0 0 0 1px rgba(215,217,216,.6);transform:none;}
 
 /* ── date + time pickers (Phase 1) ── */
 .dtf-label{display:block;font-weight:600;font-size:var(--t-meta);letter-spacing:var(--ls-label);text-transform:uppercase;
