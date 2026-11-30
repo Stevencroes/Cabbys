@@ -2168,19 +2168,42 @@ html:has(body.drive-route){color-scheme:light;}
 .drv-ticket .tk-body:active .tk-clock{opacity:.8;}
 .drv-ticket .tk-flight{padding:0 20px;}
 .drv-ticket .tk-flight .drv-flight{margin:0 0 16px;}
-/* the actions: at thumb height, 64px, the primary one in white */
-.drv-ticket .tk-acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;
-  background:var(--k-line);border-top:1px solid var(--k-line);}
-.drv-ticket .tk-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  min-height:68px;padding:8px 4px;border:none;background:var(--k-ground);color:var(--d-info-ink);
-  font-family:var(--sans);font-weight:600;font-size:var(--t-meta);text-decoration:none;cursor:pointer;
-  transition:background var(--dur-press) var(--ease-ui);}
-.drv-ticket .tk-act:active{background:var(--k-raise);}
-.drv-ticket .tk-act.go{background:var(--d-info-ink);color:#FFFFFF;}
-.drv-ticket .tk-act.go:active{background:#2250C0;}
-.drv-ticket :focus-visible{outline:2px solid var(--d-info-ink);outline-offset:-4px;border-radius:12px;}
+/* The actions, inside the card: the next step full width, the rest an
+   even row of quieter buttons under it. Every button is the same shape —
+   one radius, icon and word side by side — so the four read as one set,
+   and the primary differs only in being filled. 52px and 48px tall: above
+   the 44px floor, sized for a thumb in a moving car. */
+.drv-ticket .tk-acts{display:flex;flex-direction:column;gap:8px;padding:0 16px 16px;}
+.drv-ticket .tk-more{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;}
+.drv-ticket .tk-act{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:48px;padding:0 6px;border:1px solid var(--line);border-radius:14px;
+  background:var(--k-ground);color:var(--ink);
+  font-family:var(--sans);font-weight:600;font-size:var(--t-meta);white-space:nowrap;
+  text-decoration:none;cursor:pointer;
+  transition:background var(--dur-press) var(--ease-ui),border-color var(--dur-press) var(--ease-ui),transform var(--dur-press) var(--ease-ui);}
+.drv-ticket .tk-act .drv-ic,.drv-ticket .tk-act svg{flex:none;color:var(--d-info-ink);}
+.drv-ticket .tk-act:active{background:var(--k-raise);transform:scale(.98);}
+.drv-ticket .tk-act.go{min-height:52px;border-color:var(--d-info-ink);background:var(--d-info-ink);color:#FFFFFF;
+  font-size:var(--t-body);}
+.drv-ticket .tk-act.go svg{color:#FFFFFF;}
+/* a narrow phone: three words of up to eight letters in a third of 320px
+   each — the words stay, the small icons beside them go */
+@media(max-width:379.98px){ .drv-ticket .tk-more .tk-act svg{display:none;} }
+/* and at 320 the row takes back the card's side padding too, so
+   "WhatsApp" keeps air on both sides at the 14px floor */
+.drv-ticket .tk-short{display:none;}
+@media(max-width:359.98px){
+  .drv-ticket .tk-acts{padding:0 12px 12px;}
+  .drv-ticket .tk-more{gap:6px;}
+  .drv-ticket .tk-act{padding:0 4px;}
+  .drv-ticket .tk-long{display:none;}
+  .drv-ticket .tk-short{display:inline;}
+}
+.drv-ticket .tk-act.go:active{background:#2250C0;border-color:#2250C0;}
+.drv-ticket :focus-visible{outline:2px solid var(--d-info-ink);outline-offset:2px;border-radius:14px;}
 @media(hover:hover) and (pointer:fine){
-  .drv-ticket .tk-act:not(.go):hover{background:var(--k-raise);}
+  .drv-ticket .tk-act:not(.go):hover{background:var(--k-raise);border-color:var(--silver-deep);}
+  .drv-ticket .tk-act.go:hover{background:#2654CC;}
   .drv-ticket .tk-body:hover .tk-place{text-decoration:underline;text-decoration-color:var(--k-line);text-underline-offset:4px;}
 }
 /* nothing booked: not a ticket, a slot for one */

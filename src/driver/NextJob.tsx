@@ -115,33 +115,44 @@ export default function NextJob({ job, dayName, minutes, onOpen }: NextJobProps)
         </div>
       )}
 
+      {/* Buttons inside the card, not a strip welded to its bottom edge.
+          The old row was four cells of one grid with hairline gutters,
+          the first filled blue to the card's corner — one rounded corner,
+          three square ones, and three label-under-icon cells that read as
+          a tab bar. Now: the one thing to do next as a full-width button,
+          and the rest as an even row of quieter ones beneath it. */}
       <div className="tk-acts">
         <a className="tk-act go" href={navigateHref(job)} target="_blank" rel="noreferrer">
-          <DIcon name="navigate" size={22} />
+          <DIcon name="navigate" size={20} />
           <span>Navigate</span>
         </a>
-        {phone && (
-          <a className="tk-act" href={callHref(phone)} aria-label={`Call ${job.contactName || "the guest"}`}>
-            <DIcon name="phone" size={22} />
-            <span>Call</span>
-          </a>
-        )}
-        {phone && (
-          <a
-            className="tk-act"
-            href={whatsappHref(phone)}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`WhatsApp ${job.contactName || "the guest"}`}
-          >
-            <DIcon name="chat" size={22} />
-            <span>WhatsApp</span>
-          </a>
-        )}
-        <button type="button" className="tk-act" onClick={onOpen}>
-          <DIcon name="arrow-right" size={22} />
-          <span>{running ? "Ride" : "Details"}</span>
-        </button>
+        <div className="tk-more">
+          {phone && (
+            <a className="tk-act" href={callHref(phone)} aria-label={`Call ${job.contactName || "the guest"}`}>
+              <DIcon name="phone" size={18} />
+              <span>Call</span>
+            </a>
+          )}
+          {phone && (
+            <a
+              className="tk-act"
+              href={whatsappHref(phone)}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`WhatsApp ${job.contactName || "the guest"}`}
+            >
+              <DIcon name="chat" size={18} />
+              {/* "Chat" on a 320px phone, where "WhatsApp" fills its third
+                  of the row edge to edge; the link's name stays WhatsApp */}
+              <span className="tk-long">WhatsApp</span>
+              <span className="tk-short" aria-hidden="true">Chat</span>
+            </a>
+          )}
+          <button type="button" className="tk-act" onClick={onOpen}>
+            <span>{running ? "Ride" : "Details"}</span>
+            <DIcon name="arrow-right" size={18} />
+          </button>
+        </div>
       </div>
     </section>
   );
