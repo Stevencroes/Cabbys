@@ -36,9 +36,10 @@ import { acceptedCount, DRIVER_DOCUMENTS } from "../../driver/lib/documents";
 import { jobTime, shortAirport } from "../../driver/JobCard";
 import { useBoard } from "../BoardContext";
 import { currentRide } from "../lib/attention";
-import { isLive, type AdminRide } from "../lib/admin";
+import { isLive, setDriverVehicleClass, type AdminRide } from "../lib/admin";
 import { fleetMix } from "../lib/stats";
-import { Chip, Empty, Figures, Head, Search, Skeleton, Unreadable, type Tone } from "../ui";
+import { Banner, Chip, Empty, Figures, Head, Search, Skeleton, Unreadable, type Note, type Tone } from "../ui";
+import { VEHICLES } from "../../data/vehicles";
 
 const ORDER: Record<DriverStatus, number> = { pending: 0, approved: 1, suspended: 2 };
 
@@ -66,6 +67,29 @@ export default function Drivers() {
   const navigate = useNavigate();
   const { drivers, driversError, docs, docsError, rides, loading, refresh } = useBoard();
   const [query, setQuery] = useState("");
+  const [note, setNote] = useState<Note | null>(null);
+  /** the driver whose car type is being saved, so only that select waits */
+  const [savingClass, setSavingClass] = useState<string | null>(null);
+
+  /**
+   * The car type, set from the list. It first lived only on a driver's own
+   * page, and the owner looked for it here — the list is where an operator
+   * setting up a whole fleet works, one row after another. Same call as
+   * the profile page (admin_set_driver_vehicle_class).
+   */
+  async function saveClass(d: DriverProfile, cls: string) {
+    setSavingClass(d.id);
+    const res = await setDriverVehicleClass(d.id, cls || null);
+    setSavingClass(null);
+    if (!res.ok) { setNote({ tone: "bad", title: "Car type not saved", body: res.detail }); return; }
+    setNote(null);
+    await refresh();
+  }
+
+  // Approved drivers with no car type see an empty pool and are offered
+  // nothing (docs/driver-matching-schema.sql). Said at the top, by count,
+  // because the fix is on this screen.
+  const untyped = drivers.filter((d) => d.id && d.status === "approved" && !d.vehicleClass).length;
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -117,6 +141,13 @@ export default function Drivers() {
               { label: "On hold", value: String(fleet.suspended), note: "can't take new work" },
             ]}
           />
+          {note && <Banner note={note} onDismiss={() => setNote(null)} />}
+          {untyped > 0 && (
+            <p className="adm-fine warn adm-untyped" role="status">
+              {untyped === 1 ? "1 approved driver has" : `${untyped} approved drivers have`} no car type, so
+              they see no open rides and get no offers. Set it in the Car type column below.
+            </p>
+          )}
           {shown.length === 0 ? (
             <Empty line="Nobody matches that." hint={`No driver's name, number or plate contains "${query.trim()}".`} />
           ) : (
@@ -128,6 +159,7 @@ export default function Drivers() {
                     <th scope="col">Driver</th>
                     <th scope="col">Right now</th>
                     <th scope="col" className="adm-drop">Car</th>
+                    <th scope="col">Car type</th>
                     <th scope="col" className="adm-drop">Papers</th>
                     <th scope="col" className="right adm-drop">Trips</th>
                     <th scope="col" className="right">Rating</th>
@@ -180,6 +212,23 @@ export default function Drivers() {
                             <span className="a">{car || <span className="q">No car on record</span>}</span>
                             <span className="b">{d.plate ? <span className="adm-plate">{d.plate}</span> : "No plate"}</span>
                           </span>
+                        </td>
+                        {/* the row opens the driver on click; the select must not */}
+                        <td data-h="Car type" onClick={(e) => e.stopPropagation()}>
+                          {d.id ? (
+                            <select
+                              className={`adm-select${d.vehicleClass ? "" : " unset"}`}
+                              aria-label={`Car type for ${d.fullName || "this driver"}`}
+                              value={d.vehicleClass ?? ""}
+                              disabled={savingClass === d.id}
+                              onChange={(e) => void saveClass(d, e.target.value)}
+                            >
+                              <option value="">Not set</option>
+                              {VEHICLES.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                            </select>
+                          ) : (
+                            <span className="b">—</span>
+                          )}
                         </td>
                         <td data-h="Papers" className="adm-drop nowrap">
                           {/* A count that could not be read shows as a

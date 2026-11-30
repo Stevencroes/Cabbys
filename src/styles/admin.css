@@ -1481,3 +1481,6 @@ button.adm-hit{cursor:pointer;}
   border:1px solid var(--line);border-radius:var(--a-r-pill);background-color:var(--raised);
   color:var(--ink);font-family:var(--sans);font-size:var(--t-meta);cursor:pointer;}
 .adm-select:disabled{opacity:.6;cursor:wait;}
+/* "Not set" reads as something to do, not as a value */
+.adm-select.unset{border-color:var(--a-rose-ink);color:var(--a-rose-ink);background-color:var(--a-pink);}
+.adm-untyped{margin:0 0 14px;}
