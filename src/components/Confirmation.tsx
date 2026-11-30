@@ -1,6 +1,6 @@
-// Confirmation — the tag: a header bar, a perforated tear line between the
-// booking and what happens next. USD only.
-import { useEffect, useRef, useState } from "react";
+// Confirmation — the outcome, then the tag: the route and its facts above a
+// perforated tear line, the fare on the stub below it. USD only.
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { lockBody, unlockBody } from "../lib/bodyLock";
 import { confirmWindowLabel } from "../lib/policy";
 import { useNavigate } from "react-router-dom";
@@ -104,11 +104,23 @@ export default function Confirmation({ booking, onDone }: ConfirmationProps) {
     onDone?.();
   }
 
+  // The tag's facts, in pairs. The grid used to leave a cell empty beside
+  // whichever fact came out odd — "Fare" alone on its row, "Driver
+  // details" wrapping into two lines beside nothing — which is most of
+  // why the tag read unfinished. An odd one out now takes the full row.
+  const facts: { k: string; v: ReactNode }[] = [
+    { k: "Date", v: dateLabel },
+    { k: "Pickup", v: <>{formatTime(booking.time) || "—"}<span className="tv-zone">{ARUBA_TZ_LABEL}</span></> },
+    { k: "Car", v: vehicleName },
+    ...(booking.contactName ? [{ k: "Guest", v: booking.contactName }] : []),
+    ...(booking.flightNumber ? [{ k: "Flight", v: `${booking.flightNumber}, tracked` }] : []),
+  ];
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Booking confirmed"
+      aria-label={shortNotice ? "Booking received" : "Booking confirmed"}
       style={{
         position: "fixed", inset: 0, zIndex: "var(--z-modal)" as unknown as number,
         background: "var(--ground)", overflowY: "auto",
@@ -116,91 +128,146 @@ export default function Confirmation({ booking, onDone }: ConfirmationProps) {
       }}
     >
       <div className="conf">
+        {/* The outcome first, above the tag: a mark, the sentence, the
+            reference. The heading used to sit inside the tag under a bar
+            that said the same thing in small type ("Booking confirmed"
+            over "Your car is confirmed."). A short-notice booking is not
+            confirmed yet, so it gets a clock in an open ring, never the
+            check — the mark must not say more than the sentence does. */}
+        <header className="conf-head">
+          <span className={`conf-mark${shortNotice ? " wait" : ""}`} aria-hidden="true">
+            {shortNotice ? (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" />
+              </svg>
+            ) : (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            )}
+          </span>
+          <h2 ref={headRef} tabIndex={-1}>
+            {shortNotice ? "Your booking is in." : "Your car is confirmed."}
+          </h2>
+          <p className="conf-ref">Booking reference <b>{bookingRef}</b></p>
+        </header>
+
         <div className="tag">
-          <div className="tag-top">
-            <span className="tk">{shortNotice ? "Booking received" : "Booking confirmed"}</span>
-            <span className="tr">{bookingRef}</span>
-          </div>
           <div className="tag-body">
-            {/* One plain sentence. The forced break and the italic last
-                word were the old two-voice heading the rest of the flow
-                has dropped; text-wrap:balance does the breaking now. */}
-            <h2 ref={headRef} tabIndex={-1}>
-              {shortNotice ? "Your booking is in." : "Your car is confirmed."}
-            </h2>
+            {/* The route as the two stops it is, pinned like the driver's
+                ticket. "Queen Beatrix International Airport → Hilton
+                Aruba" on one line broke wherever the width ran out,
+                arrow included. */}
+            <div className="tg-route">
+              <div className="rt-stop a"><span className="rt-pin" aria-hidden="true" /><span className="tl">From</span><span className="tv">{booking.from}</span></div>
+              <div className="rt-stop b"><span className="rt-pin" aria-hidden="true" /><span className="tl">To</span><span className="tv">{booking.to}</span></div>
+            </div>
             <div className="tgrid">
-              {/* The route across the whole tag: in half of it, "Queen
-                  Beatrix International Airport → Hilton Aruba" broke into
-                  four lines beside a one-line name. */}
-              <div className="tg-wide"><div className="tl">Route</div><div className="tv">{booking.from} → {booking.to}</div></div>
-              {booking.contactName && (
-                <div><div className="tl">Guest</div><div className="tv">{booking.contactName}</div></div>
-              )}
-              <div><div className="tl">When</div><div className="tv">{dateLabel}</div></div>
-              <div><div className="tl">Pickup</div><div className="tv">{formatTime(booking.time) || "—"}<span className="tv-zone">{ARUBA_TZ_LABEL}</span></div></div>
-              <div><div className="tl">Car</div><div className="tv">{vehicleName}</div></div>
-              <div>
-                <div className="tl">{booking.paid ? "Paid" : "Fare, all in"}</div>
-                <div className="tv" style={{ color: "var(--ink)" }}>{usd(booking.total)}</div>
-              </div>
-              {booking.flightNumber && (
-                <div><div className="tl">Flight</div><div className="tv">{booking.flightNumber} — tracked</div></div>
-              )}
+              {facts.map((f, i) => (
+                <div key={f.k} className={facts.length % 2 === 1 && i === facts.length - 1 ? "tg-wide" : undefined}>
+                  <div className="tl">{f.k}</div>
+                  <div className="tv">{f.v}</div>
+                </div>
+              ))}
             </div>
-            {/* Both of these used to be fixed text. "Met at: Arrivals hall"
-                showed on a resort-to-resort ride too, and "Driver details:
-                Sent 12h before" promised a message nothing in the project
-                sends. The guest's confirmation email repeats what this tag
-                says, so the tag may only say what is true. */}
-            <div className="perf">
-              <div className="tgrid">
-                {fromAirport && (
-                  <div><div className="tl">Met at</div><div className="tv">Arrivals hall, AUA</div></div>
-                )}
-                <div><div className="tl">Driver details</div><div className="tv">By email once assigned</div></div>
-              </div>
+          </div>
+          {/* The fare is the stub below the tear line: the one figure the
+              guest still has to act on, so it is set as a figure, with how
+              to pay it beside it. Card payment is off, so a guest leaving
+              this screen needs to know they still owe the fare, and in
+              what. Not said when a card was charged. */}
+          <div className="perf tag-stub">
+            <div>
+              <div className="tl">{booking.paid ? "Paid" : "Fare, all in"}</div>
+              <div className="ts-how">{booking.paid ? "Charged to your card." : "Cash to your driver at the end of the ride, in USD or florins."}</div>
             </div>
+            <div className="ts-fig">{usd(booking.total)}</div>
           </div>
         </div>
 
         {/* What happens next — the same lines as the guest's confirmation
             email (api/booking-alerts.ts), which is kept and quoted back.
             A normal booking is confirmed by that email and hears about its
-            driver by the next one. Only a ride inside the minimum notice (MIN_NOTICE_HOURS) needs
-            a person to check it can be done, and only that one is promised
-            a WhatsApp reply: promising it to every booking meant somebody
-            answering within the hour at 3am for rides weeks away. */}
-        <p className="conf-note">
-          {shortNotice ? (
-            <><b>This is short notice, so a person checks it: we'll confirm on WhatsApp within {confirmWindowLabel()}.</b>{" "}</>
-          ) : (
-            <><b>We'll email you your driver's name, car and plate once a driver is assigned.</b>{" "}</>
-          )}
-          {/* Card payment is off, so a guest leaving this screen needs to
-              know they still owe the fare, and in what. Not said when a
-              card was charged. */}
-          {booking.paid ? "" : "Pay your driver in cash (USD or florins) at the end of the ride. "}
-          A copy of this booking is on its way to your email.
-          {booking.flightNumber ? " We're watching your flight — if it moves, we move with it." : ""} Nothing else to do.
-        </p>
+            driver by the next one. Only a ride inside the minimum notice
+            (MIN_NOTICE_HOURS) needs a person to check it can be done, and
+            only that one is promised a WhatsApp reply: promising it to
+            every booking meant somebody answering within the hour at 3am
+            for rides weeks away. These were one centred paragraph of five
+            lines; a list says the same and can be scanned.
+            "Met at" follows the pickup end (fromAirport above): it once
+            showed on a resort-to-resort ride too. The sign is the owner's
+            word, as in the calendar entry below. */}
+        <section className="conf-next" aria-labelledby="conf-next-h">
+          <h3 id="conf-next-h">What happens next</h3>
+          <ul>
+            {shortNotice && (
+              <li className="lead">
+                <NextIcon d="M12 7.5V12l3 2M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0Z" />
+                <span>This is short notice, so a person checks it: we'll confirm on WhatsApp within {confirmWindowLabel()}.</span>
+              </li>
+            )}
+            <li>
+              <NextIcon d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6" />
+              <span>A copy of this booking is on its way to your email.</span>
+            </li>
+            {!shortNotice && (
+              <li>
+                <NextIcon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0" />
+                <span>We'll email you your driver's name, car and plate once a driver is assigned.</span>
+              </li>
+            )}
+            {fromAirport && (
+              <li>
+                <NextIcon d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+                <span>Your driver waits inside the arrivals hall at AUA, with a sign with your name on it.</span>
+              </li>
+            )}
+            {booking.flightNumber && (
+              <li>
+                <NextIcon d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+                <span>We're watching your flight — if it moves, we move with it.</span>
+              </li>
+            )}
+          </ul>
+        </section>
 
+        {/* One primary, two equals, and the way to reach a person set as
+            help rather than as a fourth button: four pills of four widths
+            wrapping into two ragged rows was the other half of why this
+            screen looked unfinished. */}
         <div className="conf-acts">
           <button type="button" className="prim" onClick={handleDone}>Done</button>
-          <button type="button" className="gh" onClick={handleCalendar}>Add to calendar</button>
+          <div className="conf-acts-row">
+            <button type="button" className="gh" onClick={handleCalendar}>Add to calendar</button>
+            <button type="button" className="gh" onClick={() => { handleDone(); navigate("/trips"); }}>My trips</button>
+          </div>
+        </div>
+        <p className="conf-help">
+          Something not right?{" "}
           {whatsappEnabled && waHref ? (
-            <a className="gh" href={waHref} target="_blank" rel="noreferrer">WhatsApp us</a>
+            <a href={waHref} target="_blank" rel="noreferrer">WhatsApp us</a>
           ) : (
-            // With no WhatsApp number configured this row offered no way
+            // With no WhatsApp number configured this screen offered no way
             // to reach anybody at all, on the one screen where a guest
             // has just noticed the wrong date. /support with the booking
             // already named — the same page every trip's help panel opens.
-            <button type="button" className="gh" onClick={() => { handleDone(); navigate(supportHref({ ref: bookingRef })); }}>
+            <button type="button" onClick={() => { handleDone(); navigate(supportHref({ ref: bookingRef })); }}>
               Contact support
             </button>
           )}
-          <button type="button" className="gh" onClick={() => { handleDone(); navigate("/trips"); }}>My trips</button>
-        </div>
+        </p>
       </div>
     </div>
+  );
+}
+
+/** A line icon for the "what happens next" list — one path, drawn in the
+    list's silver so the words, not the pictures, carry the weight. */
+function NextIcon({ d }: { d: string }) {
+  return (
+    <svg className="cn-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
   );
 }
