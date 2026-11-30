@@ -38,7 +38,8 @@ import { acceptedCount, DRIVER_DOCUMENTS } from "../../driver/lib/documents";
 import { usd } from "../lib/money";
 import { todayInAruba, weekDays } from "../../lib/datetime";
 import { useBoard } from "../BoardContext";
-import { isClosed, loadRideHistory, setDriverStatus, type AdminRide } from "../lib/admin";
+import { isClosed, loadRideHistory, setDriverStatus, setDriverVehicleClass, type AdminRide } from "../lib/admin";
+import { VEHICLES } from "../../data/vehicles";
 import { byDay, total, totalOver } from "../lib/ledger";
 import { Back, Banner, Chip, Empty, Fact, Figures, Head, Section, Skeleton, Unreadable, rideState, type Note } from "../ui";
 
@@ -62,6 +63,30 @@ export default function DriverProfileScreen() {
   const [ask, setAsk] = useState<DriverStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
+  const [classBusy, setClassBusy] = useState(false);
+
+  /**
+   * Which rides this driver is matched on. A driver only sees, is offered
+   * and may claim rides booked for this class (docs/driver-matching-
+   * schema.sql) — so until it is set, their pool is empty and the portal
+   * tells them why.
+   */
+  const saveClass = useCallback(async (cls: string) => {
+    if (!driver) return;
+    setClassBusy(true);
+    const res = await setDriverVehicleClass(driver.id, cls || null);
+    setClassBusy(false);
+    if (!res.ok) { setNote({ tone: "bad", title: "Car type not saved", body: res.detail }); return; }
+    const name = VEHICLES.find((v) => v.id === cls)?.name;
+    setNote({
+      tone: "ok",
+      title: "Car type saved",
+      body: name
+        ? `${driver.fullName || "This driver"} now sees and can take ${name} rides only.`
+        : `${driver.fullName || "This driver"} has no car type, so their pool is empty until one is set.`,
+    });
+    await board.refresh();
+  }, [driver, board]);
 
   useEffect(() => {
     let live = true;
@@ -222,6 +247,18 @@ export default function DriverProfileScreen() {
           </Section>
 
           <Section title="The car they bring">
+            <Fact k="Car type">
+              <select
+                className="adm-select"
+                aria-label="Car type this driver is matched on"
+                value={driver.vehicleClass ?? ""}
+                disabled={classBusy || !driver.id}
+                onChange={(e) => void saveClass(e.target.value)}
+              >
+                <option value="">Not set — sees no open rides</option>
+                {VEHICLES.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+              </select>
+            </Fact>
             <Fact k="Vehicle">{car || <span className="q">Nothing on record</span>}</Fact>
             <Fact k="Plate">{driver.plate ? <span className="adm-plate">{driver.plate}</span> : <span className="q">No plate</span>}</Fact>
             <Fact k="Capacity">
