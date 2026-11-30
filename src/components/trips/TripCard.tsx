@@ -33,7 +33,7 @@ import { Link } from "react-router-dom";
 import { cancelRide } from "../../lib/rides";
 import {
   tripState, canCancel, showsDriver, canContactDriver, paymentState, paymentWords,
-  untilPickup, vehicleName, formatUsd, STATUS_LABEL, JOURNEY, type TripRow, type TripStatus,
+  untilPickup, vehicleName, formatUsd, STATUS_LABEL, type TripRow, type TripStatus,
 } from "../../lib/tripStatus";
 import { cancellationInfo, FREE_CANCEL_HOURS } from "../../lib/policy";
 import { AWG_PER_USD } from "../../lib/quote";
@@ -120,17 +120,39 @@ function Fact({ k, children, className }: { k: string; children: ReactNode; clas
   );
 }
 
-/** Progress along the journey. One label shown — the current one — so it
-    fits a phone; the nodes either side say how far there is to go. */
+/**
+ * Progress along the part of the journey a driver is on.
+ *
+ * The line is only drawn on an active trip (see `active` below), and an
+ * active trip is always past "received" and "confirmed" and never yet
+ * "completed" — so those three were dots that could never move. Seven
+ * nodes with one label meant six unexplained dots around a word that
+ * floated wherever the current step happened to fall. Four steps fit a
+ * phone with every one of them named, so the line can be read, not
+ * decoded.
+ */
+const LIVE_STEPS: { status: TripStatus; label: string }[] = [
+  { status: "driver_assigned", label: "Assigned" },
+  { status: "en_route", label: "En route" },
+  { status: "arrived", label: "Arrived" },
+  { status: "onboard", label: "On board" },
+];
+
 function Progress({ status }: { status: TripStatus }) {
-  const idx = Math.max(0, JOURNEY.indexOf(status));
+  const idx = Math.max(0, LIVE_STEPS.findIndex((s) => s.status === status));
   return (
-    <ol className="tp-timeline" aria-label={`Progress: ${STATUS_LABEL[status]}, step ${idx + 1} of ${JOURNEY.length}`}>
-      {JOURNEY.map((s, i) => (
-        <li key={s} className={`tp-tl-step${i < idx ? " done" : ""}${i === idx ? " now" : ""}`} aria-hidden="true">
-          {i > 0 && <span className="tp-tl-bar" />}
-          <span className="tp-tl-node" />
-          <span className="tp-tl-lbl">{STATUS_LABEL[s]}</span>
+    <ol className="tp-timeline" aria-label="Trip progress">
+      {LIVE_STEPS.map((s, i) => (
+        <li
+          key={s.status}
+          className={`tp-tl-step${i < idx ? " done" : ""}${i === idx ? " now" : ""}`}
+          aria-current={i === idx ? "step" : undefined}
+        >
+          <span className="tp-tl-node" aria-hidden="true" />
+          <span className="tp-tl-lbl">
+            {s.label}
+            {i < idx && <span className="sr-only"> (done)</span>}
+          </span>
         </li>
       ))}
     </ol>

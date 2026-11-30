@@ -34,15 +34,16 @@ describe("Confirmation", () => {
       </MemoryRouter>,
     );
     expect(screen.getByText("CB-7KM4Q")).toBeInTheDocument();
-    expect(screen.getByText(/Queen Beatrix International Airport →/)).toBeInTheDocument();
+    expect(screen.getByText("Queen Beatrix International Airport")).toBeInTheDocument();
+    expect(screen.getByText("The Ritz-Carlton Aruba")).toBeInTheDocument();
     // times are always explicit about AM/PM and about the island's clock
     expect(screen.getByText(/2:35 PM/)).toBeInTheDocument();
     expect(screen.getAllByText(/Aruba time \(AST\)/).length).toBeGreaterThan(0);
     // and dates never render numerically
     expect(screen.getByText("Mon 20 Jul 2026")).toBeInTheDocument();
     expect(screen.getByText("$58")).toBeInTheDocument();
-    expect(screen.getByText(/AA1234 — tracked/)).toBeInTheDocument();
-    expect(screen.getByText(/Arrivals hall, AUA/)).toBeInTheDocument();
+    expect(screen.getByText(/AA1234, tracked/)).toBeInTheDocument();
+    expect(screen.getByText(/arrivals hall at AUA/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /add to calendar/i })).toBeInTheDocument();
     // flight moves → we move with it (only promised when a flight exists)
     expect(screen.getByText(/if it moves, we move with it/i)).toBeInTheDocument();
@@ -56,7 +57,7 @@ describe("Confirmation", () => {
     const { unmount } = render(
       <MemoryRouter><BookingProvider><Confirmation booking={booking} /></BookingProvider></MemoryRouter>,
     );
-    expect(screen.getByText(/By email once assigned/)).toBeInTheDocument();
+    expect(screen.getByText(/email you your driver's name/i)).toBeInTheDocument();
     expect(screen.queryByText(/Sent 12h before/)).toBeNull();
     unmount();
     render(
@@ -64,7 +65,7 @@ describe("Confirmation", () => {
         <Confirmation booking={{ ...booking, from: "The Ritz-Carlton Aruba", to: "Eagle Beach", flightNumber: undefined }} />
       </BookingProvider></MemoryRouter>,
     );
-    expect(screen.queryByText(/Arrivals hall/)).toBeNull();
+    expect(screen.queryByText(/arrivals hall/i)).toBeNull();
     expect(screen.queryByText("Met at")).toBeNull();
   });
 
@@ -89,7 +90,7 @@ describe("Confirmation", () => {
     );
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/your booking is in/i);
     expect(screen.queryByText(/confirmed\./i)).toBeNull();
-    expect(screen.getByText("Booking received")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Booking received" })).toBeInTheDocument();
   });
 
   it("heads a ride to the airport as a booking, not an arrival", () => {
@@ -99,7 +100,7 @@ describe("Confirmation", () => {
       </BookingProvider></MemoryRouter>,
     );
     expect(screen.queryByText(/arrival/i)).toBeNull();
-    expect(screen.getByText("Booking confirmed")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Booking confirmed" })).toBeInTheDocument();
   });
 
   it("takes focus to its heading, so the outcome is the first thing read", () => {

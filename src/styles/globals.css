@@ -2271,7 +2271,7 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
    button (each draws its own :active), and a held finger does not select
    "Reserve your car" or pop the copy callout over a fare. Controls only —
    the review's text stays selectable, an address is worth copying. */
-.book button,.conf-acts button,.conf-acts a{-webkit-tap-highlight-color:transparent;
+.book button,.conf-acts button,.conf-help a,.conf-help button{-webkit-tap-highlight-color:transparent;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
 /* one reason, under the field it belongs to (Phase 4) */
 .ferr{font-size:var(--t-body);line-height:var(--lh-body);color:var(--alert-ink);font-weight:500;margin:7px 0 14px;}
@@ -2360,35 +2360,75 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 }
 
 /* ============ CONFIRMATION — the tag ============ */
-.conf{max-width:500px;margin:0 auto;padding:clamp(24px,4vh,44px) var(--gutter) 56px;text-align:center;}
-.tag{position:relative;border:1px solid var(--line);background:var(--surface);
-  box-shadow:var(--shadow-hard-lg);text-align:left;}
-/* Sentence case, Inter under one serif line — the flow's own voice now,
-   so the screen that ends it does not switch back to the old one */
-.tag-top{background:var(--raised);color:var(--ink);padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
-.tag-top .tk{font-weight:500;font-size:var(--t-meta);color:var(--silver);}
-.tag-top .tr{font-size:var(--t-meta);letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums;}
-.tag-body{padding:26px 22px;}
-.tag-body h2{font-family:var(--serif);font-weight:500;font-size:clamp(28px,7vw,34px);line-height:var(--lh-snug);
-  letter-spacing:var(--ls-display);margin:0 0 22px;text-wrap:balance;}
-.tag-body h2:focus{outline:none;}
-.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.conf{max-width:480px;margin:0 auto;padding:clamp(32px,7vh,72px) var(--gutter) 56px;}
+/* The outcome, centred over the tag: the only centred block on the
+   screen. Everything a guest reads line by line below it is set left. */
+.conf-head{text-align:center;margin-bottom:28px;}
+/* Silver as material for "done" — --signal marks live states only, and a
+   booking for next week is not live. The short-notice ring is open: not
+   confirmed yet, and it must not look as if it were. */
+.conf-mark{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;
+  background:var(--sheen);color:var(--on-sheen);margin-bottom:18px;box-shadow:0 0 0 6px rgba(215,217,216,.06);}
+.conf-mark.wait{background:transparent;color:var(--silver);border:1.5px solid var(--silver-deep);box-shadow:none;}
+.conf-head h2{font-family:var(--serif);font-weight:500;font-size:var(--t-display-sm);line-height:var(--lh-display);
+  letter-spacing:var(--ls-display);color:var(--ink);margin:0;text-wrap:balance;}
+.conf-head h2:focus{outline:none;}
+.conf-ref{margin:10px 0 0;font-size:var(--t-meta);color:var(--muted);}
+.conf-ref b{font-weight:600;color:var(--silver);letter-spacing:.06em;font-variant-numeric:tabular-nums;margin-left:4px;}
+
+.tag{position:relative;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow-hard-lg);text-align:left;}
+.tag-body{padding:24px 24px 22px;}
+.tag .tl{font-weight:400;font-size:var(--t-meta);color:var(--muted);}
+.tag .tv{font-size:var(--t-body);font-weight:500;margin-top:2px;line-height:var(--lh-snug);color:var(--ink);overflow-wrap:anywhere;}
+/* the two stops, joined by the line the car drives — the driver's ticket
+   draws its route the same way (.tk-route in driver.css) */
+.tg-route{position:relative;padding-left:26px;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--line-soft);}
+/* drawn from the first pin to the second, whatever height the first
+   stop's name wraps to */
+.rt-stop.a::after{content:"";position:absolute;left:-20.75px;top:21px;bottom:-15px;border-left:1.5px dashed var(--soft);}
+.rt-stop{position:relative;display:flex;flex-direction:column;}
+.rt-stop + .rt-stop{margin-top:14px;}
+.rt-pin{position:absolute;left:-26px;top:5px;width:12px;height:12px;border-radius:50%;}
+.rt-stop.a .rt-pin{background:var(--silver);}
+.rt-stop.b .rt-pin{border:2px solid var(--ink);}
+.rt-stop .tv{font-size:var(--t-lead);font-weight:600;}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;}
 @media(max-width:360px){.tgrid{grid-template-columns:1fr;}}
 .tgrid .tg-wide{grid-column:1/-1;}
-.tgrid .tl{font-weight:400;font-size:var(--t-meta);color:var(--muted);}
-.tgrid .tv{font-size:var(--t-body);font-weight:500;margin-top:2px;line-height:var(--lh-snug);color:var(--ink);overflow-wrap:anywhere;}
-.perf{border-top:1px dashed var(--line);margin:22px -22px 0;padding:20px 22px 0;position:relative;}
+/* The tear line. The tag clips its overflow, so each circle shows as the
+   half-notch a ticket stub has, in the page's colour. */
+.perf{border-top:1.5px dashed var(--line);position:relative;}
 .perf::before,.perf::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--ground);border:1px solid var(--line);}
-.perf::before{left:-13px;} .perf::after{right:-13px;}
-.conf-note{margin:24px 0;font-size:var(--t-body);color:var(--muted);line-height:1.7;font-weight:400;}
-.conf-acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
-.conf-acts button,.conf-acts a{border:1px solid var(--line);padding:14px 26px;min-height:var(--tap);font-weight:600;font-size:var(--t-body);
-  letter-spacing:.01em;transition:background-color var(--dur-ui) var(--ease-ui),color var(--dur-ui) var(--ease-ui),border-color var(--dur-ui) var(--ease-ui);
-  display:inline-flex;align-items:center;justify-content:center;}
+.perf::before{left:-12px;} .perf::after{right:-12px;}
+.tag-stub{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 24px 22px;background:var(--raised);}
+.tag-stub .ts-how{margin-top:2px;font-size:var(--t-meta);line-height:1.5;color:var(--silver);max-width:30ch;}
+.tag-stub .ts-fig{flex:none;font-size:var(--t-figure-sm);font-weight:600;letter-spacing:var(--ls-figure);line-height:1;
+  color:var(--ink);font-variant-numeric:tabular-nums;}
+
+.conf-next{margin:32px 0 28px;}
+.conf-next h3{font-size:var(--t-meta);font-weight:600;color:var(--silver);margin:0 0 12px;}
+.conf-next ul{list-style:none;margin:0;padding:0;}
+.conf-next li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:var(--t-body);line-height:1.5;color:var(--muted);}
+.conf-next li + li{border-top:1px solid var(--line-soft);}
+.conf-next li.lead{color:var(--ink);}
+.conf-next .cn-ic{flex:none;margin-top:2px;color:var(--silver);}
+
+.conf-acts{display:flex;flex-direction:column;gap:10px;}
+.conf-acts-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+/* side by side down to a 360px phone; below it "Add to calendar" would wrap */
+@media(max-width:359.98px){.conf-acts-row{grid-template-columns:1fr;}}
+.conf-acts button{border:1px solid var(--line);padding:13px 20px;min-height:52px;font-weight:600;font-size:var(--t-body);
+  letter-spacing:.01em;transition:background-color var(--dur-ui) var(--ease-ui),color var(--dur-ui) var(--ease-ui),border-color var(--dur-ui) var(--ease-ui),transform var(--dur-press) var(--ease-ui);
+  display:inline-flex;align-items:center;justify-content:center;width:100%;}
+.conf-acts button:active{transform:scale(.98);}
+.conf-acts-row button{padding-inline:12px;white-space:nowrap;}
 .conf-acts .prim{background:var(--sheen);border-color:transparent;color:var(--on-sheen);}
-.conf-acts .gh{background:transparent;color:var(--silver);}
-@media(hover:hover) and (pointer:fine){.conf-acts .gh:hover{border-color:var(--silver-deep);color:var(--ink);}}
-@media(max-width:420px){.conf-acts{flex-direction:column;}.conf-acts button,.conf-acts a{width:100%;}}
+.conf-acts .gh{background:transparent;color:var(--highlight);}
+@media(hover:hover) and (pointer:fine){.conf-acts .gh:hover{border-color:var(--silver-deep);color:var(--ink);background:var(--surface);}}
+.conf-help{margin:20px 0 0;text-align:center;font-size:var(--t-meta);color:var(--muted);}
+.conf-help a,.conf-help button{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 4px;border:none;background:none;
+  font:inherit;font-weight:600;color:var(--silver);text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:4px;cursor:pointer;}
+@media(hover:hover) and (pointer:fine){.conf-help a:hover,.conf-help button:hover{color:var(--ink);text-decoration-color:var(--silver);}}
 
 /* ============ MY TRIPS ============ */
 /* --nav-clear is the rail plus air — the same token anchors scroll to, so a
@@ -2583,21 +2623,27 @@ body.locked .qcard{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .tp-flight.alert{border-color:var(--alert-line);background:var(--alert-tint);}
 .tp-flight.alert .tf-v{color:var(--alert-ink);}
 .tp-flight.alert .tf-d{color:var(--silver);}
-.tp-timeline{display:flex;align-items:flex-start;margin:16px 0 0;padding:0 0 2px;list-style:none;overflow-x:auto;}
-.tp-tl-step{display:flex;align-items:center;color:var(--muted);}
-.tp-tl-node{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--soft);background:transparent;flex-shrink:0;}
-.tp-tl-bar{width:26px;height:0;border-top:1px dashed var(--line);margin:0 7px;flex-shrink:0;}
-@media(max-width:520px){.tp-tl-bar{width:13px;margin:0 5px;}}
-/* Five labels need ~700px and the card only ever offers ~650, so they
-   used to clip mid-word. Dots carry the progress; only the step you're
-   actually on is named. */
-.tp-tl-lbl{display:none;font-size:var(--t-meta);letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin-left:6px;white-space:nowrap;}
-.tp-tl-step.now .tp-tl-lbl{display:inline;}
-.tp-tl-step.done .tp-tl-node{border-color:var(--silver);background:var(--silver);}
+/* Four named steps on one track. Each step draws the stretch of track
+   that leads INTO it, from the node before; reached stretches are solid,
+   the rest a quiet hairline. The step you are on is the live state, so it
+   alone takes the signal. */
+.tp-timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 2px;padding:14px 0 12px;list-style:none;
+  border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);}
+.tp-tl-step{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:var(--muted);}
+.tp-tl-step + .tp-tl-step::before{content:"";position:absolute;top:6px;right:50%;left:-50%;height:2px;margin:0 12px;
+  border-radius:1px;background:var(--line);}
+.tp-tl-step.done::before,.tp-tl-step.now::before{background:var(--silver-deep);}
+.tp-tl-node{position:relative;z-index:1;width:14px;height:14px;border-radius:50%;border:2px solid var(--soft);background:var(--surface);box-sizing:border-box;}
+.tp-tl-lbl{font-size:var(--t-meta);font-weight:500;line-height:1.3;white-space:nowrap;}
 .tp-tl-step.done{color:var(--silver);}
-/* the step you are on is the tracking state — live */
+.tp-tl-step.done .tp-tl-node{border-color:var(--silver-deep);background:var(--silver-deep);}
 .tp-tl-step.now{color:var(--signal-ink);}
-.tp-tl-step.now .tp-tl-node{border-color:var(--signal);background:var(--signal);box-shadow:0 0 0 3px var(--signal-glow);}
+.tp-tl-step.now .tp-tl-lbl{font-weight:600;}
+.tp-tl-step.now .tp-tl-node{border-color:var(--signal);background:var(--signal);box-shadow:0 0 0 4px var(--signal-glow);}
+@media(prefers-reduced-motion:no-preference){
+  .tp-tl-step.now .tp-tl-node{animation:tpPulse 2.4s var(--ease-ui) infinite;}
+}
+@keyframes tpPulse{0%,100%{box-shadow:0 0 0 4px var(--signal-glow);}50%{box-shadow:0 0 0 7px rgba(79,165,165,.06);}}
 /* No bottom rule: whatever follows draws its own top edge, and two
    hairlines stacked read as a mistake. Top-aligned so the face sits
    beside the name it belongs to, not floating mid-block. */
@@ -3092,7 +3138,7 @@ input.txt:focus-visible{outline:2px solid var(--silver);outline-offset:2px;}
 
 /* confirmation tag */
 .tag{border-radius:var(--r-md);overflow:hidden;}
-.conf-acts button,.conf-acts a{border-radius:var(--r-pill);}
+.conf-acts button{border-radius:var(--r-pill);}
 
 /* trips */
 .tp-card{border-radius:var(--r-md);}
