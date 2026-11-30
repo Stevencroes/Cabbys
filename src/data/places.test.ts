@@ -153,3 +153,21 @@ describe("the canonical name is the identifier, the short one is not", () => {
     expect(findPlaceByName(displayName(sel))).toBeUndefined();
   });
 });
+
+// The admin ride page and the driver's ride screen draw the website's map
+// from a ride's stored names; selForName is how a name becomes a point.
+describe("selForName", async () => {
+  const { selForName, PLACES } = await import("./places");
+  it("finds a catalog place by its name", () => {
+    const p = PLACES[0];
+    expect(selForName(p.name)?.id).toBe(p.id);
+  });
+  it("lets a point somebody dropped win over the name", () => {
+    const sel = selForName(PLACES[0].name, { lat: 12.55, lon: -70.05 });
+    expect(sel).toMatchObject({ lat: 12.55, lon: -70.05 });
+  });
+  it("gives a typed address no point unless it names an area", () => {
+    expect(selForName("A villa with no name")).toBeNull();
+    expect(selForName("")).toBeNull();
+  });
+});
