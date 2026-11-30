@@ -183,11 +183,14 @@ describe("Nav", () => {
     fireEvent.click(burger);
     const sheet = screen.getByRole("dialog", { name: /menu/i });
     const items = within(sheet);
-    // the route, the fleet, the FAQ and contact, and nothing promised that
-    // isn't there — "Why Cabby's" went when the pillars merged into the route
-    for (const label of [/how it works/i, /vehicles/i, /faq/i, /contact/i]) {
+    // the route, the fleet, the driver page and contact, and nothing
+    // promised that isn't there — "Why Cabby's" went when the pillars
+    // merged into the route; FAQ left the rail for "Drive with us"
+    for (const label of [/how it works/i, /vehicles/i, /drive with us/i, /contact/i]) {
       expect(items.getByRole("link", { name: label })).toBeInTheDocument();
     }
+    expect(items.getByRole("link", { name: /drive with us/i })).toHaveAttribute("href", "/drive-with-us");
+    expect(items.queryByRole("link", { name: /^faq$/i })).toBeNull();
     expect(items.queryByRole("link", { name: /why cabby/i })).toBeNull();
     expect(items.getByRole("button", { name: /sign in/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /close menu/i })).toHaveAttribute("aria-expanded", "true");

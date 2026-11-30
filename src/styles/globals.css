@@ -275,7 +275,10 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
 .nlinks a:hover,.nlinks a:focus-visible{color:var(--nav-ink);}
 /* colour only, no weight: a bolder word is a wider word, and the pill is
    measured from these links — it would twitch a few px at every section */
-.nlinks a[aria-current="location"]{color:var(--on-sheen);}
+.nlinks a[aria-current]{color:var(--nav-ink);}
+/* dark only once the oval is there to be dark on — on a page that opens on
+   a marked link, the word was briefly dark-on-dark, i.e. invisible */
+.nl-oval.on ~ a[aria-current]{color:var(--on-sheen);}
 /* The oval: the section on screen, marked on the bar (Nav.tsx). One mark
    that slides between links rather than a fill on each, so moving down the
    page reads as one thing travelling. In Book now's own silver, by the
@@ -288,6 +291,8 @@ body.locked .nav{backdrop-filter:none;-webkit-backdrop-filter:none;transition:no
   opacity:0;pointer-events:none;
   transition:transform 420ms var(--ease-reveal),width 420ms var(--ease-reveal),opacity var(--dur-ui) var(--ease-ui);}
 .nl-oval.on{opacity:1;}
+/* the first placement arrives in place; only moves between links slide */
+.nl-oval.still{transition:none;}
 @media(prefers-reduced-motion:reduce){.nl-oval{transition:opacity var(--dur-ui) var(--ease-ui);}}
 .nright{grid-column:3;justify-self:end;display:flex;align-items:center;gap:24px;}
 /* The CTA was a 46px silver block with a 3px corner and an uppercase
@@ -3420,3 +3425,35 @@ input.txt{border-radius:var(--r-sm);}
 .sp-done-p{margin:12px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--silver);max-width:46ch;}
 .sp-done-ref{color:var(--ink);font-weight:600;letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .sp-done-acts{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:24px;}
+
+/* ============ /drive-with-us (DriveWithUs.tsx) ============
+   The page for would-be drivers, in the /support and /profile voice: one
+   serif heading, Inter for the rest, sections separated by air and a
+   hairline rather than boxes, one silver button per screenful. The step
+   row and the reasons reuse How it works' own pieces (.jstops, .jreasons),
+   so the two pages describe a sequence the same way. */
+.dw-main{padding:calc(var(--nav-clear) + clamp(8px,3vw,40px)) 0 clamp(72px,10vh,128px);}
+.dw-wrap{display:flex;flex-direction:column;gap:clamp(56px,8vw,96px);}
+.dw-head{max-width:40rem;}
+.dw-acts{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:32px;}
+.dw-acts .jbook,.dw-end .jbook{text-decoration:none;}
+.dw-signin{font-size:var(--t-meta);}
+.dw-sec{display:flex;flex-direction:column;gap:clamp(24px,3vw,32px);}
+/* Inter, sentence case, a step under the h1 — the serif is the page's
+   one headline, as everywhere since the owner's /support round */
+.dw-h{margin:0;font-family:var(--sans);font-weight:600;font-size:var(--t-head);line-height:var(--lh-snug);color:var(--ink);}
+.dw-d{margin:-12px 0 0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);max-width:56ch;}
+/* the reasons open this page rather than closing a section, so no rule above */
+.dw-reasons{border-top:0;padding-top:0;}
+/* the documents: label and why, as rows between hairlines */
+.dw-docs{margin:0;border-top:1px solid var(--line);}
+.dw-doc{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:6px 32px;padding:18px 0;border-bottom:1px solid var(--line);}
+.dw-doc dt{font-weight:600;font-size:var(--t-body);line-height:var(--lh-snug);color:var(--ink);}
+.dw-doc dd{margin:0;font-size:var(--t-body);line-height:var(--lh-body);color:var(--muted);max-width:60ch;}
+.dw-end{display:flex;flex-direction:column;align-items:flex-start;gap:20px;padding-top:clamp(40px,5vw,56px);border-top:1px solid var(--line);}
+.dw-end-h{margin:0;font-family:var(--serif);font-weight:300;font-size:var(--t-display-sm);line-height:var(--lh-display);color:var(--ink);}
+@media(max-width:600px){
+  .dw-doc{grid-template-columns:minmax(0,1fr);}
+  .dw-acts .jbook,.dw-end .jbook{width:100%;justify-content:center;}
+  .dw-end{align-items:stretch;}
+}
