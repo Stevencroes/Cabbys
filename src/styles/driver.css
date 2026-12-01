@@ -2249,8 +2249,11 @@ html:has(body.drive-route){color-scheme:light;}
 .tdy-row:active{background:var(--raised);}
 .tdy-row .tr-time{font-size:var(--t-body);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;}
 .tdy-row .tr-main{min-width:0;}
-.tdy-row .tr-route{display:block;font-size:var(--t-body);font-weight:500;color:var(--ink);line-height:var(--lh-snug);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* Two lines before it gives up, not one: the route names the exact
+   property now rather than its area, and cut to one line it was the
+   destination — the half the owner asked to see — that fell off. */
+.tdy-row .tr-route{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
+  font-size:var(--t-body);font-weight:500;color:var(--ink);line-height:var(--lh-snug);overflow:hidden;}
 .tdy-row .tr-meta{display:block;margin-top:2px;font-size:var(--t-meta);color:var(--muted);line-height:1.4;}
 .tdy-row .tr-pay{font-size:var(--t-body);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
 .tdy-row.focus{background:var(--d-info-tint);}

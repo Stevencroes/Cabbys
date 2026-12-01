@@ -56,25 +56,16 @@ export function jobDateShort(iso: string | null): string {
 }
 
 /**
- * The header summary form: the airport is "Airport", everywhere else is
- * its area. "Bucuti & Tara Beach Resort" becomes "Eagle Beach" — the
- * exact property is still spelled out in the rows below.
- */
-export function shortPlace(name: string): string {
-  if (name === AIRPORT.name) return "Airport";
-  const place = findPlaceByName(name);
-  return place ? place.area : name;
-}
-
-/**
- * A place as a driver would say it in a receipt: everywhere exactly as it
- * was booked, and the one name that is the same on every row shortened.
+ * A place as a driver would say it: exactly as it was booked, and the one
+ * name that is the same on every row shortened.
  *
- * Not shortPlace, which answers with the AREA — "Bucuti & Tara Beach
- * Resort" becomes "Eagle Beach". That is right for a headline and wrong
- * for a history a driver is arguing a payment out of, where the exact
- * property is the evidence. The airport is the exception: there is one,
- * it is 34 characters long, and it opens most rows on the screen.
+ * Headlines used to give the AREA instead (shortPlace) — "Hyatt Regency
+ * Aruba → Mangel Halto" read "Palm Beach → Savaneta" at the top of the
+ * ride, and a driver had to scroll to learn which of a dozen Palm Beach
+ * resorts to drive to. The owner asked for the exact destination there,
+ * so every driver screen now names the property. The airport is the
+ * exception: there is one, it is 34 characters long, and it opens most
+ * rows on the screen.
  */
 export function shortAirport(name: string): string {
   return name === AIRPORT.name ? "Airport" : name;

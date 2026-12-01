@@ -32,7 +32,7 @@ import NextJob from "../NextJob";
 import ViewSwitch from "../ViewSwitch";
 import DIcon from "../Icons";
 import { payout } from "../Agenda";
-import { jobFacts, jobTime, minutesUntil, shortAirport, shortPlace, statusChip } from "../JobCard";
+import { jobFacts, jobTime, minutesUntil, shortAirport, statusChip } from "../JobCard";
 import {
   carFits, loadAssigned, loadCancelled, loadCompleted, loadOpen, minutesUntilPickup,
   type AssignedJob, type DriverProfile,
@@ -440,7 +440,7 @@ function TodayPanel({ list, now, focusId, earned, stillToDrive, left, onOpen }: 
         >
           <span className="tr-time">{jobTime(job.scheduledAt)}</span>
           <span className="tr-main">
-            <span className="tr-route">{shortPlace(job.pickup)} <span aria-hidden="true">→</span><span className="sr-only">to</span> {shortPlace(job.dropoff)}</span>
+            <span className="tr-route">{shortAirport(job.pickup)} <span aria-hidden="true">→</span><span className="sr-only">to</span> {shortAirport(job.dropoff)}</span>
             <span className="tr-meta">
               {off ? "Cancelled — don't drive to it" : past ? "Done" : isFocus ? "Next" : jobFacts(job).slice(1).join(" · ") || chip.label}
             </span>

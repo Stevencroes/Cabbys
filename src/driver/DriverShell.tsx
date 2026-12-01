@@ -17,7 +17,7 @@ import {
   type AssignedJob, type DriverProfile, type OpenJob,
 } from "./lib/driver";
 import { outstandingDocuments } from "./lib/documents";
-import { jobDateShort, jobTime, shortPlace, statusChip } from "./JobCard";
+import { jobDateShort, jobTime, shortAirport, statusChip } from "./JobCard";
 import RideOffer from "./RideOffer";
 import { useRideOffers } from "./useRideOffers";
 import { primeAudio } from "./lib/chime";
@@ -388,7 +388,7 @@ export default function DriverShell({ driver, children, bare }: ShellProps) {
           <span className="lp" aria-hidden="true" />
           <span className="li">
             <span className="lk">{statusChip(live.status).label}</span>
-            <span className="lv">{shortPlace(live.pickup)} → {shortPlace(live.dropoff)}</span>
+            <span className="lv">{shortAirport(live.pickup)} → {shortAirport(live.dropoff)}</span>
           </span>
           <span className="lg">Open<DIcon name="chevron-right" size={16} /></span>
         </button>

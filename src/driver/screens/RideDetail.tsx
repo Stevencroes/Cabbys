@@ -47,7 +47,7 @@
 // approximate map of the right resort beats an accurate map of nowhere.
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { jobDate, jobTime, minutesUntil, shortPlace } from "../JobCard";
+import { jobDate, jobTime, minutesUntil, shortAirport } from "../JobCard";
 import { countdown } from "../Agenda";
 import { callHref, navigateHref, whatsappHref } from "../lib/links";
 import {
@@ -345,7 +345,7 @@ export default function RideDetail() {
           <span className="st-say">{stage.say}</span>
           {stage.when && <span className="st-when">{stage.when}</span>}
         </p>
-        <h1>{shortPlace(ride.pickup)} <span aria-hidden="true">→</span><span className="sr-only">to</span> {shortPlace(ride.dropoff)}</h1>
+        <h1>{shortAirport(ride.pickup)} <span aria-hidden="true">→</span><span className="sr-only">to</span> {shortAirport(ride.dropoff)}</h1>
         <div className="ref">
           {[`${jobDate(ride.scheduledAt)} · ${jobTime(ride.scheduledAt)}`, ride.vehicle].filter(Boolean).join(" · ")}
         </div>
