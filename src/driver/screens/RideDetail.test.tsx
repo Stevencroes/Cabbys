@@ -55,6 +55,18 @@ beforeEach(() => {
 });
 
 describe("Ride detail", () => {
+  // The header gave each end's AREA — "Palm Beach → Savaneta" for a ride
+  // from the Hyatt to Mangel Halto — and the owner asked for the exact
+  // destination. Only the airport, the one place every driver knows, is
+  // shortened.
+  it("heads the ride with the exact places, not their areas", async () => {
+    state.ride = ride({ pickup: "Hyatt Regency Aruba", dropoff: "Mangel Halto" });
+    renderDetail();
+    const h1 = await screen.findByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent(/Hyatt Regency Aruba.*Mangel Halto/);
+    expect(h1).not.toHaveTextContent(/Palm Beach|Savaneta/);
+  });
+
   // The screen has said this in its own header since it was written —
   // coordinates get you within 20 metres, the landmark closes the last 20
   // — and rendered the opposite: the note sat under the map, below the

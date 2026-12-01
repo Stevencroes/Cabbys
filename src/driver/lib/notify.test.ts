@@ -86,7 +86,8 @@ describe("Ride offer notifications", () => {
     expect(navigator.serviceWorker.register).toHaveBeenCalledWith("/drive-sw.js", { scope: "/drive" });
     expect(shown).toHaveLength(1);
     expect(shown[0].title).toBe("New ride · You earn $42");
-    expect(shown[0].opts.body).toMatch(/Airport → Eagle Beach$/);
+    // the exact property, not its area — the owner asked for it by name
+    expect(shown[0].opts.body).toMatch(/Airport → Bucuti & Tara Beach Resort$/);
     expect(shown[0].opts.tag).toBe(n.OFFER_TAG);
     expect(shown[0].opts.data).toEqual({ rideId: "o1", url: "/drive?offer=o1" });
   });

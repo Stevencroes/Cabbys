@@ -31,7 +31,7 @@
 // may we tell you when one comes in?" — rather than on first visit, when
 // it is a pop-up from a page that has not yet said what it is.
 import type { OpenJob } from "./driver";
-import { jobDateShort, jobTime, shortPlace } from "../JobCard";
+import { jobDateShort, jobTime, shortAirport } from "../JobCard";
 
 export type AlertPermission = "unsupported" | "default" | "granted" | "denied";
 
@@ -107,7 +107,7 @@ function offerTitle(job: OpenJob): string {
 /** "Mon 30 Nov · 10:18 AM · Airport → Eagle Beach" */
 export function offerBody(job: OpenJob): string {
   const when = [jobDateShort(job.scheduledAt), jobTime(job.scheduledAt)].filter(Boolean).join(" · ");
-  return `${when} · ${shortPlace(job.pickup)} → ${shortPlace(job.dropoff)}`;
+  return `${when} · ${shortAirport(job.pickup)} → ${shortAirport(job.dropoff)}`;
 }
 
 /**
